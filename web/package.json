@@ -1,0 +1,36 @@
+{
+  "name": "aqrt-web",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Frontend of VolatilityLab (React + TypeScript + Vite). Built into web/dist and served by FastAPI.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.ts\" \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@fontsource/fira-code": "5.3.0",
+    "@fontsource/fira-sans": "5.3.0",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.1",
+    "motion": "13.4.6",
+    "plotly.js-dist-min": "4.1.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.1"
+  }
+}

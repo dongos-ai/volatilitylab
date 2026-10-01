@@ -1,0 +1,497 @@
+/* ---------------------------------------------------------------------------------------
+ * 3D hero scenes (src/three): toolbar, stage, anchored labels, legend overlays, flat twins.
+ * Tokens only (no hex). Nothing here animates: the camera moves inside WebGL, labels are
+ * repositioned with transform by the projector, and there are no CSS transitions.
+ * Narrow views (< 560 px, see COMPACT_WIDTH in mapping.ts) hide minor labels and units.
+ * The legend has its own box (a band below the view, or a column beside it on wide stages), so
+ * it never covers the data or the labels.
+ * ------------------------------------------------------------------------------------- */
+.scene-hero {
+  container-type: inline-size;
+  container-name: scene-hero;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Toolbar ------------------------------------------------------------------------------ */
+.scene-hero__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.scene-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.scene-switch__btn,
+.scene-cam__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+}
+
+.scene-switch__btn:hover:not(:disabled),
+.scene-cam__btn:hover {
+  color: var(--color-text);
+}
+
+/* Selected: raised tone, teal inset edge and heavier weight (not colour alone). */
+.scene-switch__btn[aria-pressed="true"],
+.scene-cam__btn[aria-pressed="true"] {
+  background: var(--color-surface-alt);
+  box-shadow: inset 0 0 0 1px var(--color-teal);
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+}
+
+.scene-switch__btn:disabled {
+  color: var(--color-text-faint);
+}
+
+.scene-cam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.scene-cam__btn {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-2);
+}
+
+.scene-cam__btn:hover {
+  background: var(--color-surface-alt);
+}
+
+@media (pointer: coarse) {
+  .scene-switch__btn,
+  .scene-cam__btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Narrow: camera buttons become icon-only (their names stay available to assistive tech). */
+@container scene-hero (max-width: 559px) {
+  .scene-cam__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .scene-cam__btn {
+    min-width: 36px;
+    padding: 0;
+  }
+}
+
+/* Stage -------------------------------------------------------------------------------- */
+.scene-hero__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+
+.scene-hero__stage > * {
+  flex: 1 1 auto;
+}
+
+.scene-hero__stage > .error-panel {
+  flex: none;
+  margin: var(--space-4);
+}
+
+.scene-hero__message--stack {
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.scene-hero__message--stack > p {
+  margin: 0;
+}
+
+.scene-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.scene-hero__caption {
+  max-width: 90ch;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.scene-hero__flat {
+  padding: var(--space-4) var(--space-3);
+}
+
+.scene-hero__note {
+  max-width: 80ch;
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.scene-frame {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+/* The view box: canvas + labels, labelled as one image. Its width drives the compact labels. */
+.scene-frame__view {
+  container-type: inline-size;
+  container-name: scene-stage;
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate; /* keeps label z-indexes local to the view */
+  touch-action: pan-y; /* vertical swipes always scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.scene-frame__view[data-grab] {
+  cursor: grab;
+}
+
+.scene-frame__view[data-dragging] {
+  cursor: grabbing;
+}
+
+.scene-frame__canvas,
+.scene-frame canvas {
+  display: block;
+}
+
+/* Anchored labels ------------------------------------------------------------------------ */
+.scene-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--color-bg),
+    0 0 4px var(--color-bg);
+  will-change: transform;
+}
+
+.scene-label[data-placed] {
+  opacity: 1;
+}
+
+.scene-label__box {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.scene-label__box--left-top { transform: translate(0, 0); padding: 4px 0 0 6px; }
+.scene-label__box--left-middle { transform: translate(0, -50%); padding-left: 6px; }
+.scene-label__box--left-bottom { transform: translate(0, -100%); padding: 0 0 6px 2px; }
+.scene-label__box--center-top { transform: translate(-50%, 0); padding-top: 8px; }
+.scene-label__box--center-middle { transform: translate(-50%, -50%); }
+.scene-label__box--center-bottom { transform: translate(-50%, -100%); padding-bottom: 6px; }
+.scene-label__box--right-top { transform: translate(-100%, 0); padding: 4px 6px 0 0; }
+.scene-label__box--right-middle { transform: translate(-100%, -50%); padding-right: 6px; }
+.scene-label__box--right-bottom { transform: translate(-100%, -100%); padding: 0 2px 6px 0; }
+/* Titles and notes: placed and kept inside the view by the projector (offsets in labels.tsx). */
+.scene-label__box--free { position: static; }
+
+.scene-label--title {
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+}
+
+.scene-label--note .scene-label__box > * {
+  display: block;
+}
+
+.scene-label--note .scene-label__box {
+  width: max-content;
+  max-width: 14rem;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  color: var(--color-text);
+  text-shadow: none;
+  white-space: normal;
+}
+
+/* The forecast note has a teal edge (with its "Forecast" wording, never colour alone). */
+.scene-label--forecast .scene-label__box {
+  border-color: var(--color-teal);
+}
+
+.scene-label__strong {
+  font-weight: var(--fw-medium);
+}
+
+.scene-label__sub {
+  color: var(--color-text-muted);
+}
+
+/* Legend (its own box: a band below the view, or a column beside it) ----------------------- */
+.scene-legend {
+  flex: none;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The landscape key: its rows share one line when they fit. */
+.scene-legend--below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-5);
+}
+
+.scene-legend--below .scene-legend__row + .scene-legend__row {
+  margin-top: 0 !important;
+}
+
+.scene-legend p {
+  margin: 0;
+}
+
+.scene-legend__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1) !important;
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+}
+
+.scene-legend__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.scene-legend__row + .scene-legend__row,
+.scene-legend__list + .scene-legend__row {
+  margin-top: var(--space-1) !important;
+}
+
+.scene-legend__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-legend__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.scene-legend__id {
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+}
+
+/* State descriptions wrap instead of being cut off: they carry the label's meaning. */
+.scene-legend__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scene-legend__figure {
+  color: var(--color-text);
+}
+
+.scene-ramp {
+  display: inline-block;
+  width: 56px;
+  height: 8px;
+  border-radius: 2px;
+  /* Same mixes as landscapeRamp() in mapping.ts (RAMP_MIX), so the key matches the surface. */
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg) 50%, var(--color-blue)),
+    var(--color-blue),
+    color-mix(in srgb, var(--color-blue) 20%, var(--color-text))
+  );
+}
+
+.scene-swatch {
+  display: inline-block;
+  flex: none;
+}
+
+.scene-swatch--slab {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-teal);
+  background: color-mix(in srgb, var(--color-teal) 30%, transparent);
+}
+
+.scene-swatch--bar {
+  width: 14px;
+  height: 3px;
+  background: var(--color-teal);
+}
+
+.scene-ring {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-pill);
+}
+
+.regime-glyph {
+  flex: none;
+  display: inline-block;
+  vertical-align: -0.1em;
+}
+
+/* Narrow stages: fewer labels, no units, legend without long names. */
+.scene-label__short {
+  display: none;
+}
+
+@container scene-stage (max-width: 559px) {
+  .scene-label__short {
+    display: inline;
+  }
+
+  .scene-label--minor,
+  .scene-label__unit,
+  .scene-label__long,
+  .scene-label__full,
+  .scene-label--note .scene-label__box > .scene-label__sub {
+    display: none;
+  }
+
+  .scene-label--note .scene-label__box {
+    max-width: 11rem;
+  }
+}
+
+@container scene-hero (max-width: 559px) {
+  .scene-legend__long {
+    display: none;
+  }
+}
+
+/* Wide stages: the regime legend becomes a right-hand column (the camera frames the rest). */
+@container scene-hero (min-width: 640px) {
+  .scene-frame--side {
+    flex-direction: row;
+  }
+
+  .scene-legend--side {
+    width: 15.5rem;
+    overflow-y: auto;
+    padding: var(--space-3);
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .scene-legend--side .scene-legend__list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .scene-legend--side .scene-legend__figure {
+    margin-left: auto;
+    padding-left: var(--space-2);
+  }
+
+  .scene-legend--side .scene-legend__item {
+    width: 100%;
+  }
+}
+
+/* Flat twins ------------------------------------------------------------------------------- */
+.scene-flat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.scene-flat:focus {
+  outline: none;
+}
+
+.scene-flat:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.scene-flat__tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}

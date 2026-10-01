@@ -1,0 +1,436 @@
+/*
+ * "Research any stock or ETF": ticker search suggestions, analysis-tier badge and callout,
+ * money amounts, the tier-aware navigation and the panel for a view a tier does not have.
+ * Tokens only (no literal colours). Text colours: text, text_muted, text_faint, teal, blue, amber.
+ */
+
+/* ---------------------------------------------------------------------------------------
+ * Ticker search (components/TickerSearchInput.tsx)
+ * ------------------------------------------------------------------------------------- */
+.tsearch {
+  position: relative;
+}
+
+/* The list opens under the nearest positioned ancestor (e.g. Compare's chip box). */
+.tsearch--anchor-container {
+  position: static;
+}
+
+.tsearch__popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  max-height: min(360px, 60vh);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-bg) 70%, transparent);
+  animation: aqrt-tooltip-in var(--dur-fast) var(--ease);
+}
+
+.tsearch__popup[hidden] {
+  display: none;
+}
+
+.tsearch__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.tsearch__list:empty {
+  display: none;
+}
+
+.tsearch__option {
+  display: grid;
+  grid-template-columns: minmax(4.5em, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 3px;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.tsearch__option.is-active {
+  background: color-mix(in srgb, var(--color-teal) 14%, var(--color-surface-alt)); /* muted text keeps 4.5:1 */
+  box-shadow: inset 2px 0 0 var(--color-teal);
+}
+
+.tsearch__option.is-current .tsearch__symbol {
+  text-decoration: underline;
+  text-decoration-color: var(--color-teal);
+  text-underline-offset: 0.22em;
+}
+
+.tsearch__symbol {
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.tsearch__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tsearch__meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 3.5em; /* reserved: a built-in row gains its tag without shifting the name */
+  white-space: nowrap;
+}
+
+/* "Stock" / "ETF": the word carries the meaning; the outline shape differs too (pill vs square). */
+.tsearch__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1.5;
+}
+
+.tsearch__tag--etf {
+  border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-border-strong));
+  border-radius: 3px;
+}
+
+.tsearch__tag--stock {
+  border-color: color-mix(in srgb, var(--color-blue) 60%, var(--color-border-strong));
+}
+
+.tsearch__exchange,
+.tsearch__added {
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.tsearch__added {
+  font-style: italic;
+}
+
+.tsearch__empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+/* Always present while the list is open: the popup's height does not jump when results arrive. */
+.tsearch__foot {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-height: 34px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.tsearch__foot .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.tsearch__foot--busy .icon {
+  color: var(--color-teal);
+}
+
+.tsearch__foot--note {
+  color: var(--color-text);
+}
+
+.tsearch__foot--note .icon {
+  color: var(--color-amber);
+}
+
+.tsearch--lg .tsearch__option {
+  min-height: 46px;
+  font-size: var(--fs-base);
+}
+
+.tsearch--lg .tsearch__tag,
+.tsearch--lg .tsearch__exchange {
+  font-size: var(--fs-sm);
+}
+
+/* Narrow lists (the rail, phones): the name gets the second line instead of disappearing. */
+@media (max-width: 479px) {
+  .tsearch__option {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding-block: var(--space-2);
+  }
+
+  .tsearch__name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.rail .tsearch__option {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+  padding-block: var(--space-2);
+}
+
+.rail .tsearch__name {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* The field's status line keeps one line of height, so typing never moves what follows. */
+.tsearch-status {
+  min-height: calc(var(--fs-sm) * 1.35);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Analysis tier: badge (components/TierBadge.tsx) and callout (components/TierCallout.tsx)
+ * ------------------------------------------------------------------------------------- */
+.tier-badge {
+  --tier-accent: var(--color-teal);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2) 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--tier-accent) 55%, var(--color-border-strong));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tier-accent) 8%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.tier-badge--short {
+  --tier-accent: var(--color-amber);
+}
+
+.tier-badge--basic {
+  --tier-accent: var(--color-blue);
+}
+
+.tier-badge--md {
+  padding: 2px var(--space-3) 2px var(--space-2);
+  font-size: var(--fs-base);
+}
+
+.tier-badge__icon {
+  flex: none;
+  color: var(--tier-accent);
+}
+
+.tier-badge--interactive {
+  cursor: help;
+}
+
+.tier-badge--interactive:hover {
+  border-color: var(--tier-accent);
+}
+
+.tier-callout {
+  --tier-accent: var(--color-amber);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tier-accent) 50%, transparent);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tier-accent) 7%, var(--color-bg));
+}
+
+.tier-callout--basic {
+  --tier-accent: var(--color-blue);
+}
+
+.tier-callout--full {
+  --tier-accent: var(--color-teal);
+}
+
+.tier-callout__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+/* Wrapper of the (aria-hidden) badge: a flex item that lays the badge out exactly as before. */
+.tier-callout__badge {
+  display: inline-flex;
+}
+
+.tier-callout__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+.tier-callout__text,
+.tier-callout__why,
+.tier-callout__hint {
+  max-width: var(--prose-max);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.tier-callout__why {
+  color: var(--color-text-muted);
+}
+
+.tier-callout__lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-3) 0;
+}
+
+.tier-callout__list-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.tier-callout__list ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.tier-callout__list li + li {
+  margin-top: 2px;
+}
+
+.tier-callout__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.tier-callout__hint .icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.tier-callout__more {
+  margin: var(--space-2) 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Money (components/Money.tsx)
+ * ------------------------------------------------------------------------------------- */
+.money {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.money__unit {
+  color: var(--color-text-muted);
+  font-size: 0.875em;
+  white-space: normal;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Shell: status-strip tier and listing, disabled nav items, the unavailable-view panel
+ * ------------------------------------------------------------------------------------- */
+.status-field--tier dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* A view the tier has no content for: visible, focusable for its explanation, not a link. */
+.view-nav__link.is-unavailable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.view-nav__link.is-unavailable:hover {
+  color: var(--color-text-muted);
+}
+
+.view-nav__link.is-unavailable[aria-current="page"] {
+  color: var(--color-text-muted);
+}
+
+.unavailable-view {
+  max-width: 880px;
+}
+
+.unavailable-view__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.unavailable-view__title .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.unavailable-view__reason {
+  max-width: var(--prose-max);
+  margin: 0 0 var(--space-5);
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+}
+
+.unavailable-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* The listing line (type, exchange, currency) sits under the ticker and its data mark. */
+.status-field--ticker .status-field__listing {
+  flex-basis: 100%;
+}

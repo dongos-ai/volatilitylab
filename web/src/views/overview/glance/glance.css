@@ -1,0 +1,788 @@
+/*
+ * "At a glance" (top of Overview). Tokens only (no hex values). Layout follows the width of the
+ * overview itself (container `ov`, see ../overview.css). Nothing here animates; the percentile
+ * markers are placed with a static left offset and transform.
+ */
+
+.glance {
+  margin-bottom: var(--space-7);
+}
+
+.glance__headline {
+  max-width: var(--prose-max);
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(var(--fs-md), 0.95rem + 0.6vw, var(--fs-lg));
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+  letter-spacing: -0.005em;
+}
+
+.glance__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.glance__note .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.glance__body > .glance__note {
+  margin-top: var(--space-2);
+}
+
+/* The analysis tier under the headline (short-history and basic analyses): badge + words. */
+.glance__tier {
+  --tier-accent: var(--color-amber);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  max-width: var(--prose-max);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--tier-accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--tier-accent) 7%, var(--color-bg));
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.glance__tier--basic {
+  --tier-accent: var(--color-blue);
+}
+
+.glance__tier-text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Cards
+ * ------------------------------------------------------------------------------------- */
+.glance__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+@container ov (min-width: 640px) {
+  .glance__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ov (min-width: 1320px) {
+  .glance__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.glance-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.glance-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.glance-card__label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: 0;
+}
+
+.glance-card__period {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+}
+
+.glance-card__prov {
+  margin-top: 2px;
+}
+
+.glance-card__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.glance-card__value--word {
+  font-size: clamp(1.75rem, 1.25rem + 1.2vw, 2.125rem);
+}
+
+.glance-card__big {
+  font-size: clamp(2rem, 1.4rem + 1.6vw, var(--fs-2xl));
+}
+
+.glance-card__second {
+  color: var(--color-text);
+  font-size: var(--fs-xl);
+  letter-spacing: -0.01em;
+}
+
+.glance-card__unit {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+}
+
+.glance-card__value--text {
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+}
+
+.glance-card__value--grade {
+  font-size: var(--fs-xl);
+}
+
+/* "Not available" (no regime / no model): the words, in the muted text colour (still AA). */
+.glance-card__value--na {
+  color: var(--color-text-muted);
+}
+
+.glance-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.glance-grade .icon {
+  flex: none;
+}
+
+.glance-grade--positive {
+  color: var(--color-green);
+}
+
+.glance-grade--neutral {
+  color: var(--color-amber);
+}
+
+.glance-grade--negative {
+  color: var(--color-red);
+}
+
+.glance-grade--muted {
+  color: var(--color-text-muted);
+}
+
+.glance-card__text {
+  max-width: var(--prose-max);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.glance-card__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.glance-card__caveat {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.glance-card__caveat .prov {
+  flex: none;
+  margin-top: 2px;
+}
+
+.glance-card__more {
+  margin: 0;
+}
+
+.glance-card__more .disclosure__body .vw-note {
+  max-width: var(--prose-max);
+}
+
+.glance-card__list {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.glance-card__list li + li {
+  margin-top: var(--space-1);
+}
+
+.glance-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  margin-top: auto;
+  text-align: left;
+}
+
+/* Label / value rows: side by side when they fit, the value under its label when they do not. */
+.glance-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.glance-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.glance-facts__row dt {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.glance-facts__row dd {
+  margin: 0 0 0 auto;
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Percentile bar
+ * ------------------------------------------------------------------------------------- */
+.pbar {
+  margin: 0;
+}
+
+.pbar__caption {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.pbar__graphic {
+  padding: 0 var(--space-2);
+}
+
+.pbar__track {
+  position: relative;
+  display: flex;
+  height: 12px;
+}
+
+.pbar__band {
+  flex: none;
+  height: 100%;
+  border-right: 2px solid var(--color-surface);
+}
+
+.pbar__band--low {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.pbar__band--high {
+  border-right: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+.pbar__band--low {
+  background: color-mix(in srgb, var(--color-blue) 34%, var(--color-surface-alt));
+}
+
+.pbar__band--normal {
+  background: color-mix(in srgb, var(--color-slate) 34%, var(--color-surface-alt));
+}
+
+.pbar__band--elevated {
+  background: color-mix(in srgb, var(--color-amber) 36%, var(--color-surface-alt));
+}
+
+.pbar__band--high {
+  background: color-mix(in srgb, var(--color-red) 46%, var(--color-surface-alt));
+}
+
+.pbar__mark {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+}
+
+/* Forecast: a teal diamond; last 20 days: a light disc. Both outlined in the page colour. */
+.pbar__mark--forecast {
+  z-index: 2;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--color-bg);
+  border-radius: 2px;
+  background: var(--color-teal);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.pbar__mark--trailing {
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-text);
+  transform: translate(-50%, -50%);
+}
+
+.pbar__ticks {
+  position: relative;
+  height: 22px;
+  margin-top: var(--space-1);
+}
+
+.pbar__tick {
+  position: absolute;
+  top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+.pbar__tick::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 1px;
+  height: 5px;
+  background: var(--color-border-strong);
+}
+
+.pbar__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-2));
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.pbar__legend {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.pbar__legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.pbar__legend strong {
+  font-weight: var(--fw-semibold);
+}
+
+.pbar__key {
+  flex: none;
+  display: inline-block;
+  box-sizing: border-box;
+  margin-top: 3px;
+}
+
+.pbar__key--forecast {
+  width: 11px;
+  height: 11px;
+  margin-inline: 2px;
+  border-radius: 1px;
+  background: var(--color-teal);
+  transform: rotate(45deg);
+}
+
+.pbar__key--trailing {
+  width: 13px;
+  height: 13px;
+  margin-inline: 1px;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.pbar__none {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Sizing calculator
+ * ------------------------------------------------------------------------------------- */
+.glance-calc {
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+@container ov (max-width: 479.98px) {
+  .glance-calc,
+  .glance-card {
+    padding-inline: var(--space-4);
+  }
+}
+
+.glance-calc__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.glance-calc__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+}
+
+.glance-calc__framing {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+}
+
+.glance-calc__framing .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-teal);
+}
+
+.glance-calc__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+
+@container ov (min-width: 860px) {
+  .glance-calc__body {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.glance-calc__inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+}
+
+@container ov (min-width: 560px) and (max-width: 859.98px) {
+  .glance-calc__inputs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.glance-calc__input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.glance-calc__input .input {
+  flex: 1 1 auto;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.glance-calc__input--prefix .input {
+  /* Room for the currency symbol: "$" / "£" / "¥" (1 character) up to "CA$" / "HK$" (3). */
+  padding-left: calc(var(--space-3) + var(--prefix-ch, 1) * 0.72em + 6px);
+}
+
+.glance-calc__prefix {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-md);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.glance-calc__unit {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.glance-calc__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+}
+
+/* Each rule's outputs: label / value rows. Stacked on phones, side by side when there is room. */
+.glance-calc__rules {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@container ov (min-width: 520px) {
+  .glance-calc__rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A basic analysis shows the historical-volatility rule only. */
+  .glance-calc__rules--single {
+    grid-template-columns: minmax(0, 30rem);
+  }
+}
+
+/* The listing's currency and any conversion (pence -> pounds), always visible. */
+.glance-calc__currency {
+  display: flex;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.glance-calc__currency .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-teal);
+}
+
+.glance-rule {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.glance-rule__title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+}
+
+.glance-rule__list {
+  margin: 0;
+}
+
+.glance-rule__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.glance-rule__row dt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.glance-rule__row dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+.glance-rule__value {
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.glance-rule__row--strong .glance-rule__value {
+  font-size: var(--fs-xl);
+  letter-spacing: -0.01em;
+}
+
+.glance-rule__sub {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-snug);
+}
+
+.glance-calc__formula {
+  max-width: var(--prose-max);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.glance-calc__backtest {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.glance-calc__subhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+}
+
+.glance-calc__backtest p {
+  max-width: var(--prose-max);
+  margin: 0;
+  color: var(--color-text);
+  line-height: var(--lh-body);
+}
+
+.glance-calc__caveat {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: var(--space-4) 0 0;
+  color: var(--color-text);
+  line-height: var(--lh-snug);
+}
+
+.glance-calc__caveat .prov {
+  flex: none;
+  margin-top: 3px;
+}
+
+.glance-calc__how {
+  margin-top: var(--space-3);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Caveats
+ * ------------------------------------------------------------------------------------- */
+.glance-caveats {
+  margin-top: var(--space-5);
+}
+
+.glance-caveats__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+}
+
+.glance-caveats__list {
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glance-caveats__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-text);
+  line-height: var(--lh-snug);
+}
+
+.glance-caveats__list .prov {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* Simple mode on phones: the inputs and both rule panels behind "Try the sizing calculator". */
+.glance-calc__try {
+  margin-top: var(--space-4);
+}
+
+.glance-calc__try > .disclosure__body {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.glance-calc__try .glance-calc__body {
+  margin-top: var(--space-2);
+}

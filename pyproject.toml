@@ -1,0 +1,44 @@
+[project]
+name = "ai-quant-terminal"
+version = "0.2.0"
+description = "VolatilityLab: transparent ML volatility forecasting, regime detection and risk research (educational)."
+requires-python = ">=3.12"
+# Mirrors requirements.txt (exact versions tested on Python 3.14.4); requirements-lock.txt pins the
+# full environment. The web frontend in web/ is built separately with npm (see README) and served
+# by the API from web/dist.
+dependencies = [
+    "fastapi==0.142.1",
+    "starlette==1.7.0",
+    "pydantic==2.13.5",
+    "uvicorn==0.54.0",
+    "plotly==7.1.0",
+    "pandas==3.0.6",
+    "numpy==2.5.3",
+    "scikit-learn==1.9.1",
+    "scipy==1.18.1",
+    "pyarrow==25.0.1",
+    "yfinance==1.7.0",
+    "PyYAML==6.0.3",
+    "joblib==1.6.0",
+    "threadpoolctl==3.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+    "httpx==0.28.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "network: requires internet access to a market-data provider (skipped unless --run-network)",
+    "slow: end-to-end tests that take more than a few seconds",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:yfinance.*",
+    # Starlette 1.7 recommends httpx2 for its TestClient; httpx 0.28.1 is the pinned, tested client.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:UserWarning",
+]

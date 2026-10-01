@@ -1,0 +1,936 @@
+/*
+ * Compare tickers view. Tokens only (no hex values). The results switch between a table and
+ * stacked cards on the width of the view itself (container query), because the desktop rail
+ * leaves anywhere from ~420 px to 1480 px. Only text inks (text, muted, faint, teal, red, green,
+ * amber) colour text; marks use teal and border_strong. Nothing animates except the progress
+ * fills (transform only), and the global reduced-motion rule stops that too.
+ */
+
+.cmp {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Setup: intro, ticker list, quick add, choices, Compare
+ * ------------------------------------------------------------------------------------- */
+.cmp-framing {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.cmp-framing .icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--color-teal);
+}
+
+.cmp-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 56rem;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* Ticker list: chips and the input share one box that looks like a text field. */
+.cmp-tickers__count {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-tickers__box {
+  /* The anchor of the search list (TickerSearchInput popupAnchor="container"): it opens under the whole box. */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 6px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  cursor: text;
+}
+
+.cmp-tickers__box:hover {
+  border-color: var(--color-text-faint);
+}
+
+.cmp-tickers__box:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.field--invalid .cmp-tickers__box {
+  border-color: var(--color-red);
+}
+
+/* A real flex list (not display: contents, which can drop list semantics in some browsers). */
+.cmp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 2px 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  cursor: default;
+}
+
+.cmp-chip__symbol {
+  letter-spacing: 0.02em;
+}
+
+.cmp-chip__icon {
+  flex: none;
+}
+
+.cmp-chip--checking .cmp-chip__icon {
+  color: var(--color-text-muted);
+}
+
+/* Invalid: red edge AND an error icon AND the reason under the field (never colour alone). */
+.cmp-chip--invalid {
+  border-color: var(--color-red);
+  box-shadow: inset 0 0 0 1px var(--color-red);
+  color: var(--color-red);
+}
+
+.cmp-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.cmp-chip__remove:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+/* The search combobox's wrapper takes the rest of the box's row (the input fills it). */
+.cmp-tickers__search {
+  display: flex;
+  flex: 1 1 10rem;
+  min-width: 8rem;
+}
+
+.cmp-tickers__search .cmp-tickers__input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.cmp-tickers__input {
+  flex: 1 1 10rem;
+  min-width: 8rem;
+  min-height: 32px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--fs-base); /* 16 px: no zoom on focus on phones */
+  line-height: var(--lh-snug);
+}
+
+.cmp-tickers__input:focus,
+.cmp-tickers__input:focus-visible {
+  outline: none; /* the whole box shows the focus ring */
+}
+
+.cmp-tickers__input::placeholder {
+  color: var(--color-text-faint);
+  opacity: 1;
+}
+
+.cmp-tickers__errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-tickers__errors .link-button {
+  color: var(--color-teal);
+  font-size: var(--fs-sm);
+}
+
+/* Quick add */
+.cmp-quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cmp-quick__label {
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.cmp-quick__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-quick__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  text-align: left;
+}
+
+.cmp-quick__chip .icon {
+  flex: none;
+  color: var(--color-teal);
+}
+
+.cmp-quick__chip[aria-disabled="true"] {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.cmp-quick__chip[aria-disabled="true"]:hover {
+  border-color: var(--color-border-strong);
+}
+
+.cmp-quick__chip:disabled .icon,
+.cmp-quick__chip[aria-disabled="true"] .icon {
+  color: var(--color-green);
+}
+
+.cmp-quick__name {
+  font-weight: var(--fw-semibold);
+}
+
+.cmp-quick__symbols {
+  color: var(--color-text-muted);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0.02em;
+}
+
+.cmp-quick__chip:disabled .cmp-quick__symbols,
+.cmp-quick__chip[aria-disabled="true"] .cmp-quick__symbols {
+  color: var(--color-text-faint);
+}
+
+.cmp-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+}
+
+.cmp-source {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+/* Compare */
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-5);
+}
+
+.cmp-actions > .btn {
+  flex: none;
+}
+
+.cmp-actions__note {
+  flex: 1 1 18rem;
+  max-width: var(--prose-max);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.cmp-actions__note p {
+  margin: 0 0 var(--space-1);
+}
+
+.cmp-actions__what {
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+}
+
+.cmp-actions__lock {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--color-text);
+}
+
+.cmp-actions__lock .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-amber);
+}
+
+.cmp-actions__lock--error {
+  color: var(--color-red);
+}
+
+.cmp-actions__lock--error .icon {
+  color: var(--color-red);
+}
+
+.cmp-message {
+  margin: 0;
+}
+
+@media (max-width: 479px) {
+  .cmp-form {
+    padding: var(--space-4);
+  }
+
+  .cmp-actions > .btn {
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Results: state, sort, table / cards
+ * ------------------------------------------------------------------------------------- */
+.cmp-results-section .section__titles:focus {
+  outline: none;
+}
+
+.cmp-results-section .section__titles:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.cmp-results-section .section__body > * + * {
+  margin-top: var(--space-4);
+}
+
+.cmp-empty {
+  max-width: var(--prose-max);
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.cmp-progress {
+  margin: 0;
+}
+
+.cmp-progress__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--color-text);
+}
+
+.cmp-progress__warn .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-amber);
+}
+
+.cmp-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--fs-base);
+}
+
+.cmp-summary .icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.cmp-summary--ok {
+  border-left-color: var(--color-green);
+}
+
+.cmp-summary--ok .icon {
+  color: var(--color-green);
+}
+
+.cmp-summary--warn {
+  border-left-color: var(--color-amber);
+}
+
+.cmp-summary--warn .icon {
+  color: var(--color-amber);
+}
+
+.cmp-results {
+  container: cmp-results / inline-size;
+}
+
+.cmp-sortbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.cmp-sortbar__select {
+  flex: 0 1 22rem;
+  min-width: 0;
+}
+
+/* Default (narrow): cards. The table appears when the view is wide enough for it. */
+.cmp-table {
+  display: none;
+}
+
+.cmp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container cmp-results (min-width: 60rem) {
+  .cmp-table {
+    display: block;
+  }
+
+  .cmp-cards {
+    display: none;
+  }
+}
+
+.cmp-scroll-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* Table cells */
+.cmp-table thead th {
+  min-width: 6.5rem;
+  white-space: normal;
+}
+
+.cmp-table .mtable__better {
+  font-size: var(--fs-sm);
+}
+
+.cmp-table tbody th,
+.cmp-table td {
+  vertical-align: top;
+}
+
+.cmp-tick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.cmp-tick__symbol {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+}
+
+.cmp-cell-ticker {
+  min-width: 5rem;
+}
+
+/* The analysis tier under the symbol (components/TierBadge: icon + words). */
+.cmp-cell-ticker .cmp-tier {
+  margin-top: var(--space-1);
+}
+
+/* Denser than the default table so all columns fit a laptop-width main column. */
+.cmp-table th,
+.cmp-table td {
+  padding-inline: var(--space-3);
+}
+
+/* Last column: row status, "Open now" and the open button (kept out of the row header). It stays
+ * pinned to the right edge, so the action is always visible when a narrow window scrolls the table. */
+.cmp-table thead th.cmp-cell-actions {
+  min-width: 8rem;
+}
+
+/* Status, "Open now" and the open button stack vertically to keep the pinned column narrow. */
+.cmp-table .cmp-cell-actions .cmp-open,
+.cmp-table .cmp-cell-actions .cmp-tag {
+  display: flex;
+  white-space: nowrap;
+}
+
+.cmp-table .cmp-cell-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  box-shadow: -1px 0 0 var(--color-border);
+}
+
+.cmp-cell-actions > * {
+  display: flex;
+  width: fit-content;
+}
+
+.cmp-cell-actions > * + * {
+  margin-top: var(--space-1);
+}
+
+/* A failed row: the reason in bold, one next step, the full server text behind "Details". */
+.cmp-fail {
+  display: block;
+}
+
+.cmp-fail__head {
+  font-weight: var(--fw-semibold);
+}
+
+.cmp-fail__more {
+  margin-top: var(--space-1);
+}
+
+.cmp-fail__text {
+  max-width: var(--prose-max);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.cmp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 24px;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.cmp-tag {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-teal);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.cmp-num {
+  display: block;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.cmp-num--key {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.cmp-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  white-space: normal;
+}
+
+.cmp-unit {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.cmp-level-word {
+  display: block;
+  font-weight: var(--fw-semibold);
+}
+
+.cmp-wrap {
+  min-width: 10rem;
+  max-width: 16rem;
+  white-space: normal !important;
+}
+
+.cmp-evidence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--fw-medium);
+}
+
+.cmp-cell-status {
+  max-width: 48rem;
+  color: var(--color-text-muted);
+  white-space: normal !important;
+}
+
+.cmp-cell-status--running {
+  color: var(--color-text);
+}
+
+.cmp-cell-status--failed {
+  color: var(--color-text);
+}
+
+.cmp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.cmp-legend__item {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Level vs own history: a 0-100 track, ticks at 25 / 75 / 90, a marker at the percentile. */
+.cmp-level {
+  display: block;
+  width: 7rem;
+  max-width: 100%;
+  padding: 6px 0 2px;
+}
+
+.cmp-level__track {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+.cmp-level__tick {
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 10px;
+  margin-left: -0.5px;
+  background: var(--color-text-muted);
+}
+
+.cmp-level__marker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-teal);
+  transform: translate(-50%, -50%);
+}
+
+/* Evidence grade icon: the same icon and colour per grade as the glance card (GRADE_STYLE). */
+.cmp-grade {
+  flex: none;
+}
+
+.cmp-grade--positive {
+  color: var(--color-green);
+}
+
+.cmp-grade--neutral {
+  color: var(--color-amber);
+}
+
+.cmp-grade--negative {
+  color: var(--color-red);
+}
+
+.cmp-grade--muted {
+  color: var(--color-text-muted);
+}
+
+/* Per-row status: icon + words (+ a mini bar while running). */
+.cmp-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.cmp-status--waiting {
+  color: var(--color-text-muted);
+}
+
+.cmp-status--running {
+  color: var(--color-text);
+}
+
+.cmp-status--running .icon {
+  color: var(--color-teal);
+}
+
+.cmp-status--done {
+  color: var(--color-text-muted);
+}
+
+.cmp-status--done .icon {
+  color: var(--color-green);
+}
+
+.cmp-status--failed {
+  color: var(--color-red);
+}
+
+.cmp-status__bar {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 5rem;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.cmp-status__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-teal);
+  transform-origin: 0 50%;
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+.cmp-datamark {
+  font-size: var(--fs-sm);
+}
+
+/* Cards (narrow views) */
+.cmp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.cmp-card.is-active {
+  border-color: var(--color-teal);
+  box-shadow: inset 3px 0 0 var(--color-teal);
+}
+
+.cmp-card--failed {
+  border-color: color-mix(in srgb, var(--color-red) 55%, var(--color-border));
+}
+
+.cmp-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.cmp-card__title {
+  font-size: var(--fs-lg);
+  letter-spacing: 0.02em;
+}
+
+.cmp-card__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.cmp-card__fact {
+  min-width: 0;
+}
+
+.cmp-card__fact--wide {
+  grid-column: 1 / -1;
+}
+
+.cmp-card__fact dt {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.cmp-card__fact dd {
+  margin: 2px 0 0;
+  color: var(--color-text);
+}
+
+.cmp-card__fact--key .cmp-num--key {
+  display: inline;
+  font-size: var(--fs-lg);
+}
+
+.cmp-card__status {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.cmp-card__open {
+  align-self: flex-start;
+}
+
+/* Column meanings, caveats, run details, earlier comparisons */
+.cmp-columns__list {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--prose-max);
+  margin: 0;
+}
+
+.cmp-columns__list dt {
+  font-weight: var(--fw-semibold);
+}
+
+.cmp-columns__list dd {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+}
+
+.cmp-caveats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--prose-max);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.cmp-caveats li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.cmp-caveats .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-amber);
+}
+
+.cmp-runs {
+  max-width: var(--prose-max);
+}
+
+.cmp-runs__title {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-md);
+}
+
+.cmp-runs__lead,
+.cmp-runs__list {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.cmp-runs__list {
+  padding-left: var(--space-5);
+}
+
+.cmp-runs__list code {
+  overflow-wrap: anywhere;
+}
+
+.cmp-recent__lead {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.cmp-recent__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-recent__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.cmp-recent__item:hover {
+  border-color: var(--color-border-strong);
+}
+
+.cmp-recent__item[aria-current="true"] {
+  border-color: var(--color-teal);
+  box-shadow: inset 3px 0 0 var(--color-teal);
+}
+
+.cmp-recent__tickers {
+  font-weight: var(--fw-semibold);
+}
+
+.cmp-recent__meta {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}

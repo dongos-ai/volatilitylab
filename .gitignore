@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data_cache/
+artifacts/
+exports/
+.env
+*.sqlite
+*.sqlite3
+.DS_Store
+
+# web frontend
+web/node_modules/
+web/dist/
+tools/
+
+# private notes, not published
+docs/ui-redesign-prompt.md

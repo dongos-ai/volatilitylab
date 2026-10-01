@@ -1,0 +1,512 @@
+/*
+ * Global styles. Every colour, size, radius and timing comes from the token custom properties
+ * generated from design/tokens.json (virtual:aqrt-tokens.css). No hex values in this folder.
+ *
+ * Radii encode hierarchy: KPI cards --radius-lg, panels --radius-md, controls --radius-sm.
+ * Motion: transform and opacity only, token easing, and nothing moves under reduced motion.
+ */
+
+:root {
+  --gutter: 16px;
+  --content-max: 1480px;
+  /* Comfortable reading measure for prose (about 60-75 characters per line). */
+  --prose-max: 70ch;
+  /* The only elevation in the interface (KPI cards). */
+  --shadow-raised:
+    inset 0 1px 0 0 color-mix(in srgb, var(--color-text) 7%, transparent),
+    0 2px 6px -2px color-mix(in srgb, black 55%, transparent),
+    0 16px 32px -18px color-mix(in srgb, black 85%, transparent);
+  color-scheme: dark;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--color-bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  /* Figures line up in every table, card and status field. */
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+ul,
+ol {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+
+a {
+  color: var(--color-teal);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+strong,
+b {
+  font-weight: var(--fw-semibold);
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  font-variant-numeric: normal;
+  font-feature-settings: normal;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-teal) 38%, transparent);
+  color: var(--color-text);
+}
+
+/* One visible focus ring for every interactive element (2 px focus colour + offset). */
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+/* Keeps a short token (an ISO date such as 2024-09-16) on one line inside running text. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+
+/* Tones: colour AND a sign or icon (ToneIcon / DirectionIcon), never colour alone. */
+.tone--positive .kpi__value,
+.tone--positive .facts__value,
+.tone-icon--positive {
+  color: var(--color-green);
+}
+
+.tone--negative .kpi__value,
+.tone--negative .facts__value,
+.tone-icon--negative {
+  color: var(--color-red);
+}
+
+.tone--warning .kpi__value,
+.tone--warning .facts__value,
+.tone-icon--warning {
+  color: var(--color-amber);
+}
+
+.tone-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dir-icon--up {
+  color: var(--color-green);
+}
+
+.dir-icon--down {
+  color: var(--color-red);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Buttons
+ * ------------------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-tight);
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn--primary {
+  background: var(--color-teal);
+  color: var(--color-on-accent);
+  font-weight: var(--fw-semibold);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-teal) 84%, var(--color-text));
+}
+
+.btn--secondary {
+  background: var(--color-surface-alt);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-surface-alt) 72%, var(--color-border-strong));
+}
+
+.btn--quiet {
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.btn--quiet:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.btn--sm {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+/* The quick start's main actions. */
+.btn--lg {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  font-size: var(--fs-md);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn:disabled {
+  background: var(--color-surface-alt);
+  border-color: var(--color-border);
+  color: var(--color-text-faint);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.icon-button:hover {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-teal);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.link-button:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Skip link: off-screen until focused. */
+.skip-link {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 200;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-teal);
+  color: var(--color-on-accent);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Entrances (motion/useEntrance, Reveal, ViewTransition): transform and opacity only.
+ *
+ * The end state of every entrance is the element's normal style, and it never depends on
+ * animation frames: while playing, an element carries [data-motion]; a plain timer (or the
+ * animationend event) then swaps it for [data-motion-done], which forces the end state with
+ * !important even if the animation timeline stalled (throttled or background tab).
+ * Entrances start at opacity 0.001 (never 0) and last at most 320 ms.
+ * ------------------------------------------------------------------------------------- */
+[data-motion] {
+  animation-duration: var(--motion-duration, var(--dur-view));
+  animation-timing-function: var(--ease);
+  animation-delay: var(--motion-delay, 0ms);
+  animation-fill-mode: backwards;
+}
+
+[data-motion="rise"] {
+  animation-name: aqrt-enter-rise;
+}
+
+[data-motion="view-enter"] {
+  transform-origin: 50% 0;
+  animation-name: aqrt-view-enter;
+}
+
+[data-motion="view-exit"] {
+  transform-origin: 50% 0;
+  animation-name: aqrt-view-exit;
+  animation-fill-mode: forwards;
+}
+
+/* A scroll-reveal header waiting below the fold (off screen) for its entrance. */
+[data-motion-armed] {
+  opacity: 0.001;
+  transform: translateY(12px);
+}
+
+[data-motion-done] {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* The outgoing view during a crossfade: fades over the new one, never clickable (inert), clipped
+ * to the new view's height and removed by a timer after at most 160 + 150 ms. */
+.view-transition {
+  position: relative;
+  min-width: 0;
+}
+
+.view-transition__layer {
+  min-width: 0;
+}
+
+.view-transition__layer--leaving {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@keyframes aqrt-enter-rise {
+  from {
+    opacity: 0.001;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes aqrt-view-enter {
+  from {
+    opacity: 0.001;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes aqrt-view-exit {
+  to {
+    opacity: 0.001;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Other keyframes (transform and opacity only)
+ * ------------------------------------------------------------------------------------- */
+@keyframes aqrt-fade-in {
+  from {
+    opacity: 0.001;
+  }
+}
+
+@keyframes aqrt-rise-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes aqrt-tooltip-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(2px);
+  }
+}
+
+@keyframes aqrt-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: no transitions, no animations, nothing starts hidden, anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-motion],
+  [data-motion-armed] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .view-transition__layer--leaving {
+    display: none;
+  }
+}
+
+/* In-app "Reduce motion" preference (<html data-reduce-motion>): identical to the media query. */
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after,
+:root[data-reduce-motion] ::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-reduce-motion] [data-motion],
+:root[data-reduce-motion] [data-motion-armed] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+:root[data-reduce-motion] .view-transition__layer--leaving {
+  display: none;
+}
+
+/* Printing: every entrance in its end state (headers that never scrolled into view included). */
+@media print {
+  [data-motion],
+  [data-motion-armed] {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .view-transition__layer--leaving {
+    display: none;
+  }
+
+  .view-nav,
+  .setup-fab,
+  .rail {
+    position: static;
+  }
+}

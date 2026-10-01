@@ -1,0 +1,19 @@
+# Direct runtime dependencies, exact versions tested on Python 3.14.4 (Windows 11, 2026-09-30).
+# requirements-lock.txt pins the complete tested environment (these packages, every transitive
+# dependency and the test tools; generated with `pip freeze`, pip itself excluded). For an exact
+# rebuild of that environment: pip install -r requirements-lock.txt
+# Keep in sync with [project].dependencies in pyproject.toml. Test tools: requirements-dev.txt.
+fastapi==0.142.1
+starlette==1.7.0
+pydantic==2.13.5
+uvicorn==0.54.0
+plotly==7.1.0
+pandas==3.0.6
+numpy==2.5.3
+scikit-learn==1.9.1
+scipy==1.18.1
+pyarrow==25.0.1
+yfinance==1.7.0
+PyYAML==6.0.3
+joblib==1.6.0
+threadpoolctl==3.7.0

@@ -1,0 +1,230 @@
+# VolatilityLab
+
+**Volatility forecasts, market regimes and risk-sizing research for any stock or ETF, with the evidence and caveats next to every number.**
+
+VolatilityLab is a web application for studying one stock or ETF at a time: out-of-sample
+machine-learning forecasts of realised volatility compared with simple baselines, forecast
+intervals and how often they held, causal market-regime classification, feature importance, a
+cost-aware volatility-targeting backtest, and a reproducible record of every run. It runs on your
+own computer; the planned public address, when online, is
+[volatilitylab.ai](https://volatilitylab.ai).
+
+**Research and education only. Not investment advice.** VolatilityLab places no orders and has no
+brokerage connection. **Data are end-of-day daily bars, not live prices**: the last session shown
+is a completed daily close.
+
+The project favours a small, defensible protocol over impressive numbers. Forecasts are scored
+only on data the model had not seen, against baselines on identical dates, with a holdout that is
+never used for any choice. Negative results, such as the ML model losing to EWMA or ML-sized
+volatility targeting underperforming, are shown as prominently as positive ones.
+
+## Using it
+
+- **Quick start**: type a ticker, pick "Next 5 trading days" or "Next 20 trading days (about a
+  month)", press **Analyse** (or try the offline demo). Every other setting sits under
+  **More settings**.
+- **Simple / Detailed**: Simple (the default) shows each view's plain-English summary, key
+  numbers and key charts; Detailed shows all of the research evidence listed below.
+- **At a glance** (top of Overview): the volatility outlook in plain words and where it sits in
+  the stock's own history (percentile), the typical move over the horizon in % and in price (size,
+  not direction), the market state, how strong the evidence is that the model beats simple
+  forecasts (stronger / mixed / weak), and a **sizing calculator** showing what the
+  volatility-targeting rule implies for an account size and risk target, next to how that rule
+  actually did in the backtest. It is decision support, not a trade signal: nothing in the app
+  says buy, sell or hold. Definitions: `src/reporting/glance.py` and docs/api.md.
+- **Compare tickers**: analyse up to 10 tickers with the same settings, one after another, and
+  sort them by forecast volatility, level versus their own history, typical move or evidence;
+  open any row for the full analysis.
+
+## What the six views show (Detailed mode)
+
+1. **Overview**: seven summary cards (latest close, latest daily return, trailing 20-session
+   realised volatility, forecast volatility, forecast interval, current regime with its
+   membership probability, out-of-sample result versus the better baseline), a 3D volatility
+   landscape of trailing realised volatility with the latest forecast, and its flat twin with
+   exact numbers; price history, recent forecasts, measured findings, grouped warnings and data
+   notes.
+2. **Forecasts and evaluation**: the latest forecast and its 80 % interval, the holdout test
+   (MAE, RMSE, QLIKE, relative improvement, Diebold-Mariano verdicts), development-period results
+   (labelled optimistic), results by fold and by year, interval coverage, tuning and refit tables.
+3. **Market regimes**: the current Gaussian-mixture state and its probabilities, the causal
+   regime history on the price chart, state profiles and the rules behind each description,
+   transitions and durations, a 3D state-space view with its flat twin, and an optional
+   retrospective (in-sample) chart that is always labelled as such.
+4. **Feature importance**: block permutation importance on the holdout, by feature and by group,
+   with definitions of the leading features and the caveats.
+5. **Backtest and risk**: buy-and-hold versus volatility targeting with historical volatility and
+   with the ML forecast on identical dates, net and gross of illustrative costs: equity,
+   drawdown, exposure, rolling volatility, annual returns, risk metrics, cost sensitivity and the
+   trade log. All of it is labelled simulated.
+6. **Research notes**: answers to eight research questions built from the run's measured
+   results, hypotheses and future work, the experiment manifest, recent runs, downloads and a
+   glossary.
+
+Every value carries a provenance mark (observed, forecast, out-of-sample, simulated, model
+probability, retrospective or caveat) made of a glyph, a label and a colour.
+
+## Quick start
+
+Requirements: Python 3.12 or later (tested with 3.14.4) and Node.js 22 or later (tested with
+24.19.0) to build the frontend. No API key is needed.
+
+```bash
+# 1. Python environment
+python -m venv .venv
+# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. Build the frontend once (exact versions from web/package-lock.json)
+npm --prefix web ci
+npm --prefix web run build
+
+# 3. Run the API and the built frontend
+python -m src.api
+```
+
+Open <http://127.0.0.1:8000>, choose a ticker and press **Analyse**. With about ten years of
+daily data from the local cache and both horizons computed, the pipeline took 7 to 9 seconds per
+run on the development machine (16 logical cores); a first run also downloads the data.
+The server binds to 127.0.0.1 only; see [docs/deployment.md](docs/deployment.md) for other hosts
+and ports.
+
+### Synthetic demo mode (offline)
+
+Select **Synthetic demo data (offline)** as the data source, or start the server with
+`AQRT_DEFAULT_MODE=synthetic` to make it the form's initial choice. Synthetic prices are
+deterministic simulations, never market observations, and every view, chart and export of such a
+run is labelled SYNTHETIC DEMO DATA. VolatilityLab never switches to synthetic data on its own
+after a download failure.
+
+### Development mode
+
+```bash
+python -m src.api                      # terminal 1: API on 127.0.0.1:8000
+npm --prefix web run dev               # terminal 2: Vite on http://127.0.0.1:5173, proxies /api
+```
+
+`AQRT_API_URL` and `AQRT_WEB_PORT` change the proxy target and the dev port.
+
+### Command line
+
+```bash
+python scripts/run_research.py --synthetic --ticker SPY
+python scripts/run_research.py --ticker AAPL --horizon 5 --benchmark SPY --start 2016-01-01
+python scripts/run_research.py --config configs/default.yaml --no-tune --out ./my_artifacts
+```
+
+The script runs the same pipeline, writes the artifacts and the export bundle, records the run in
+the SQLite experiment store and prints a plain-text summary. `--refresh` downloads market data
+again; an exported configuration JSON can be passed to `--config` to repeat a run.
+
+## Docker
+
+```bash
+docker build -t aqrt .
+docker run -p 8000:8000 aqrt
+```
+
+The multi-stage `Dockerfile` builds the frontend with Node 24.19.0, installs the pinned Python
+packages on Python 3.14.4, runs as an unprivileged user and checks `/api/health`. **Docker build
+not verified in the development environment** (Docker was not installed there). Details in
+[docs/deployment.md](docs/deployment.md).
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt    # adds pytest and httpx
+python -m pytest -q                    # network tests are skipped unless --run-network is given
+npm --prefix web run typecheck         # TypeScript, strict
+npm --prefix web test                  # frontend unit tests (Node's built-in runner)
+npm --prefix web run build             # type check + production build
+```
+
+The Python tests cover target and feature timing, purged splits, label availability,
+training-only preprocessing, a static scan for look-ahead code patterns, an end-to-end check that
+appending later data never changes earlier results, signal-to-fill timing, hand-checkable
+backtests (fills, holdings, costs, returns), risk metrics, missing-data and invalid-ticker
+handling, reproducible synthetic runs, design-token contrast and every API endpoint.
+
+`tests/test_frontend_build.py` (marked slow) runs the frontend type check and unit tests and a
+production build into a temporary directory, then checks that plotly.js and three.js are separate
+lazily loaded chunks and that nothing is loaded from the network. It is skipped when Node.js is
+not installed.
+
+## Project structure
+
+```
+src/
+  config.py, settings.py   research configuration (frozen dataclasses) and environment settings
+  pipeline.py              run_research(): data -> features -> walk-forward -> evaluation ->
+                           regimes -> importance -> backtest -> manifest
+  data/                    provider interface, yfinance and synthetic providers, cleaning, cache
+  features/                causal features, forward target, volatility estimators
+  models/                  baselines, ML models, purged splits, intervals, walk-forward
+  evaluation/              losses, Diebold-Mariano comparisons, coverage, permutation importance
+  regimes/                 causal Gaussian-mixture regimes and their descriptions
+  backtesting/             engine, strategy comparison, risk metrics
+  reporting/               manifest, SQLite store, artifacts, exports, notes, Markdown report
+  visualization/           Plotly theme (from design/tokens.json) and chart builders
+  api/                     FastAPI app, jobs and results cache, view/chart/scene/export payloads
+web/                       React + TypeScript + Vite frontend (built into web/dist)
+design/tokens.json         design tokens shared by the CSS and the Plotly template
+configs/default.yaml       default research configuration
+scripts/run_research.py    command-line research run
+tests/                     pytest suite
+docs/                      documentation (below)
+```
+
+Internal identifiers keep the project's original `aqrt` prefix (the `AQRT_*` settings, the
+`aqrt-web` package, the `aqrt` Docker tag); only the name people see is VolatilityLab.
+
+## Tested versions
+
+Tested on Windows 11 with Python 3.14.4 and Node.js 24.19.0 (npm 11.17.0), with these exact
+versions:
+
+* Python (`requirements.txt`, `requirements-dev.txt`): fastapi 0.142.1, starlette 1.7.0,
+  pydantic 2.13.5, uvicorn 0.54.0, plotly 7.1.0, pandas 3.0.6, numpy 2.5.3, scikit-learn 1.9.1,
+  scipy 1.18.1, pyarrow 25.0.1, yfinance 1.7.0, PyYAML 6.0.3, joblib 1.6.0, threadpoolctl 3.7.0;
+  for tests pytest 9.1.1 and httpx 0.28.1. `requirements-lock.txt` pins every package of the
+  tested environment, transitive ones included (`pip install -r requirements-lock.txt`).
+* Frontend (`web/package.json`): react and react-dom 19.3.0, three 0.186.1,
+  @react-three/fiber 9.8.1, @react-three/drei 10.7.9, motion 13.4.6, plotly.js-dist-min 4.1.1,
+  @fontsource/fira-sans and @fontsource/fira-code 5.3.0, typescript 7.0.2, vite 8.3.1,
+  @vitejs/plugin-react 6.1.1.
+
+## Limitations
+
+* **Single-stock selection bias.** A result for one ticker does not generalise, and the suggested
+  ticker list contains well-known companies and ETFs that still exist.
+* **Overlapping targets.** Consecutive 20-session targets share 19 returns, so a two-year holdout
+  holds only about two dozen independent outcomes; tests have little power and verdicts are
+  evidence, not proof.
+* **Free data are not point-in-time.** Yahoo Finance history can be revised, and the dividend
+  adjustment is re-anchored whenever a new dividend or split occurs.
+* **Adjusted prices are not execution prices.** The backtest fills at adjusted opens and closes
+  with illustrative proportional costs and no spread, market impact or tax model.
+* **Backtest versus live gap.** A simulation with ideal next-open fills cannot reproduce live
+  trading, and the ML hyper-parameters were selected on the development period that the
+  full-period backtest also covers.
+* **Intervals have no coverage guarantee.** Serial dependence and regime shifts can make realised
+  coverage differ from the nominal 80 %; it is always reported.
+* **Shared public server, no accounts.** The public site is this one process reached through a
+  Cloudflare named tunnel, with per-visitor limits on new work and error details hidden from
+  visitors. There is no authentication: every visitor shares one in-memory results cache (the 12
+  most recent runs by default) and one research worker, so another visitor's runs can evict
+  yours. See [docs/deployment.md](docs/deployment.md#hosting-on-a-public-server).
+
+## Documentation
+
+* [docs/methodology.md](docs/methodology.md): research question, target, leakage prevention,
+  models, intervals, evaluation, regimes, importance, backtest, reproducibility, sensitivity checks
+* [docs/model_card.md](docs/model_card.md): intended use, out-of-scope uses, observed results and
+  failure modes
+* [docs/features.md](docs/features.md): every feature with formula and lookback (generated)
+* [docs/data.md](docs/data.md): provider, adjustment convention, quality checks, cache, synthetic
+  mode
+* [docs/architecture.md](docs/architecture.md): module contracts and the timing diagram
+* [docs/api.md](docs/api.md): HTTP endpoints
+* [docs/frontend.md](docs/frontend.md): web client, design tokens, motion and accessibility rules
+* [docs/deployment.md](docs/deployment.md): local, development and Docker deployment

@@ -1,0 +1,232 @@
+/*
+ * Forecasts view. Tokens only (no hex). Panels use --radius-md, controls --radius-sm; nothing
+ * here is raised (KPI cards are the only raised elements) and nothing animates. Shared view
+ * patterns (sub-headings, notes, caveat lists, "On this page") live in ../common/common.css.
+ */
+
+/* Layouts follow the view's own width (the research rail takes part of wide screens). */
+.fc-view {
+  container: fc-view / inline-size;
+}
+
+/* Horizon switch: a ruled strip above the view, not a card. */
+.fc-horizon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-5);
+  margin: 0 0 var(--space-5);
+  padding: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fc-horizon__control {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.fc-horizon__note {
+  flex: 1 1 32ch;
+  max-width: 72ch;
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.fc-list {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding-left: var(--space-5);
+}
+
+.fc-list li + li {
+  margin-top: var(--space-1);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Latest forecast: provenance facts beside the target definition on wide screens
+ * ------------------------------------------------------------------------------------- */
+.fc-latest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-7);
+  align-items: start;
+}
+
+@container fc-view (min-width: 880px) {
+  .fc-latest {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.fc-latest__facts {
+  min-width: 0;
+}
+
+.fc-target {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.fc-target > * + * {
+  margin-top: var(--space-3);
+}
+
+.fc-target__lead {
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+}
+
+.fc-target__text {
+  font-size: var(--fs-sm);
+}
+
+.fc-target__units {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* Formulas are the one place for Fira Code. They wrap instead of scrolling on phones. */
+.fc-formula {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.fc-formula__line {
+  /* The formula text exactly as sent: no ligatures (".." must not look like an ellipsis). */
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  display: block;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.fc-formula__line + .fc-formula__line {
+  margin-top: var(--space-1);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Verdict cards: holdout verdicts are the primary result; development verdicts sit quieter.
+ * One card per baseline: verdict, loss change, p-value, n and period (no repeated sentence).
+ * ------------------------------------------------------------------------------------- */
+.fc-verdicts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-verdicts > li {
+  display: flex;
+  min-width: 0;
+}
+
+.fc-verdicts > li > .verdict {
+  flex: 1;
+  min-width: 0;
+}
+
+.fc-verdict .verdict__head {
+  margin-bottom: 0;
+}
+
+.fc-verdict .verdict__stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+}
+
+/* The period ("2024-09-16 to 2026-08-31") gets its own row instead of breaking inside a date. */
+.fc-verdict .verdict__stats > div:last-child {
+  grid-column: 1 / -1;
+}
+
+.fc-verdicts--secondary > li > .verdict {
+  background: transparent;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Interval reliability: holdout and development side by side
+ * ------------------------------------------------------------------------------------- */
+.fc-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-7);
+}
+
+@container fc-view (min-width: 720px) {
+  .fc-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.fc-pair__col {
+  min-width: 0;
+}
+
+.fc-chartbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.fc-chartbar .vw-subhead {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Model and protocol details
+ * ------------------------------------------------------------------------------------- */
+.fc-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6) var(--space-7);
+  align-items: start;
+}
+
+@container fc-view (min-width: 1240px) {
+  .fc-details {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.fc-details__prose,
+.fc-details__facts {
+  min-width: 0;
+}
+
+.fc-details__prose > * + .vw-subhead {
+  margin-top: var(--space-5);
+}
+
+.fc-disclosures > * + * {
+  margin-top: var(--space-2);
+}
+
+/* Long text columns (e.g. hyper-parameter sets) wrap instead of widening the table. */
+.fc-wrap-col-1 tbody tr > :nth-child(1),
+.fc-wrap-col-2 tbody tr > :nth-child(2),
+.fc-wrap-col-3 tbody tr > :nth-child(3),
+.fc-wrap-col-4 tbody tr > :nth-child(4),
+.fc-wrap-col-5 tbody tr > :nth-child(5),
+.fc-wrap-col-6 tbody tr > :nth-child(6),
+.fc-wrap-col-7 tbody tr > :nth-child(7),
+.fc-wrap-col-8 tbody tr > :nth-child(8) {
+  min-width: 28ch;
+  max-width: 56ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

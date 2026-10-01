@@ -1,0 +1,452 @@
+/*
+ * Overview view. Tokens only (no hex values). Layout follows the width of the view itself
+ * (container queries), because the desktop rail leaves anywhere from ~420 px to 1480 px.
+ * Nothing here animates: the hero stage is the one luminous element, KPI cards the only raised ones.
+ */
+
+.ov {
+  container: ov / inline-size;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Hero: 3D stage + exact readout
+ * ------------------------------------------------------------------------------------- */
+.ov-hero .scene-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: var(--space-7);
+}
+
+.ov-hero .scene-slot__title {
+  font-size: var(--fs-xl);
+  letter-spacing: -0.015em;
+}
+
+/* The luminous frame: a teal edge light and glow around the stage only (no gradient wash). */
+.ov-hero .scene-slot__stage {
+  border-color: color-mix(in srgb, var(--color-teal) 34%, var(--color-border));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-teal) 10%, transparent),
+    0 28px 72px -36px color-mix(in srgb, var(--color-teal) 46%, transparent),
+    0 8px 24px -16px color-mix(in srgb, black 70%, transparent);
+}
+
+.ov-hero .scene-slot__caption {
+  max-width: 96ch;
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+.ov-hero .scene-slot__flat-title {
+  font-size: var(--fs-md);
+}
+
+@container ov (min-width: 760px) {
+  .ov-hero .scene-slot {
+    grid-template-columns: minmax(0, 1fr) minmax(264px, 320px);
+    grid-template-areas:
+      "title title"
+      "stage flat"
+      "caption caption";
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .ov-hero .scene-slot__title {
+    grid-area: title;
+  }
+
+  .ov-hero .scene-slot__stage {
+    grid-area: stage;
+  }
+
+  .ov-hero .scene-slot__caption {
+    grid-area: caption;
+  }
+
+  .ov-hero .scene-slot__flat {
+    grid-area: flat;
+    margin-top: 0;
+  }
+}
+
+.ov-readout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ov-readout__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.ov-readout__group + .ov-readout__group {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.ov-readout__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+}
+
+.ov-readout__facts.facts--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Stacked hero with room to spare: the four windows in one row. */
+@container ov (min-width: 560px) and (max-width: 759.98px) {
+  .ov-readout__facts.facts--grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ov-readout__facts .facts__label {
+  min-height: 20px;
+}
+
+.ov-readout__facts .facts__value {
+  margin-top: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.ov-readout__units {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.ov-readout__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  min-height: 28px;
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * KPI groups
+ * ------------------------------------------------------------------------------------- */
+.ov-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-bottom: var(--space-8);
+}
+
+.ov-kpis .kpi-group {
+  margin: 0;
+}
+
+.ov-kpis .kpi-group__label {
+  font-size: var(--fs-sm);
+}
+
+/* Card.sub parts arrive one per line ("
+"); keep those line breaks. */
+.ov .kpi__sub {
+  white-space: pre-line;
+}
+
+.ov-kpis__group .kpi-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container ov (min-width: 480px) {
+  .ov-kpis__group--model .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ov (min-width: 600px) {
+  .ov-kpis__group--history .kpi-grid,
+  .ov-kpis__group--estimates .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container ov (min-width: 960px) {
+  .ov-kpis__group--model .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ov-card-fact {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--lh-snug);
+}
+
+.ov-card-fact + .ov-card-fact,
+.ov-card-fact + .ov-card-note,
+.ov-card-note + .ov-card-note,
+.ov-verdict + .ov-card-note {
+  margin-top: var(--space-2);
+}
+
+.ov-card-fact__value {
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+}
+
+.ov-card-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--lh-snug);
+}
+
+.ov-card-note .prov {
+  margin-top: 2px;
+}
+
+.ov-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  line-height: var(--lh-snug);
+}
+
+.ov-verdict__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+}
+
+.ov-verdict--positive .ov-verdict__badge {
+  border-color: color-mix(in srgb, var(--color-green) 60%, transparent);
+  color: var(--color-green);
+}
+
+.ov-verdict--negative .ov-verdict__badge {
+  border-color: color-mix(in srgb, var(--color-red) 60%, transparent);
+  color: var(--color-red);
+}
+
+.ov-verdict__p {
+  color: var(--color-text-muted);
+}
+
+.ov-callouts__action {
+  margin-top: var(--space-3);
+}
+
+/* The regime-probability disclaimer and the card glossary: one click away, side by side when there
+ * is room; an open one takes the full row. */
+.ov-card-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--space-6);
+}
+
+.ov-card-more > .disclosure {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.ov-card-more > .disclosure[open] {
+  flex-basis: 100%;
+}
+
+.ov-card-more .disclosure__body .vw-note {
+  max-width: 96ch;
+}
+
+.ov-card-help__list {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 96ch;
+  margin: 0;
+}
+
+.ov-card-help__item dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+}
+
+.ov-card-help__item dd {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Findings, data notes
+ * ------------------------------------------------------------------------------------- */
+.ov-findings {
+  max-width: 100ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: finding;
+}
+
+.ov-findings li {
+  position: relative;
+  padding: var(--space-3) 0 var(--space-3) var(--space-7);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--fs-sm);
+  counter-increment: finding;
+}
+
+.ov-findings li:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ov-findings li::before {
+  content: counter(finding);
+  position: absolute;
+  top: var(--space-3);
+  left: 0;
+  width: var(--space-5);
+  color: var(--color-text-faint);
+  font-weight: var(--fw-medium);
+  text-align: right;
+}
+
+.ov-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@container ov (min-width: 900px) {
+  .ov-data {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.ov-bullets {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.ov-bullets li + li {
+  margin-top: var(--space-1);
+}
+
+.ov-hash {
+  color: var(--color-text);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Simple / Detailed (see index.tsx)
+ * ------------------------------------------------------------------------------------- */
+/* Detailed mode wraps some sections in .detail-block: keep the rule between level-2 sections
+ * exactly where it was before the wrappers existed (never after the cards block). */
+.ov > .section--l2 + .ov-detail--findings > .section--l2:first-child,
+.ov > .ov-detail--findings + .section--l2,
+.ov > .section--l2 + .ov-detail--data > .section--l2:first-child {
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Simple mode: a section right after a "Show full evidence" button keeps its rule too. */
+.ov > .detail-more + .section--l2 {
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--color-border);
+}
+
+.ov > .detail-more {
+  margin-bottom: var(--space-7);
+}
+
+.ov-detail--cards.detail-more .detail-more__summary {
+  width: 100%;
+  max-width: 100ch;
+}
+
+.ov-history-digest.facts--grid .facts__value {
+  font-size: var(--fs-lg);
+}
+
+.ov-simple-callouts {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-8);
+}
+
+.ov-warn-digest {
+  display: grid;
+  gap: 0;
+  max-width: 100ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-warn-digest__item {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.ov-warn-digest__item:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ov-warn-digest__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-1);
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+.ov-warn-digest__count {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.ov-warn-digest__first {
+  max-width: var(--prose-max);
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--lh-body);
+}
+
+.ov-warn-digest + .evidence-btn {
+  margin-top: var(--space-4);
+}

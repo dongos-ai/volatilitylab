@@ -1,0 +1,184 @@
+/*
+ * Feature importance view. Tokens only (no hex); panels --radius-md; nothing raised or animated.
+ */
+
+/* Layouts follow the view's own width (the research rail takes part of wide screens). */
+.imp-view {
+  container: imp-view / inline-size;
+}
+
+.imp-fig {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Leading features: a ruled list (rank and name on the left, definition and figures right)
+ * ------------------------------------------------------------------------------------- */
+.imp-leading {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.imp-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+@container imp-view (min-width: 720px) {
+  .imp-lead {
+    grid-template-columns: minmax(12rem, 3fr) minmax(0, 9fr);
+  }
+}
+
+.imp-lead__id {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.imp-lead__rank {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.imp-lead__names {
+  min-width: 0;
+}
+
+.imp-lead__name {
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+
+.imp-lead__group {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.imp-lead__body {
+  min-width: 0;
+}
+
+.imp-lead__body > * + * {
+  margin-top: var(--space-2);
+}
+
+.imp-lead__desc {
+  max-width: 80ch;
+  margin-inline: 0;
+  margin-bottom: 0;
+  font-size: var(--fs-sm);
+}
+
+/* Formulas are the one place for Fira Code; they wrap on phones. */
+.imp-lead__formula {
+  max-width: 100%;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.imp-lead__formula code {
+  /* The formula text exactly as sent: no ligatures (".." must not look like an ellipsis). */
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.imp-lead__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: var(--space-3) 0 0;
+}
+
+.imp-lead__stats > div {
+  min-width: 0;
+}
+
+.imp-lead__stats dt {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.imp-lead__stats dd {
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.imp-lead__noise {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 80ch;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.imp-lead__noise-mark {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Tables: long text columns wrap; the formula column is set in Fira Code
+ * ------------------------------------------------------------------------------------- */
+.imp-wrap-col-1 tbody tr > :nth-child(1),
+.imp-wrap-col-2 tbody tr > :nth-child(2),
+.imp-wrap-col-3 tbody tr > :nth-child(3),
+.imp-wrap-col-4 tbody tr > :nth-child(4),
+.imp-wrap-col-5 tbody tr > :nth-child(5),
+.imp-wrap-col-6 tbody tr > :nth-child(6),
+.imp-wrap-col-7 tbody tr > :nth-child(7),
+.imp-wrap-col-8 tbody tr > :nth-child(8) {
+  min-width: 24ch;
+  max-width: 60ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.imp-mono-col-1 tbody tr > :nth-child(1),
+.imp-mono-col-2 tbody tr > :nth-child(2),
+.imp-mono-col-3 tbody tr > :nth-child(3),
+.imp-mono-col-4 tbody tr > :nth-child(4),
+.imp-mono-col-5 tbody tr > :nth-child(5),
+.imp-mono-col-6 tbody tr > :nth-child(6),
+.imp-mono-col-7 tbody tr > :nth-child(7),
+.imp-mono-col-8 tbody tr > :nth-child(8) {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}

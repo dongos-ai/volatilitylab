@@ -1,0 +1,156 @@
+/*
+ * Backtest and risk view. Tokens only (no hex). Everything here is simulated: sections, charts
+ * and tables carry the simulated mark; gains and losses carry a sign and an icon.
+ */
+
+.bt-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* KPI card footer: a ruled list of the strategy's key figures (tabular numbers). */
+.bt-kpi-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.bt-kpi-facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.bt-kpi-facts dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.bt-kpi-facts__aside {
+  color: var(--color-text-muted);
+  font-weight: var(--fw-regular);
+}
+
+/* Chart pairs and chart + table splits: one column until there is room for two. */
+.bt-pair,
+.bt-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.bt-split__side {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .bt-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bt-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+/* Transposed strategy tables: metric names wrap; strategy headers stay readable. */
+.smt tbody th {
+  min-width: 11rem;
+}
+
+.smt__metric {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-1);
+}
+
+.smt thead th.smt__strategy {
+  min-width: 7.5rem;
+  color: var(--color-text);
+  white-space: normal;
+}
+
+.bt-defs {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 88ch;
+  margin: 0;
+}
+
+.bt-defs dt {
+  font-weight: var(--fw-semibold);
+}
+
+.bt-defs dd {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+}
+
+/* Trade log */
+.bt-trade-controls {
+  max-width: 360px;
+}
+
+.bt-paged {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bt-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.bt-pager__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bt-pager__status {
+  min-width: 14rem;
+  margin: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+@media (max-width: 479px) {
+  .bt-pager__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .bt-pager__status {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+/* Tables beside a chart: headers wrap so the narrow column needs no sideways scroll. */
+.bt-split__side .mtable thead th {
+  min-width: 5.5rem;
+  white-space: normal;
+}
+
+.bt-split__side .mtable tbody th {
+  min-width: 0;
+}

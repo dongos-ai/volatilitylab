@@ -1,0 +1,538 @@
+/*
+ * Shared view patterns (every view uses these, so the same kind of content looks the same
+ * everywhere). Tokens only (no hex). Nothing here is raised or animated.
+ *
+ *   .vw-subhead  h3 inside a section (h4: .vw-subhead--sm)
+ *   .vw-lead     the one summary paragraph at the top of a section
+ *   .vw-note     secondary explanation under a block (units, how to read it)
+ *   .vw-empty    an empty or unavailable optional part of a section
+ *   .vw-terms    "Terms used here" glossary line
+ *   .vw-prose    Markdown / plain-text prose blocks
+ *   .vw-caveats  ruled list of caveats, each with the caveat glyph
+ *   .vw-stack    vertical stack of callouts
+ *   .vw-jump     "On this page" index
+ *   .vw-tier     the analysis-tier callout inside a view (common/tier.tsx)
+ *   .vw-unavailable  a view or part the analysis tier does not include (not an error)
+ */
+
+/*
+ * Section rhythm: every block in a section body sits one step (--space-4) below the previous one.
+ * Stated here with a higher specificity than component rules that reset all margins (e.g. a list or
+ * a KPI group with "margin: 0"), so that no view loses the gap between two blocks.
+ */
+.view .section__body > * + * {
+  margin-top: var(--space-4);
+}
+
+/* The sticky view nav covers the top of the page: land section headings below it. */
+.view .section,
+.view .scene-slot,
+.view .vw-anchor {
+  scroll-margin-top: 72px;
+}
+
+.view h2[tabindex="-1"]:focus,
+.view h3[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.view h2[tabindex="-1"]:focus-visible,
+.view h3[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Text roles
+ * ------------------------------------------------------------------------------------- */
+.vw-subhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-inline: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+.vw-subhead--sm {
+  font-size: var(--fs-sm);
+}
+
+.vw-lead {
+  max-width: 80ch;
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.vw-note,
+.vw-empty {
+  max-width: 80ch;
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.vw-empty {
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.vw-terms {
+  max-width: 88ch;
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.vw-prose {
+  max-width: 80ch;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+}
+
+.vw-prose > p {
+  margin-inline: 0;
+  margin-bottom: 0;
+}
+
+.vw-prose > p + p {
+  margin-top: var(--space-3);
+}
+
+/* A small label in front of a sentence (e.g. the synthetic-data stamp of a finding). */
+.vw-tag {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.vw-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Blocks inside a section body: a sub-heading followed by its content. */
+.vw-block > * + * {
+  margin-top: var(--space-2);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Caveat list: every item visible, each with the caveat glyph (never colour alone)
+ * ------------------------------------------------------------------------------------- */
+.vw-caveats {
+  max-width: 96ch;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.vw-caveats__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--fs-sm);
+}
+
+.vw-caveats__mark {
+  flex: none;
+  margin-top: 3px;
+}
+
+.vw-caveats__text {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * "On this page": text buttons in one row that scrolls sideways inside itself on phones
+ * ------------------------------------------------------------------------------------- */
+.vw-jump {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0 0 var(--space-6);
+}
+
+.vw-jump__label {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.vw-jump__list {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.vw-jump__list > li {
+  flex: none;
+}
+
+.vw-jump__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vw-jump__link:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+@media (min-width: 1024px) {
+  .vw-jump__list {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+ * "In short": the plain summary at the top of every run view (both reading modes)
+ * ------------------------------------------------------------------------------------- */
+.vw-summary {
+  min-width: 0;
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-teal);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  scroll-margin-top: 72px;
+}
+
+.vw-summary > * + * {
+  margin-top: var(--space-4);
+}
+
+.vw-summary__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 768px) {
+  .vw-summary__title {
+    font-size: var(--fs-xl);
+  }
+}
+
+.vw-summary__prov {
+  margin-left: var(--space-1);
+  vertical-align: 0.2em;
+}
+
+.vw-summary__points {
+  max-width: var(--prose-max);
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+}
+
+.vw-summary__points > li {
+  overflow-wrap: break-word;
+}
+
+.vw-summary__points > li + li {
+  margin-top: var(--space-3);
+}
+
+.vw-summary__lead {
+  font-weight: var(--fw-semibold);
+}
+
+.vw-summary__numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.vw-summary__number {
+  min-width: 0;
+}
+
+.vw-summary__number dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.vw-summary__value {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.vw-summary__sub {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+/* Simple mode: what the view leaves out, and the switch to the full evidence. */
+.vw-summary__mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.vw-summary__mode > p {
+  flex: 1 1 32ch;
+  max-width: var(--prose-max);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+/* Evidence grade: icon + words, never colour alone; the words stay text-coloured. */
+.vw-evidence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: 0.1em;
+}
+
+.vw-evidence__icon {
+  flex: none;
+}
+
+/* Same icon and colour per grade as the glance card and the compare table (glanceModel GRADE_STYLE). */
+.vw-evidence--positive .vw-evidence__icon {
+  color: var(--color-green);
+}
+
+.vw-evidence--neutral .vw-evidence__icon {
+  color: var(--color-amber);
+}
+
+.vw-evidence--negative .vw-evidence__icon {
+  color: var(--color-red);
+}
+
+.vw-evidence--muted .vw-evidence__icon {
+  color: var(--color-text-muted);
+}
+
+/* A summary line that carries a caution (e.g. an unfavourable head-to-head). */
+.vw-summary .callout {
+  max-width: calc(var(--prose-max) + 48px);
+}
+
+/* A plain "keep in mind" line in Simple mode (the full caveat is in Detailed mode). */
+.vw-short {
+  max-width: var(--prose-max);
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.vw-short-list {
+  max-width: var(--prose-max);
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vw-short-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.vw-short-list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.vw-short-list .prov {
+  flex: none;
+  margin-top: 5px;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Simple / Detailed blocks at view level keep the rule between sections
+ * ------------------------------------------------------------------------------------- */
+.view > .section--l2 + .detail-block > .section--l2:first-child,
+.view > .section--l2 + .detail-block > .vw-anchor:first-child,
+.view > .detail-block + .section--l2,
+.view > .detail-more + .section--l2 {
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--color-border);
+}
+
+/* The Simple-mode stand-in for hidden evidence reads as the end of the block above it. */
+.view > .detail-more {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.vw-summary__point {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.vw-summary__mark {
+  flex: none;
+  margin-top: 0.45em;
+}
+
+.vw-summary__mark--none {
+  display: inline-block;
+  width: 10px;
+}
+
+.vw-summary__text {
+  min-width: 0;
+}
+
+/* A "Show full evidence" stand-in inside a section body ends the section (no extra gap). */
+.view .section__body > .detail-more {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Analysis tier (common/tier.tsx). The callout keeps its own frame (components/anyticker.css);
+ * inside a block it follows the block's rhythm instead of adding its own bottom margin.
+ * ------------------------------------------------------------------------------------- */
+.vw-summary > .vw-tier,
+.vw-unavailable > .vw-tier,
+.section__body > .vw-tier {
+  margin-bottom: 0;
+}
+
+.vw-unavailable {
+  max-width: 880px;
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.vw-unavailable > * + * {
+  margin-top: var(--space-3);
+}
+
+.vw-unavailable__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+h3.vw-unavailable__title {
+  font-size: var(--fs-md);
+}
+
+.vw-unavailable__title .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.vw-unavailable__reason,
+.vw-unavailable__extra {
+  max-width: var(--prose-max);
+  margin-inline: 0;
+  margin-bottom: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.vw-unavailable__extra {
+  color: var(--color-text-muted);
+}
+
+/* Phones: a little less padding so the summary sentences keep a readable width at 360 px. */
+@media (max-width: 479px) {
+  .vw-summary,
+  .vw-unavailable {
+    padding: var(--space-4);
+  }
+
+  .vw-summary__points {
+    font-size: var(--fs-base);
+  }
+
+  .vw-summary__value {
+    font-size: var(--fs-lg);
+  }
+}

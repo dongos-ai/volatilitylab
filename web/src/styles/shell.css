@@ -1,0 +1,1032 @@
+/*
+ * App shell: rail | main column on desktop, one column + bottom sheet on phones (< 768 px).
+ * The page never scrolls sideways at 360 px: wide content (tables, nav) scrolls inside itself.
+ */
+
+.app {
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+/* The two-column grid needs the width as well as the JS layout mode, so a stale mode (e.g. one
+ * computed while the pane was hidden) can never squeeze the main column below the rail. */
+@media (min-width: 768px) {
+  .app--desktop {
+    display: grid;
+    grid-template-columns: var(--rail-w, 304px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .app--desktop .rail {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+@media (min-width: 1024px) {
+  .app--desktop {
+    --rail-w: 336px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .app--desktop {
+    --rail-w: 360px;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Rail (desktop)
+ * ------------------------------------------------------------------------------------- */
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--space-5) var(--space-8);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Main column
+ * ------------------------------------------------------------------------------------- */
+.main-col {
+  min-width: 0;
+  width: 100%;
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
+  padding: 0 var(--gutter);
+}
+
+.app--phone .main-col {
+  padding-bottom: 104px; /* room above the floating "Research setup" button */
+}
+
+.main {
+  min-width: 0;
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* Disclaimers: always present, never dismissible. */
+.disclaimer-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: var(--space-2) var(--gutter);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.disclaimer-bar__icon {
+  margin-top: 1px;
+  color: var(--color-blue);
+}
+
+.disclaimer-bar__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .disclaimer-bar {
+    font-size: var(--fs-sm);
+  }
+
+  .disclaimer-bar__icon {
+    margin-top: 2px;
+  }
+}
+
+/* Synthetic data: prominent amber, sentence case, with the simulated (square) glyph. */
+.synthetic-banner {
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-amber) 60%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-amber) 11%, var(--color-bg));
+}
+
+.synthetic-banner__glyph {
+  display: inline-flex;
+  padding-top: 5px;
+  color: var(--color-amber);
+}
+
+.synthetic-banner__title {
+  margin: 0 0 var(--space-1);
+  color: var(--color-amber);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+.synthetic-banner__text {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+}
+
+/* Header: name and purpose on the left, the Simple / Detailed switch on the right (wraps below
+ * on narrow screens). */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5) 0 var(--space-4);
+}
+
+.app-header__text {
+  flex: 1 1 28rem;
+  min-width: 0;
+}
+
+.app-header__mode {
+  flex: none;
+}
+
+.mode-switch .segmented__track {
+  flex-wrap: nowrap;
+}
+
+.mode-switch .segmented__text {
+  min-width: 6.5rem;
+}
+
+.app-header__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+}
+
+.app-mark {
+  flex: none;
+}
+
+/* Wordmark: "Volatility" in the text colour, "Lab" in the teal accent (8.5:1 on the canvas). */
+.app-wordmark__accent {
+  color: var(--color-teal);
+}
+
+.app-header__version {
+  color: var(--color-text-faint);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+}
+
+.app-header__purpose {
+  max-width: var(--prose-max);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 768px) {
+  .app-header {
+    padding-top: var(--space-6);
+  }
+
+  .app-header__name {
+    font-size: var(--fs-xl);
+  }
+
+  .app-header__purpose {
+    font-size: var(--fs-base);
+  }
+}
+
+/* Status strip: labelled fields in a ruled band. Cells wrap; the rules of the first column and
+   first row are clipped away so every row reads as one instrument panel. */
+.status-strip {
+  margin: 0 0 var(--space-5);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.status-strip__fields {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0 -1px;
+}
+
+.status-field {
+  flex: 1 1 148px;
+  min-width: 0;
+  margin: -1px 0 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+
+.status-field dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.status-field dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+}
+
+.status-field__strong {
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+}
+
+.status-field--ticker dd {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-field--ticker .status-field__strong {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.status-field__sub {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.status-field__code {
+  max-width: 100%;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .status-field {
+    padding-inline: var(--space-3);
+  }
+}
+
+/* Simple mode: retrieval time, training cutoff and run id behind "Run details". */
+.status-strip > .status-strip__more {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.status-strip__more > .disclosure__body {
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-2));
+}
+
+@media (max-width: 767px) {
+  .status-strip > .status-strip__more {
+    padding-inline: var(--space-3);
+  }
+
+  .status-strip__more > .disclosure__body {
+    margin-inline: calc(-1 * var(--space-3));
+  }
+}
+
+/* Progress of a running job */
+.progress-panel {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-teal) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-teal) 6%, var(--color-bg));
+}
+
+.progress-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.progress-panel__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.progress-panel__title .icon {
+  color: var(--color-teal);
+}
+
+.progress {
+  height: 6px;
+  margin: var(--space-3) 0 var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  /* The unfilled track needs a visible edge on the teal-tinted panel (non-text contrast, 3:1). */
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.progress__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-teal);
+  transform-origin: 0 50%;
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+.progress-panel__message {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-base);
+}
+
+.progress-panel__detail {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focused by the shell when the control that started the run unmounts (programmatic focus only). */
+.progress-panel:focus {
+  outline: none;
+}
+
+.progress-panel:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.progress-panel__pct {
+  margin: 0;
+  color: var(--color-teal);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.progress-panel__note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* The seven plain steps: icon + text + (visually hidden) state, never colour alone. */
+.progress-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-steps__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.progress-steps__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+}
+
+.progress-steps__item--done {
+  color: var(--color-text-muted);
+}
+
+.progress-steps__item--done .progress-steps__mark {
+  border-color: var(--color-green);
+  color: var(--color-green);
+}
+
+.progress-steps__item--current {
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+}
+
+.progress-steps__item--current .progress-steps__mark {
+  border: 2px solid var(--color-teal);
+}
+
+.progress-steps__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-teal);
+  animation: aqrt-pulse 1.2s var(--ease) infinite alternate;
+}
+
+.progress-steps__item--todo {
+  color: var(--color-text-faint);
+}
+
+/* Messages of the last action (the list stays in the DOM as a live region). */
+.message-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.message-list:empty {
+  margin: 0;
+}
+
+.message-list__dismiss {
+  align-self: flex-start;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * View nav: sticky; scrolls sideways on narrow screens with faded edges and a chevron cue
+ * ------------------------------------------------------------------------------------- */
+.view-nav-anchor {
+  height: 0;
+}
+
+.view-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--gutter)) var(--space-6);
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.view-nav__scroller {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.view-nav__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.view-nav__scroller[data-overflow-right] {
+  mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
+}
+
+.view-nav__scroller[data-overflow-left] {
+  mask-image: linear-gradient(to right, transparent, black 32px);
+}
+
+.view-nav__scroller[data-overflow-left][data-overflow-right] {
+  mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 48px), transparent);
+}
+
+.view-nav__list {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.view-nav__item {
+  display: flex;
+  align-items: center;
+}
+
+/* "Compare tickers" spans many tickers: a hairline divider sets it apart from the run views. */
+.view-nav__item--divided {
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+}
+
+.view-nav__item--divided::before {
+  content: "";
+  width: 1px;
+  height: 20px;
+  margin-right: var(--space-2);
+  background: var(--color-border-strong);
+}
+
+.view-nav__link {
+  position: relative;
+  display: block;
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + 1px);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.view-nav__link:hover {
+  color: var(--color-text);
+}
+
+.view-nav__link:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+/* Current view: text colour AND an underline bar (shape), plus aria-current for AT. */
+.view-nav__link[aria-current="page"] {
+  color: var(--color-text);
+}
+
+.view-nav__link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  bottom: 0;
+  left: var(--space-3);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-teal);
+}
+
+.view-nav__more {
+  display: inline-flex;
+  flex: none;
+  margin-left: calc(-1 * var(--space-3));
+  color: var(--color-text-muted);
+}
+
+.view-nav__chip {
+  flex: none;
+}
+
+@media (max-width: 479px) {
+  .view-nav__chip {
+    display: none;
+  }
+}
+
+.view-outlet {
+  min-width: 0;
+}
+
+/* Footer */
+.app-footer {
+  margin-top: var(--space-8);
+  padding: var(--space-5) 0 var(--space-6);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.app-footer__text {
+  margin-top: var(--space-3);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Phones: floating setup button and bottom sheet
+ * ------------------------------------------------------------------------------------- */
+.setup-fab {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-teal);
+  color: var(--color-on-accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  /* A ring of page colour separates it from content; no elevation (only KPI cards are raised). */
+  box-shadow: 0 0 0 4px var(--color-bg);
+}
+
+.setup-fab:focus-visible {
+  outline-offset: 6px;
+}
+
+/* "Showing the Detailed view on every page. [Back to the simple view]": sticks to the bottom of
+   the main column while open (above the phone's floating button). Static: nothing animates. */
+.evidence-notice {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-teal);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 4px var(--color-bg);
+}
+
+.app--phone .evidence-notice {
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
+.evidence-notice__icon {
+  color: var(--color-teal);
+}
+
+.evidence-notice__text {
+  flex: 1 1 12rem;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+}
+
+/* Tabbing to a control near the bottom edge scrolls it clear of the floating button
+   (48 px button + 16 px offset + 4 px ring + a margin). */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.setup-fab__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-on-accent);
+  animation: aqrt-pulse 1.2s var(--ease) infinite alternate;
+}
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: aqrt-rise-in var(--dur-view) var(--ease);
+}
+
+.sheet::backdrop {
+  background: color-mix(in srgb, black 62%, transparent);
+}
+
+.sheet[open]::backdrop {
+  animation: aqrt-fade-in var(--dur-base) var(--ease);
+}
+
+.sheet__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sheet__grip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}
+
+.sheet__title {
+  flex: 1;
+  font-size: var(--fs-md);
+}
+
+.sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-4) calc(var(--space-7) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Quick start (empty state) and the quick block (also at the top of the rail)
+ * ------------------------------------------------------------------------------------- */
+.quick-start {
+  max-width: 56rem;
+  padding: var(--space-4) 0 var(--space-6);
+}
+
+.quick-start__intro {
+  max-width: var(--prose-max);
+  margin-bottom: var(--space-5);
+}
+
+.quick-start__title {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-xl);
+  letter-spacing: -0.015em;
+}
+
+.quick-start__lead {
+  color: var(--color-text);
+  font-size: var(--fs-base);
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.quick--hero {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.quick--rail {
+  gap: var(--space-3);
+}
+
+.quick__source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.quick__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.quick--rail .quick__actions {
+  flex-direction: column;
+}
+
+.quick__what {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.quick .error-summary {
+  margin: 0;
+}
+
+.quick .rail-actions__help,
+.quick .rail-actions__busy {
+  margin: 0;
+}
+
+/* Example tickers: buttons with aria-pressed (selected = teal edge + weight + tint). */
+.quick__examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.quick__examples-label {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  min-width: 56px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--color-teal);
+  background: color-mix(in srgb, var(--color-teal) 16%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px var(--color-teal);
+  font-weight: var(--fw-semibold);
+}
+
+.chip:disabled {
+  color: var(--color-text-faint);
+}
+
+.quick-start__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: var(--space-4) 0 0;
+  font-size: var(--fs-base);
+}
+
+.quick-start__get {
+  max-width: var(--prose-max);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.quick-start__get-title {
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-lg);
+}
+
+.quick-start__bullets {
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+}
+
+.quick-start__bullets li + li {
+  margin-top: var(--space-2);
+}
+
+.quick-start__bullets li::marker {
+  color: var(--color-teal);
+}
+
+.quick-start__note {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 768px) {
+  .quick-start {
+    padding-top: var(--space-6);
+  }
+
+  .quick-start__title {
+    font-size: var(--fs-2xl);
+  }
+
+  .quick-start__lead {
+    font-size: var(--fs-md);
+  }
+
+  .quick--hero {
+    padding: var(--space-6);
+  }
+}
+
+@media (max-width: 479px) {
+  .quick--hero {
+    padding: var(--space-4);
+  }
+
+  .quick--hero .quick__actions .btn {
+    width: 100%;
+  }
+}
+
+.view-skeleton,
+.view-skeleton__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.view-skeleton__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-4);
+}
+
+/* Views */
+.view {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Component gallery (#/gallery)
+ * ------------------------------------------------------------------------------------- */
+.gallery {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) var(--space-9);
+}
+
+.gallery__head {
+  margin-bottom: var(--space-7);
+}
+
+.gallery__swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-2) var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.gallery__swatches li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+}
+
+.gallery__swatch {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.gallery__type p {
+  margin: 0 0 var(--space-2);
+}
+
+.gallery__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.gallery__verdicts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+}
+
+.gallery__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}

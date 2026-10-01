@@ -1,0 +1,53 @@
+{
+  "description": "Fingerprints of full-tier pipeline outputs (synthetic SPY, 2016-01-01..2026-09-29, today=2026-09-29) recorded on 2026-09-30 before the any-ticker / analysis-tier change. tests/test_full_tier_golden.py asserts the pipeline still reproduces them bit for bit.",
+  "cases": {
+    "synthetic_spy_h20": {
+      "snapshot_hash": "d4e03b3fbd5f647937ca08830fcb876ab1902d6d4fc85a6541c822a88f0f1a26",
+      "n_sessions": 2803,
+      "predictions_h20": "8dcfad6a743738ccd0a5ce2a03f07bc82e2e17cb0c545b540475490c1c0e8a00",
+      "latest_h20": [
+        0.23733724786499924,
+        0.14939313938721846,
+        0.3009122130591518
+      ],
+      "holdout_losses_h20": "3af72e5f2e78ff9759c920489a809884095c91c2c89b3969d32d25551b374021",
+      "holdout_comparison_h20": "f4b43342a5de2a652df966653ae9b76e3316aa10b03e23a68ac8d9fc96f96eed",
+      "regime_probabilities": "5760bc772d8a5c12070d1526e42bb40b9505d4c5f0ef14a4a30b62815136279b",
+      "importance": "da1f1ea3270338d2b2614ba0b4a1de795fbefd62bd79bd255cb2f942aca4e28a",
+      "equity": {
+        "buy_hold": "20d3c7e9e47e951a04d226c6249a6934cc09b9437722658de95611f8a3904dae",
+        "vt_hist": "5ef2b05d3abfd0da2130f504106d3d526a492ed875f70b15dccc55d8f70d9416",
+        "vt_ml": "264d4c8ecf1284f5f32e5f19b9c9973ed9f4f902d2d7529f7274cca0f1aa20fc"
+      },
+      "metrics_net": "af3dfce1edb7ce76c8906feec1499cd85715a3377a09f632ee5be47abc281960"
+    },
+    "synthetic_spy_h5": {
+      "snapshot_hash": "d4e03b3fbd5f647937ca08830fcb876ab1902d6d4fc85a6541c822a88f0f1a26",
+      "n_sessions": 2803,
+      "predictions_h5": "ca1a79bf9ab6ca66296099bb58ec0aad199af4821731895ba11e8c4b02dad78a",
+      "latest_h5": [
+        0.214132587288357,
+        0.09353358996890973,
+        0.3112926419703481
+      ],
+      "holdout_losses_h5": "117fa973b3642aad9bd53244dd5a69fe12e56dbb40b0fbb9e8e0d2f1001fe3bd",
+      "holdout_comparison_h5": "1a7504a2f642d451e9d71c81a5560a74b8630066464aec9df5892045f12c6b8d",
+      "predictions_h20": "8dcfad6a743738ccd0a5ce2a03f07bc82e2e17cb0c545b540475490c1c0e8a00",
+      "latest_h20": [
+        0.23733724786499924,
+        0.14939313938721846,
+        0.3009122130591518
+      ],
+      "holdout_losses_h20": "3af72e5f2e78ff9759c920489a809884095c91c2c89b3969d32d25551b374021",
+      "holdout_comparison_h20": "f4b43342a5de2a652df966653ae9b76e3316aa10b03e23a68ac8d9fc96f96eed",
+      "regime_probabilities": "5760bc772d8a5c12070d1526e42bb40b9505d4c5f0ef14a4a30b62815136279b",
+      "importance": "c8e73f44ea4212b08a5e63064691c410bbec048bcd50571c0de18c6d5f9dbc73",
+      "equity": {
+        "buy_hold": "20d3c7e9e47e951a04d226c6249a6934cc09b9437722658de95611f8a3904dae",
+        "vt_hist": "5ef2b05d3abfd0da2130f504106d3d526a492ed875f70b15dccc55d8f70d9416",
+        "vt_ml": "264d4c8ecf1284f5f32e5f19b9c9973ed9f4f902d2d7529f7274cca0f1aa20fc"
+      },
+      "metrics_net": "af3dfce1edb7ce76c8906feec1499cd85715a3377a09f632ee5be47abc281960"
+    }
+  }
+}

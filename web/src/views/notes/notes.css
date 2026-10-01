@@ -1,0 +1,566 @@
+/*
+ * Research notes view. Tokens only (no hex values). Layout follows the view's own width
+ * (container queries). Measured findings sit in a solid panel, untested hypotheses in a dashed
+ * one with an "Untested" mark, so the two never read as the same kind of statement.
+ */
+
+.nt {
+  container: nt / inline-size;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Research questions
+ * ------------------------------------------------------------------------------------- */
+.nt-questions {
+  display: flex;
+  flex-direction: column;
+  max-width: 108ch;
+}
+
+.nt-question__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.nt-question > .disclosure__summary {
+  font-size: var(--fs-base);
+}
+
+.nt-answer {
+  max-width: 88ch;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Measured findings | hypotheses and future work
+ * ------------------------------------------------------------------------------------- */
+.nt-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin: 0 0 var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+@container nt (min-width: 880px) {
+  .nt-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.nt-split + .section--l2 {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Higher specificity than the shared ".section--l2 + .section--l2" divider rule. */
+.nt-split > .nt-block.section {
+  margin: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+}
+
+.nt-split > .nt-block.nt-block--measured {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.nt-split > .nt-block.nt-block--untested {
+  border: 1px dashed var(--color-border-strong);
+  background: transparent;
+}
+
+.nt-findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: finding;
+}
+
+.nt-findings li {
+  position: relative;
+  padding: var(--space-3) 0 var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--fs-sm);
+  counter-increment: finding;
+}
+
+.nt-findings li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.nt-findings li::before {
+  content: counter(finding);
+  position: absolute;
+  left: 0;
+  width: var(--space-4);
+  color: var(--color-text-faint);
+  font-weight: var(--fw-medium);
+  text-align: right;
+}
+
+.nt-findings li:first-child::before {
+  top: 0;
+}
+
+.nt-findings li:not(:first-child)::before {
+  top: var(--space-3);
+}
+
+.nt-hypotheses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nt-hypotheses li {
+  padding: var(--space-3) 0;
+  border-top: 1px dashed var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-hypotheses li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.nt-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 20px;
+  vertical-align: 1px;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Manifest
+ * ------------------------------------------------------------------------------------- */
+.nt-manifest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@container nt (min-width: 900px) {
+  .nt-manifest {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.nt-manifest__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.nt-kv {
+  margin: 0;
+}
+
+.nt-kv__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+@container nt (min-width: 560px) {
+  .nt-kv__row {
+    grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+  }
+
+  .nt-kv__sub {
+    grid-column: 2;
+  }
+}
+
+.nt-kv__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-kv__value {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.nt-kv__sub {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-hash {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* Two short columns: let long versions (e.g. the platform string) wrap instead of scrolling. */
+.nt-manifest__deps .mtable td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nt-manifest__export {
+  max-width: none;
+}
+
+.nt-json {
+  max-height: 480px;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  white-space: pre;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Recent runs
+ * ------------------------------------------------------------------------------------- */
+.nt-loaded__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.nt-loaded__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  border-left: 2px solid transparent;
+}
+
+.nt-loaded__item.is-current {
+  border-left-color: var(--color-teal);
+}
+
+.nt-loaded__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nt-loaded__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.nt-loaded__title strong {
+  font-size: var(--fs-base);
+}
+
+.nt-loaded__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-loaded__id {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-loaded__current {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-teal);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.nt-footnote {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Downloads
+ * ------------------------------------------------------------------------------------- */
+.nt-synthetic-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 96ch;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-synthetic-note > span {
+  flex: 1 1 32ch;
+}
+
+.nt-bundle .export-link {
+  max-width: 760px;
+  border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-border));
+}
+
+.nt-bundle .export-link__label {
+  font-size: var(--fs-md);
+}
+
+/* What the analysis tier does not include (named with the reason, never silently left out). */
+.nt-missing {
+  max-width: 96ch;
+}
+
+.nt-missing__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nt-missing__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.nt-missing__icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-text-muted);
+}
+
+/* The analysis tier and listing, under the reproducibility facts. */
+.nt-manifest__tier {
+  min-width: 0;
+}
+
+.nt-export-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.nt-exports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container nt (min-width: 720px) {
+  .nt-exports {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container nt (min-width: 1180px) {
+  .nt-exports {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.nt-exports li {
+  display: flex;
+  min-width: 0;
+}
+
+.nt-exports .export-link {
+  flex: 1;
+  max-width: none;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Documentation
+ * ------------------------------------------------------------------------------------- */
+.nt-docs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.nt-docs__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--fs-sm);
+}
+
+@container nt (min-width: 720px) {
+  .nt-docs__item {
+    grid-template-columns: 11rem 12rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.nt-docs__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--fw-medium);
+}
+
+.nt-docs__status--present {
+  color: var(--color-green);
+}
+
+.nt-docs__status--missing {
+  color: var(--color-amber);
+}
+
+.nt-docs__path {
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+
+.nt-docs__label {
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Glossary
+ * ------------------------------------------------------------------------------------- */
+.nt-glossary-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 480px;
+}
+
+.nt-search {
+  position: relative;
+}
+
+.nt-search__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.nt-search__input.input {
+  padding-left: calc(var(--space-3) + 16px + var(--space-2));
+}
+
+.nt-glossary-search__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.nt-glossary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-6);
+  margin: 0;
+}
+
+@container nt (min-width: 820px) {
+  .nt-glossary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nt-glossary__item {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.nt-glossary__item dt {
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+}
+
+.nt-glossary__item dd {
+  max-width: 72ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------------------------------------------------
+ * "In short": the bundle and configuration downloads, and the run's identifiers
+ * ------------------------------------------------------------------------------------- */
+.nt-summary-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+  max-width: 900px;
+}
+
+.nt-summary-id {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* The reproduce command: set in the code face (a command line), wrapping on phones. */
+.nt-code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
