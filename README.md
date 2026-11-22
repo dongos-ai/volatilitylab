@@ -2,12 +2,13 @@
 
 **Volatility forecasts, market regimes and risk-sizing research for any stock or ETF, with the evidence and caveats next to every number.**
 
-VolatilityLab is a web application for studying one stock or ETF at a time: out-of-sample
-machine-learning forecasts of realised volatility compared with simple baselines, forecast
-intervals and how often they held, causal market-regime classification, feature importance, a
-cost-aware volatility-targeting backtest, and a reproducible record of every run. It runs on your
-own computer; the planned public address, when online, is
-[volatilitylab.ai](https://volatilitylab.ai).
+VolatilityLab evaluates 5- and 20-session realised-volatility forecasts against trailing
+volatility and EWMA baselines. The React dashboard and Python CLI share a pipeline for purged
+walk-forward evaluation, forecast intervals, causal market regimes, feature importance and
+simulated risk sizing. Each run writes a report, configuration and research export.
+
+[Offline CLI quick check](#offline-cli-quick-check) · [Dashboard setup](#quick-start) ·
+[Observed results and failure modes](docs/model_card.md#observed-results-and-known-failure-modes)
 
 **Research and education only. Not investment advice.** VolatilityLab places no orders and has no
 brokerage connection. **Data are end-of-day daily bars, not live prices**: the last session shown
@@ -17,6 +18,23 @@ The project favours a small, defensible protocol over impressive numbers. Foreca
 only on data the model had not seen, against baselines on identical dates, with a holdout that is
 never used for any choice. Negative results, such as the ML model losing to EWMA or ML-sized
 volatility targeting underperforming, are shown as prominently as positive ones.
+
+## Offline CLI quick check
+
+Use the tested Python 3.14.4 environment. Create and activate a virtual environment, then install
+the frozen dependency set and run a fixed-window synthetic study.
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv/Scripts/Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+python scripts/run_research.py --synthetic --ticker SPY --start 2016-01-04 --end 2025-12-31 --horizon 20 --model har_ridge --no-tune --out ./artifacts/quick-check --db ./artifacts/quick-check/experiments.sqlite
+```
+
+Open the generated `report.md` in the run directory. It contains baseline comparisons, interval
+coverage and a simulated backtest. The fixed example uses 2,608 simulated sessions and does not
+download market data or require Node.js.
 
 ## Using it
 
@@ -209,11 +227,10 @@ versions:
   full-period backtest also covers.
 * **Intervals have no coverage guarantee.** Serial dependence and regime shifts can make realised
   coverage differ from the nominal 80 %; it is always reported.
-* **Shared public server, no accounts.** The public site is this one process reached through a
-  Cloudflare named tunnel, with per-visitor limits on new work and error details hidden from
-  visitors. There is no authentication: every visitor shares one in-memory results cache (the 12
-  most recent runs by default) and one research worker, so another visitor's runs can evict
-  yours. See [docs/deployment.md](docs/deployment.md#hosting-on-a-public-server).
+* **Shared server, no accounts.** When hosted through the documented Cloudflare tunnel, one
+  process serves all visitors with per-visitor limits and hides internal errors. Visitors share
+  a research worker and an in-memory cache of the 12 most recent runs by default, so another
+  visitor's runs can evict yours. See [deployment](docs/deployment.md#hosting-on-a-public-server).
 
 ## Documentation
 
