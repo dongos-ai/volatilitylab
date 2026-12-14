@@ -259,6 +259,17 @@ def test_no_future_perturbing_later_rows_leaves_earlier_posteriors_bit_identical
     assert not np.array_equal(base.probabilities.to_numpy()[after], res.probabilities.to_numpy()[after])
 
 
+@pytest.mark.parametrize("period, prefix", [(50, 1), (50, 17), (500_000, 129)])
+def test_appending_rows_preserves_partial_block_exactly(period, prefix):
+    frame = realistic_usable(n_prices=950)
+    cfg = RegimeConfig(n_states=3, min_train_size=300, refit_every=period, n_init=1)
+    end = cfg.min_train_size + prefix
+    partial = run_regime_detection(frame.iloc[:end], cfg)
+    extended = run_regime_detection(frame, cfg)
+    assert len(partial.probabilities) == prefix
+    pd.testing.assert_frame_equal(partial.probabilities, extended.probabilities.iloc[:prefix], check_exact=True)
+
+
 def test_scored_row_is_not_in_the_training_window_of_its_model(realistic_result):
     """Perturb only row p = T_2 + 1 (first row scored by the third fit). If that fit had trained on
     row p, every other row of its prediction block would change too."""

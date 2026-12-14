@@ -244,7 +244,7 @@ Responses are cached per URL for the page lifetime (run data never changes for a
 plus the display settings listed in `ref.display` (`window`, `log`, `baselines` as
 `window=All&log=false&baselines=true`) plus `params`. plotly.js loads once, lazily, in its own
 chunk. The component reserves `ref.height ?? 380` px while loading, renders the title, subtitle
-and provenance in HTML, labels the plot `role="img"` with `ref.alt`, removes Plotly transitions
+and provenance in HTML, names the native `figure` with `ref.alt` so toolbar controls stay accessible, removes Plotly transitions
 and follows container resizes. A figure title identical to `ref.title` is blanked in the plot to
 avoid showing it twice (the title band is removed only if no annotation sits on it). Charts never
 animate. Views show the retrospective regime chart only when `display.retrospective` is on.

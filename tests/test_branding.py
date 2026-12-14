@@ -58,12 +58,15 @@ def test_command_line_banners(capsys: pytest.CaptureFixture[str]) -> None:
     assert description.startswith(f"Run the {NAME} volatility-forecasting protocol") and "no trading" in description
 
 
-def test_readme_title_tagline_and_planned_address() -> None:
+def test_readme_title_tagline_and_working_demo() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     lines = readme.splitlines()
     assert lines[0] == f"# {NAME}"
     assert lines[2] == f"**{TAGLINE}**"
-    assert "[volatilitylab.ai](https://volatilitylab.ai)" in readme and "when online" in readme
+    assert "python -m src.api" in readme and "Synthetic demo data (offline)" in readme
+    for asset in ("docs/volatility-landscape.png", "docs/synthetic-report.md"):
+        assert f"({asset})" in readme
+        assert (ROOT / asset).is_file()
     assert "**Research and education only. Not investment advice.**" in readme
 
 

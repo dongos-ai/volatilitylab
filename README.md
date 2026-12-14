@@ -2,26 +2,31 @@
 
 **Volatility forecasts, market regimes and risk-sizing research for any stock or ETF, with the evidence and caveats next to every number.**
 
-VolatilityLab evaluates 5- and 20-session realised-volatility forecasts against trailing
-volatility and EWMA baselines. The React dashboard and Python CLI share a pipeline for purged
-walk-forward evaluation, forecast intervals, causal market regimes, feature importance and
-simulated risk sizing. Each run writes a report, configuration and research export.
+How much will prices move over the next 5 or 20 trading sessions? VolatilityLab compares a volatility model with two simple baselines on the same dates. The Python pipeline powers a React dashboard and a command-line report. Both show how often the forecast range missed the outcome.
 
-[Offline CLI quick check](#offline-cli-quick-check) · [Dashboard setup](#quick-start) ·
-[Observed results and failure modes](docs/model_card.md#observed-results-and-known-failure-modes)
+[Sample report](docs/synthetic-report.md) · [Offline CLI](#offline-cli-quick-check) · [Run the dashboard](#quick-start) · [Model limits](docs/model_card.md#observed-results-and-known-failure-modes) · [Engineering portfolio](https://github.com/dongos-ai/engineering-portfolio)
 
-**Research and education only. Not investment advice.** VolatilityLab places no orders and has no
-brokerage connection. **Data are end-of-day daily bars, not live prices**: the last session shown
-is a completed daily close.
+![VolatilityLab showing four look-back windows and the forecast range on simulated prices](docs/volatility-landscape.png)
 
-The project favours a small, defensible protocol over impressive numbers. Forecasts are scored
-only on data the model had not seen, against baselines on identical dates, with a holdout that is
-never used for any choice. Negative results, such as the ML model losing to EWMA or ML-sized
-volatility targeting underperforming, are shown as prominently as positive ones.
+*The dashboard’s synthetic demo. The blue surface shows how much simulated prices moved over four look-back windows. The teal marker shows the next forecast and its interval.*
+
+## What the example shows
+
+On a fixed set of **2,608 simulated sessions**, the model made 463 held-out forecasts for the next 20 sessions. Adjacent forecasts overlap, leaving about 23 non-overlapping windows. A lower QLIKE score means a smaller error in forecast variance.
+
+| Forecast | Mean QLIKE | How the model compares |
+|---|---:|---|
+| HAR-style ridge regression | 0.2154 | Model under test |
+| Trailing 20-session volatility | 0.3825 | Lower model loss, p = 0.035 |
+| Exponentially weighted average (EWMA) | 0.2946 | Inconclusive, p = 0.058 |
+
+The model’s 80% forecast interval covered **75.2%** of the observed outcomes. The [generated report](docs/synthetic-report.md) includes the overlap-adjusted tests, interval coverage, simulated costs and full run configuration. Its fixed dates differ from the dashboard defaults in the screenshot.
+
+**Research and education only. Not investment advice.** The example uses simulated prices. Market mode uses end-of-day data. VolatilityLab has no brokerage connection and places no orders.
 
 ## Offline CLI quick check
 
-Use the tested Python 3.14.4 environment. Create and activate a virtual environment, then install
+Use Python 3.14. Create and activate a virtual environment, then install
 the frozen dependency set and run a fixed-window synthetic study.
 
 ```bash
@@ -101,7 +106,7 @@ npm --prefix web run build
 python -m src.api
 ```
 
-Open <http://127.0.0.1:8000>, choose a ticker and press **Analyse**. With about ten years of
+Open <http://127.0.0.1:8000>, select **Synthetic demo data (offline)** and press **Analyse**. For a market run, select the market data source and choose a ticker. With about ten years of
 daily data from the local cache and both horizons computed, the pipeline took 7 to 9 seconds per
 run on the development machine (16 logical cores); a first run also downloads the data.
 The server binds to 127.0.0.1 only; see [docs/deployment.md](docs/deployment.md) for other hosts
@@ -158,6 +163,8 @@ npm --prefix web test                  # frontend unit tests (Node's built-in ru
 npm --prefix web run build             # type check + production build
 ```
 
+The full-history tests use the original Windows fingerprints on Windows. On other platforms, they check the same input hash and compare every output table against a [fixed synthetic reference](tests/fixtures/full_tier_portable.json.gz) with small floating-point tolerances. Appending future data must leave prior regime probabilities exactly unchanged. See the [regression test](tests/test_full_tier_golden.py).
+
 The Python tests cover target and feature timing, purged splits, label availability,
 training-only preprocessing, a static scan for look-ahead code patterns, an end-to-end check that
 appending later data never changes earlier results, signal-to-fill timing, hand-checkable
@@ -198,7 +205,7 @@ Internal identifiers keep the project's original `aqrt` prefix (the `AQRT_*` set
 
 ## Tested versions
 
-Tested on Windows 11 with Python 3.14.4 and Node.js 24.19.0 (npm 11.17.0), with these exact
+The synthetic CLI example above ran on macOS arm64 with Python 3.14.11. The original stack was tested on Windows 11 with Python 3.14.4 and Node.js 24.19.0 (npm 11.17.0), with these exact
 versions:
 
 * Python (`requirements.txt`, `requirements-dev.txt`): fastapi 0.142.1, starlette 1.7.0,
