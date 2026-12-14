@@ -571,7 +571,18 @@ def _run_regime_detection(regime_features: pd.DataFrame, cfg: RegimeConfig) -> R
     for train_end in walkforward_fit_positions(n_rows, cfg.min_train_size, cfg.refit_every):
         fit = fit_mixture(X, train_end, cfg, None if prev_fit is None else prev_fit.state_means, ordering_index)
         stop = min(train_end + cfg.refit_every, n_rows - 1)
-        prob_blocks.append(fit.state_probabilities(X[train_end + 1 : stop + 1]))
+        # A one-row BLAS call can round differently from a matrix call. Score each
+        # refit in fixed-size batches so a later append cannot change an earlier
+        # probability, even in the last bit. Bound memory for very long refit periods.
+        batch_size = min(cfg.refit_every, 128)
+        for start in range(train_end + 1, stop + 1, batch_size):
+            batch = X[start : min(start + batch_size, stop + 1)]
+            n = len(batch)
+            if n < batch_size:
+                # Posterior scoring is row-wise. Repeat only an observed row and
+                # discard the padding immediately. No extra rows enter any fit.
+                batch = np.pad(batch, ((0, batch_size - n), (0, 0)), mode="edge")
+            prob_blocks.append(fit.state_probabilities(batch)[:n])
         fit_date_blocks.append(np.repeat(index[train_end].to_datetime64(), stop - train_end))
         train_states = hard_states(fit.state_probabilities(X[: train_end + 1]))
         fit_profiles, _ = compute_profiles(frame.iloc[: train_end + 1], train_states, k)

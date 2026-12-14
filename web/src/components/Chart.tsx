@@ -11,7 +11,7 @@
  * - traces, axes, numbers and every annotation (the SYNTHETIC DEMO DATA watermark included) are
  *   untouched. Charts never animate: Plotly transitions are removed.
  *
- * The plot is a role="img" figure labelled with ChartRef.alt and described by the caption. Space is
+ * Use a named native figure so the interactive Plotly controls remain accessible. Space is
  * reserved while loading. The mode bar is hidden on narrow panels (< 480 px) and reduced to
  * download / zoom / pan / reset elsewhere.
  */
@@ -268,7 +268,6 @@ export function Chart({
       ) : null}
       <figure
         className="chart__figure"
-        role="img"
         aria-label={chart.alt}
         aria-describedby={hasCaption ? captionId : undefined}
         style={{ minHeight: reserved }}

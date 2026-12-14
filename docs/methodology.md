@@ -396,8 +396,10 @@ input is never complete in these data), the next tier is used and the reason is 
 
 **Full analysis unchanged.** The full tier runs exactly the pre-tier code path with the user's
 configuration; `tests/test_full_tier_golden.py` checks its forecasts, intervals, evaluation
-tables, regimes, importance and backtest bit for bit against fingerprints recorded before the
-tiers existed. `result.config` is always the user's configuration (the run id and cache keys do
+tables, regimes, importance and backtest. Windows uses the original bit-for-bit fingerprints
+recorded before the tiers existed. Other platforms compare every table against a fixed synthetic
+run from commit `d478b78`, with small numeric tolerances for differences between math libraries.
+The input snapshot, session count and within-platform causality checks remain exact. `result.config` is always the user's configuration (the run id and cache keys do
 not change); the configuration the models actually used is `result.effective_config`.
 
 **Short profile** (`short_profile_config`), derived deterministically from the user's
