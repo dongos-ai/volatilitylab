@@ -1,0 +1,76 @@
+"""End-to-end checks on both public aggregate evidence and private row ledgers."""
+
+import json
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.industry.audit import audit_member_rows, verify_packet, write_packet
+from src.industry.scoring import score_study
+from src.industry.walk import forecast_panel
+from tests.test_industry_scoring import scores_fixture
+from tests.test_industry_walk import example_panel
+
+
+def test_public_verify_uses_only_scores_and_rejects_tampering(tmp_path) -> None:
+    frame, plan = scores_fixture()
+    summary, daily = score_study(frame, plan)
+    folder = tmp_path / "evidence"
+    write_packet(folder, summary, daily)
+    report = verify_packet(folder, plan)
+    assert report == summary
+    assert sorted(p.name for p in folder.iterdir()) == ["SHA256SUMS", "daily-loss.csv.gz", "summary.json"]
+    assert (folder / "daily-loss.csv.gz").read_bytes()[:2] == b"\x1f\x8b"
+    assert json.loads((folder / "summary.json").read_text())["protocol_sha256"] == plan.digest
+    write_packet(tmp_path / "second", summary, daily)
+    assert (folder / "SHA256SUMS").read_bytes() == (tmp_path / "second" / "SHA256SUMS").read_bytes()
+    with pytest.raises(ValueError, match="protocol"):
+        verify_packet(folder, replace(plan, seed=1000))
+    (folder / "daily-loss.csv.gz").write_bytes(b"malformed")
+    with pytest.raises(ValueError, match="checksum"):
+        verify_packet(folder, plan)
+
+
+@pytest.mark.parametrize("field", ["qlike", "adjusted", "member", "subyear", "date", "sample"])
+def test_public_verify_recomputes_inference_if_checksums_are_regenerated(tmp_path, field) -> None:
+    frame, plan = scores_fixture()
+    summary, daily = score_study(frame, plan)
+    cell = summary["panels"][0]
+    if field == "qlike":
+        cell["metrics"]["ewma"]["qlike"] += 0.1
+    if field == "adjusted":
+        cell["contrasts"]["own"]["adjusted_p"] += 0.1
+    if field == "member":
+        cell["industry"][0]["qlike"]["hist"] += 0.1
+    if field == "subyear":
+        cell["industry"][0]["yearly"][0]["gjr"] += 0.1
+    if field == "date":
+        daily = daily.iloc[1:]
+    if field == "sample":
+        cell["observations"] += 1
+    write_packet(tmp_path, summary, daily)
+    with pytest.raises(ValueError):
+        verify_packet(tmp_path, plan)
+
+
+def test_independent_replay_and_failure_on_any_bad_maturity_or_prediction() -> None:
+    panel, plan = example_panel()
+    result = forecast_panel(panel, plan)
+    p = result.predictions
+    f = result.refits
+    audit_member_rows(panel, p, f, plan)
+    for wrong in [p.assign(actual=p.actual + 0.02), p.assign(ewma=p.ewma * 2),
+                  p.assign(hist=p["hist"] + 0.01), p.assign(gjr=p.gjr / 2)]:
+        with pytest.raises(ValueError):
+            audit_member_rows(panel, wrong, f, plan)
+    for bad in [f.iloc[1:], f.assign(last_label=f.train_end), f.assign(train_start=f.train_end),
+                f.assign(peers_gradient=np.inf), f.assign(gjr_persistence=1)]:
+        with pytest.raises(ValueError):
+            audit_member_rows(panel, p, bad, plan)
+    damaged = p.copy()
+    damaged.loc[damaged.index[1], "refit_date"] = panel.index[0]
+    with pytest.raises(ValueError):
+        audit_member_rows(panel, damaged, f, plan)
+    assert pd.api.types.is_datetime64_any_dtype(p.date)
