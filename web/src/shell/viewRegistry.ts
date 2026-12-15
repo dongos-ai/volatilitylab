@@ -24,6 +24,7 @@ export function preloadView(id: ViewId): void {
     importance: () => import("../views/importance/index"),
     backtest: () => import("../views/backtest/index"),
     notes: () => import("../views/notes/index"),
+    industry: () => import("../views/industry/index"),
     compare: () => import("../views/compare/index"),
   };
   void loaders[id]().catch(() => undefined);

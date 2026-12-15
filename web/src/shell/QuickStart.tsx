@@ -291,6 +291,13 @@ export function QuickStart({ onOpenSettings }: QuickStartProps) {
         </a>
       </div>
 
+      <a className="study-entry" href={buildHash("industry")}>
+        <span className="study-entry__meta">Industry study · 2005–2024</span>
+        <strong>Do other industries help forecast volatility?</strong>
+        <span>Explore nine models across ten US industries. No download required.</span>
+        <span className="study-entry__arrow" aria-hidden="true">→</span>
+      </a>
+
       <div className="quick-start__get">
         <h3 className="quick-start__get-title">What you get</h3>
         <ul className="quick-start__bullets">

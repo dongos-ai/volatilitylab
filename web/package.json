@@ -11,6 +11,9 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "npm run typecheck && vite build",
+    "study": "npm run typecheck && node build/study.mjs",
+    "study:print": "npm run study && node build/printStudy.mjs",
+    "test:study": "npm run study && node e2e/industry.mjs",
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.ts\" \"src/**/*.test.ts\""
   },
@@ -26,10 +29,12 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.1.1",
+    "playwright": "1.66.0",
     "typescript": "7.0.2",
     "vite": "8.3.1"
   }
