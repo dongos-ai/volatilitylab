@@ -50,6 +50,10 @@ def audit_scale_path(rows: pd.DataFrame, model: str, h: int, window: int, warmup
     """Return loss, absolute error and both variances by streaming raw observations one at a time."""
     actual = rows.actual.to_numpy()
     raw = rows[model].to_numpy()
+    if not np.isfinite(raw).all() or (raw <= 0).any() or not np.isfinite(actual).all() or (actual < 0).any():
+        raise ValueError("invalid raw forecast or realised volatility")
+    if h < 1 or window < 0 or not h + window - 1 <= warmup < len(rows):
+        raise ValueError("insufficient history for a full calibration window")
     queue = deque(maxlen=window or 1)
     total = 0.0
     output = []
@@ -73,22 +77,33 @@ def check_stream(run: Path, era: str, config: dict) -> None:
     folder = FOLLOWUP / "evidence" / era
     ledger = pd.read_parquet(run / era / "forecasts.parquet")
     daily = pd.read_csv(folder / "daily-loss.csv.gz")
-    for p in json.loads((folder / "summary.json").read_bytes())["panels"]:
+    panels = json.loads((folder / "summary.json").read_bytes())["panels"]
+    if set(ledger.horizon) != {panel["horizon"] for panel in panels} or ledger.industry.isna().any():
+        raise ValueError("unexpected ledger keys")
+    for p in panels:
         h = p["horizon"]
         saved = daily[daily.horizon == h]
         groups = ledger[ledger.horizon == h].groupby("industry")
-        if len(groups) != len(p["industry"]):
-            raise ValueError("industry count changed")
+        if set(groups.groups) != {item["name"] for item in p["industry"]}:
+            raise ValueError("industry membership changed")
+        paths = []
+        warmup = config["warmup"]
+        for _, frame in groups:
+            rows = frame.sort_values("date")
+            if (
+                len(rows) != warmup + len(saved)
+                or not rows.date.is_unique
+                or rows.date.isna().any()
+                or not np.array_equal(rows.label_date.iloc[:-h], rows.date.iloc[h:])
+                or not np.array_equal(rows.date.dt.strftime("%Y-%m-%d").iloc[warmup:], saved.date)
+                or not np.array_equal(rows.label_date.dt.strftime("%Y-%m-%d").iloc[warmup:], saved.label_date)
+            ):
+                raise ValueError("raw dates or maturities do not match the scored calendar")
+            paths.append(rows)
         for name in config["models"]:
             for window in (0, *config["windows"]):
                 key = f"{name}_{window}" if window else name
-                audited = []
-                for _, frame in groups:
-                    rows = frame.sort_values("date")
-                    np.testing.assert_array_equal(
-                        rows.date.dt.strftime("%Y-%m-%d").iloc[config["warmup"] :], saved.date
-                    )
-                    audited.append(audit_scale_path(rows, name, h, window, config["warmup"]))
+                audited = [audit_scale_path(rows, name, h, window, warmup) for rows in paths]
                 by_date = np.mean(audited, axis=0)
                 np.testing.assert_allclose(by_date[:, 0], saved[key], rtol=1e-5, atol=1e-6)
                 loss, mae, actual, forecast = by_date.mean(axis=0)
@@ -105,11 +120,19 @@ def check_stream(run: Path, era: str, config: dict) -> None:
 def check_packet(folder: Path, target: str, comparators: list[str], plan: dict, family: str | None) -> int:
     daily = pd.read_csv(folder / "daily-loss.csv.gz", float_precision="round_trip")
     summary = json.loads((folder / "summary.json").read_bytes())
+    expected_keys = {(w, h) for w in daily.weighting.unique() for h in plan["horizons"]}
+    keys = [(p["weighting"], p["horizon"]) for p in summary["panels"]]
+    if len(keys) != len(expected_keys) or set(keys) != expected_keys:
+        raise ValueError("missing or duplicated study panel")
     adjusted = []
     checked = 0
     for p in summary["panels"]:
         frame = daily[(daily.horizon == p["horizon"]) & (daily.weighting == p["weighting"])]
+        if len(frame) != p["dates"] or not frame.date.is_unique or not frame.date.is_monotonic_increasing:
+            raise ValueError("incorrect number or order of scored dates")
         x = np.column_stack([frame[k] - frame[target] for k in comparators])
+        if not np.isfinite(x).all():
+            raise ValueError("non-finite loss differential")
         mean = x.mean(axis=0)
         for idx, width in enumerate([plan["primary"]["block"], *plan["sensitivity_blocks"]]):
             draws = direct_means(x, width, plan["bootstrap_draws"], plan["seed"])
@@ -140,7 +163,8 @@ def check_packet(folder: Path, target: str, comparators: list[str], plan: dict, 
 
 def benchmark(plan: dict, repeats: int) -> None:
     """Alternate execution order after warm-up. Trace allocations in a separate untimed pass."""
-    sys.path.insert(0, str(ROOT))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     from src.evaluation.paired import circular_means
 
     data = pd.read_csv(PRIMARY / "evidence" / "daily-loss.csv.gz", float_precision="round_trip")

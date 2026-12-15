@@ -30,3 +30,68 @@ def test_reference_path_uses_raw_ratios_and_respects_first_available_label():
     np.testing.assert_allclose(result[:, 1], abs(target - np.sqrt(q)) * 100)
     np.testing.assert_allclose(result[:, 2], target**2)
     np.testing.assert_allclose(result[:, 3], q)
+
+
+def test_replay_published_experiments_and_profile_both_paths(monkeypatch, capsys):
+    import sys
+
+    from scripts.check_inference import main
+
+    monkeypatch.setattr(sys, "argv", ["check_inference.py", "--benchmark", "1"])
+    main()
+    output = capsys.readouterr().out
+    assert "48 comparisons" in output
+    assert "Maximum absolute error" in output
+    assert "direct_means median" in output and "circular_means median" in output
+
+
+@pytest.fixture
+def small_ledger(monkeypatch, tmp_path):
+    from dataclasses import asdict
+
+    from scripts import check_inference
+    from src.industry.audit import write_packet
+    from src.industry.calibration import calibrate
+    from tests.test_industry_calibration import sample
+
+    frame, design, base, era = sample()
+    summary, daily = calibrate(frame, base, design, era)
+    folder = tmp_path / "evidence" / era.name
+    write_packet(folder, summary, daily)
+    monkeypatch.setattr(check_inference, "FOLLOWUP", tmp_path)
+    run = tmp_path / "raw"
+    (run / era.name).mkdir(parents=True)
+    file = run / era.name / "forecasts.parquet"
+    return frame, file, (run, era.name, asdict(design))
+
+
+def test_streaming_crosscheck_is_order_independent_and_detects_score_drift(small_ledger):
+    from scripts.check_inference import check_stream
+
+    rows, file, args = small_ledger
+    rows.sample(frac=1, random_state=12).to_parquet(file)
+    check_stream(*args)
+    rows.loc[rows.index[-1], "har_ridge"] *= 1.1
+    rows.to_parquet(file)
+    with pytest.raises(AssertionError):
+        check_stream(*args)
+
+
+@pytest.mark.parametrize("defect", ["name", "maturity", "extra", "warmup", "zero"])
+def test_streaming_replay_requires_the_actual_scored_calendar(small_ledger, defect):
+    from scripts.check_inference import check_stream
+
+    rows, file, args = small_ledger
+    if defect == "name":
+        rows = rows.assign(industry=rows.industry.replace({"B": "Unknown"}))
+    elif defect == "maturity":
+        rows.loc[rows.index[-1], "label_date"] += pd.Timedelta(days=1)
+    elif defect == "extra":
+        rows = pd.concat([rows, rows.iloc[:1].assign(horizon=99)])
+    elif defect == "warmup":
+        rows.loc[rows.index[0], "label_date"] += pd.Timedelta(days=1)
+    elif defect == "zero":
+        rows.loc[rows.index[0], "gjr"] = 0
+    rows.to_parquet(file)
+    with pytest.raises(ValueError):
+        check_stream(*args)
