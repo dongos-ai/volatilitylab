@@ -2,7 +2,7 @@
 
 **Volatility forecasts, market regimes and risk-sizing research for any stock or ETF, with the evidence and caveats next to every number.**
 
-[Five-page report](docs/industry-study.pdf) · [Download interactive study](https://github.com/dongos-ai/volatilitylab/raw/refs/heads/main/docs/industry-study.html) · [Reproduce results](#reproduce-results) · [Run the dashboard](#quick-start)
+[Five-page report](docs/industry-study.pdf) · [Download study ZIP](https://github.com/dongos-ai/volatilitylab/raw/refs/heads/main/docs/VolatilityLab-Study.zip) · [Reproduce results](#reproduce-results) · [Run the dashboard](#quick-start)
 
 ## Can the other nine industries improve a volatility forecast?
 
@@ -12,7 +12,7 @@ For each of ten US industries, the study compares a model that sees its own retu
 
 [![Interactive study with paired loss differences, uncertainty and cumulative results over time](docs/industry-study.png)](docs/industry-study.pdf)
 
-*Save the [standalone HTML](docs/industry-study.html) with GitHub’s download button and open it in a browser. Switch the weighting, horizon and benchmark, inspect individual years or export the scores. No server or market-data connection is needed.*
+*Unzip the study and open `VolatilityLab-Study.html` in a browser. Or save the [standalone file](docs/industry-study.html) using GitHub’s download button. Switch the weighting, horizon and benchmark, inspect individual years or export the scores. No server or market-data connection is needed.*
 
 ### Why two error measures disagree
 

@@ -103,6 +103,11 @@ npm run study:print
 node e2e/industry.mjs ../docs/industry-study.html
 ```
 
+After reviewing the HTML, PDF and PNG under `artifacts/`, copy those three files to `docs/`
+and run `python scripts/package_study.py` from the repository root. The public ZIP contains
+the HTML and PDF with fixed file names and timestamps. A test compares the uncompressed
+bytes with the reviewed files.
+
 The [builder](../web/build/study.mjs) inlines the CSS, JavaScript, local fonts and
 licence notices. A content security policy permits the bundled script by hash. The
 [offline browser test](../web/e2e/industry.mjs) exercises five widths, controls,

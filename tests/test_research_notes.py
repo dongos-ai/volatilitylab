@@ -155,3 +155,14 @@ def test_local_research_links_and_sections_exist(file):
             headings = re.findall(r"^#+ (.*)$", target.read_text(encoding="utf-8"), flags=re.MULTILINE)
             slugs = [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings]
             assert section in slugs, link
+
+
+def test_download_contains_only_the_two_published_files():
+    import zipfile
+
+    docs = ROOT / "docs"
+    with zipfile.ZipFile(docs / "VolatilityLab-Study.zip") as bundle:
+        expected = ["VolatilityLab-Study.html", "VolatilityLab-Study.pdf"]
+        assert bundle.namelist() == expected
+        for name in expected:
+            assert bundle.read(name) == (docs / f"industry-study{Path(name).suffix}").read_bytes()
