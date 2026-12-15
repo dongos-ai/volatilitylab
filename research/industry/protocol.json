@@ -1,0 +1,19 @@
+{
+  "study": "industry-peers-v1",
+  "source": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp_202412/10_Industry_Portfolios_daily_CSV.zip",
+  "sha256": "e2c3cb591feb794a2d22930dab5f487ea5f5c51ede7dd7a5703ada022ae8b36a",
+  "members": ["NoDur", "Durbl", "Manuf", "Enrgy", "HiTec", "Telcm", "Shops", "Hlth", "Utils", "Other"],
+  "weightings": ["value", "equal"],
+  "start": "1990-01-01",
+  "test_start": "2005-01-01",
+  "end": "2024-12-31",
+  "horizons": [5, 20],
+  "train": 2520,
+  "refit": 21,
+  "alpha": 0.01,
+  "models": ["hist", "ewma", "har_ridge", "gjr", "symmetric", "own", "peers", "lag1", "stale"],
+  "primary": {"weighting": "value", "model": "peers", "comparators": ["own", "gjr"], "block": 63},
+  "sensitivity_blocks": [21, 126, 252],
+  "bootstrap_draws": 9999,
+  "seed": 94107
+}
