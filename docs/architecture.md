@@ -812,3 +812,32 @@ intervals, regime posteriors or backtest paths), `test_splits.py` and `test_walk
 (every endpoint against the pipeline's own numbers), and `test_frontend_build.py` (type check,
 frontend unit tests and a production build into a temporary directory: plotly.js and three.js in
 separate lazy chunks, no remote fonts, scripts or stylesheets; skipped without Node.js).
+
+## 15. Reproducing the synthetic reference across platforms
+
+The [full-history regression](../tests/test_full_tier_golden.py) covers the same fixed
+2,803 simulated SPY sessions at both horizons. It keeps the original Windows digests.
+The [portable reference](../tests/fixtures/full_tier_portable.json.gz) was measured on
+macOS arm64. A [small Linux x86-64 supplement](../tests/fixtures/full_tier_linux_x86_64.json)
+records cells that already differed when running the unmodified release `3d87b27` on
+Ubuntu 24.04. The [baseline run](https://github.com/dongos-ai/volatilitylab/actions/runs/49581166285/job/152672665971)
+records both checksums and the original cell values.
+
+On that Linux host, the lower and upper bounds of five-day forecasts differed for the
+21-session blocks beginning 24 February and 25 March 2022. Each bound divided by its
+point forecast was constant within the refit block to numerical tolerance. The largest
+difference was 0.087 percentage points of annualised volatility. Five near-zero cash
+balances differed by less than 4 × 10⁻¹² in simulated price units. All point predictions,
+holdout losses, decisions and remaining cells agreed within the original tolerances.
+This comparison establishes where the outputs vary across the two runtimes. It does
+not isolate which mathematical library or hardware operation caused the variation.
+
+The OS and CPU architecture select the fixture before any comparison. The relative
+tolerance remains 1e-10 and the absolute tolerance remains 1e-12. A separate CI step
+runs `python scripts/check_platform.py` from a full Git clone. It extracts only the
+source, config and design directories of the fixed reference commit, then executes
+each pipeline in its own interpreter using the same installed libraries. The 16
+serialized tables must match exactly at 17 significant digits on that machine, including
+the data and the latest forecasts. Use `--show-cells` to inspect differences from the macOS reference.
+The script runs offline and leaves the reference files unchanged. A source ZIP has no Git history, so use the portable tests
+when working from an archive.

@@ -79,6 +79,7 @@ In the [fixed synthetic report](docs/synthetic-report.md), HAR beat trailing vol
 - [Variance regression](src/models/variance.py) uses a damped Newton step and an unpenalised intercept. [GJR-GARCH](src/models/gjr.py) uses an analytic gradient and constrained Gaussian quasi-likelihood.
 - [Rolling fits](src/industry/walk.py) admit only matured outcomes. An [independent audit](src/industry/regression_audit.py) reconstructs the features, solves the ridge equations and checks the fitted log-link scores. Tests perturb future data and corrupt individual forecasts.
 - [Paired inference](src/evaluation/paired.py) uses circular blocks, prefix sums and bounded batches. [Delayed calibration](src/evaluation/calibration.py) has a separate streaming implementation for cross-checking.
+- [Cross-platform regression](docs/architecture.md#15-reproducing-the-synthetic-reference-across-platforms) runs the previous release and current code on the same host. All 16 existing synthetic output tables must match at 17 significant digits.
 - [Continuous integration](.github/workflows/verify.yml) exercises the numerical results, API, web build, offline downloads and container. Network and cached-price tests are opt-in.
 
 ```bash

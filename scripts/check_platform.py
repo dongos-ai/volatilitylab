@@ -65,7 +65,7 @@ def capture(output: Path) -> None:
     output.write_text(json.dumps(tables, sort_keys=True), encoding="utf-8")
 
 
-def inspect_portability(original: dict[str, str]) -> None:
+def inspect_portability(original: dict[str, str], *, show_cells: bool) -> None:
     """Describe deviations of the old release from the original macOS floating-point fixture."""
     with gzip.open(ROOT / "tests/fixtures/full_tier_portable.json.gz", "rt", encoding="utf-8") as stream:
         reference = json.load(stream)
@@ -84,6 +84,8 @@ def inspect_portability(original: dict[str, str]) -> None:
             mask = ~np.isclose(values, stored[col].to_numpy(), rtol=1e-10, atol=1e-12, equal_nan=True)
             if mask.any():
                 print(f"Platform variation in {key}.{col} on {mask.sum()}/{len(old)} rows.")
+                if not show_cells:
+                    continue
                 # Only the fixed synthetic probe is logged. Limit diagnostics if drift is substantial.
                 for i in np.flatnonzero(mask)[:100]:
                     print(
@@ -91,7 +93,7 @@ def inspect_portability(original: dict[str, str]) -> None:
                     )
 
 
-def check() -> None:
+def check(*, show_cells: bool = False) -> None:
     print(platform.system(), platform.machine(), platform.python_version(), np.__version__, flush=True)
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
@@ -115,7 +117,7 @@ def check() -> None:
             print(f"{label} SHA-256 {hashlib.sha256(path.read_bytes()).hexdigest()}", flush=True)
             records.append(json.loads(path.read_bytes()))
         old, new = records
-        inspect_portability(old)
+        inspect_portability(old, show_cells=show_cells)
         changed = [k for k in old.keys() | new.keys() if old.get(k) != new.get(k)]
         if changed:
             raise ValueError(f"pre-existing outputs changed on this runtime: {sorted(changed)}")
@@ -125,7 +127,7 @@ def check() -> None:
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--capture":
         capture(Path(sys.argv[2]))
-    elif len(sys.argv) == 1:
-        check()
+    elif sys.argv[1:] in ([], ["--show-cells"]):
+        check(show_cells="--show-cells" in sys.argv)
     else:
-        raise SystemExit("usage: python scripts/check_platform.py")
+        raise SystemExit("usage: python scripts/check_platform.py [--show-cells]")
