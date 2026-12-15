@@ -8,11 +8,19 @@ import pytest
 
 from src.evaluation.challenger import compare_gjr
 from src.evaluation.losses import qlike
-from src.models.gjr import fit_gjr
+from src.models.gjr import GjrFit, fit_gjr
 
 
-def example(n=300, h=20):
+def example(n=300, h=20, *, clustered=False):
     data = np.random.default_rng(534).normal(0, 0.012, 553 + n + h)
+    if clustered:
+        # With iid returns, an exact zero news coefficient is a valid optimum.
+        # Give the positive control persistent variance and a downside response.
+        variance = 0.012**2
+        for i in range(1, len(data)):
+            data[i] = data[i] / 0.012 * np.sqrt(variance)
+            weight = 0.16 + 0.18 * (data[i] < 0)
+            variance = 0.05 * 0.012**2 + 0.70 * variance + weight * data[i] ** 2
     data[0] = np.nan
     r = pd.Series(data, index=pd.bdate_range("2013-01-02", periods=len(data)))
     t = np.arange(553, 553 + n)
@@ -55,15 +63,46 @@ def test_gjr_uses_same_refits_including_first_partial_block_and_matching_maturit
     assert result.summary["n"] == len(frame)
 
 
-def test_changing_future_only_cannot_affect_filter_or_fit():
-    r, frame = example(n=70)
+@pytest.mark.parametrize("clustered", [False, True])
+def test_changing_future_only_cannot_affect_filter_or_fit(clustered):
+    r, frame = example(n=70, clustered=clustered)
     earlier = compare_gjr(r, frame, 20, None)
-    r.loc[r.index > frame.index[37]] *= 9
-    later = compare_gjr(r, frame, 20, None)
-    np.testing.assert_array_equal(earlier.rows.pred_gjr.iloc[:38], later.rows.pred_gjr.iloc[:38])
-    assert earlier.rows.pred_gjr.iloc[38] != later.rows.pred_gjr.iloc[38]
+    shock = frame.index[38]
+    altered = r.copy()
+    altered.loc[shock:] *= 9
+    later = compare_gjr(altered, frame, 20, None)
+    assert earlier.reason is None and later.reason is None
+    before, after = earlier.rows.pred_gjr, later.rows.pred_gjr
+    np.testing.assert_array_equal(before.iloc[:38], after.iloc[:38])
+    # Irrespective of the news coefficient, later refits see a changed sample.
+    assert after.iloc[-1] > before.iloc[-1] + 0.1
     assert earlier.summary["lo"] is None and earlier.summary["hi"] is None
     assert earlier.summary["min_returns"] == 547
+    if clustered:
+        # A mid-block shock changes the one-step variance by news * change in
+        # squared returns. Compare the entire h-step projection with that identity.
+        refit = frame.refit_date.loc[shock]
+        assert refit < shock
+        fitted = fit_gjr(r.loc[:refit].iloc[1:].to_numpy())
+        news = fitted.alpha + fitted.gamma * (r.loc[shock] < 0)
+        assert news > 0.05
+        immediate = news * (altered.loc[shock] ** 2 - r.loc[shock] ** 2)
+        projected = 252 / 20 * sum(immediate * fitted.persistence**k for k in range(20))
+        assert after.iloc[38] ** 2 - before.iloc[38] ** 2 == pytest.approx(projected, rel=1e-10)
+
+
+def test_zero_news_dynamics_can_legitimately_ignore_a_shock_between_refits():
+    r, frame = example(n=15)
+    assert frame.refit_date.nunique() == 1
+    fixed = GjrFit(omega=2e-5, alpha=0.0, gamma=0.0, beta=0.8, next_var=1e-4)
+    changed = r.copy()
+    changed.loc[frame.index[3] :] *= 9
+    with patch("src.evaluation.challenger.fit_gjr", return_value=fixed):
+        baseline = compare_gjr(r, frame, 20, None)
+        perturbed = compare_gjr(changed, frame, 20, None)
+    assert baseline.reason is None and perturbed.reason is None
+    np.testing.assert_array_equal(baseline.rows.pred_gjr, perturbed.rows.pred_gjr)
+    np.testing.assert_allclose(perturbed.rows.pred_gjr, np.sqrt(252 * 1e-4), rtol=1e-12)
 
 
 def test_challenger_never_scores_a_convenient_subset_or_silently_substitutes_a_model():
