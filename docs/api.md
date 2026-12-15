@@ -291,6 +291,25 @@ Each view is a pure function of the stored `ResearchResult`; nothing is recomput
 | `/backtest/trades?strategy=` | `TradeLog` | the simulated trade log of one strategy (net of costs) |
 | `/notes` | `NotesView` | answers to the eight research questions, measured findings, hypotheses and future work, manifest facts (the artifacts folder relative to the project, e.g. `artifacts/<run_id>`, or `<AQRT_ARTIFACT_DIR>/<run_id>` when it lies elsewhere; never an absolute server path), dependency table and manifest download URL, recent runs (rebuilt on every request), export files and the ZIP bundle, links to the project documents, glossary |
 
+### Additional holdout evidence in version 0.3
+
+`FormInputs.model` accepts `gbm_qlike` (default), `gbm_logvol`, `har_ridge` and
+`har_qlike`. The final option uses a log-link variance regression with downside share and
+signed-return inputs. The [model guide](methodology.md#matched-gjr-garch-comparison)
+describes the separate GJR-GARCH benchmark. It is never a selectable model.
+
+`GET /api/runs/{run_id}/forecasts?horizon=5` (or `20`) includes optional `holdout.gjr`.
+When available, `reason` is null. `n`, `start` and `end` describe the matched sample and
+`refits`, `min_returns` and `max_returns` describe the benchmark fits. The paired loss
+difference `delta` equals `gjr_qlike - ml_qlike`. `improvement_pct` divides it by GJR loss
+and multiplies by 100, or is null if GJR loss is zero. `lo` and `hi` are the descriptive
+interval in loss units. `block`, `draws` and `seed` describe the resampling. Short samples
+have no interval and zero draws. A failed complete match has `n = 0` and a nonempty `reason`.
+Clients can ignore this field on earlier runs. A basic analysis has no Forecasts view.
+
+The industry study at `#/industry` is a standalone, read-only route. It reads bundled
+evidence, never starts a job and requires no ticker run.
+
 ## At a glance
 
 `GET /api/runs/{run_id}/glance?horizon=` returns `GlanceView`: a short trader-facing summary built
@@ -536,6 +555,7 @@ are prefixed `SYNTHETIC_DEMO_DATA_`. `NotesView.exports` lists them as `ExportFi
 | Name | Type | Content |
 |---|---|---|
 | `predictions_h{h}` (one per computed horizon) | CSV | historical out-of-sample forecasts, intervals and realised targets |
+| `gjr_holdout` | CSV | Available horizons only. Forecast, refit and label dates, training start and size, observed and predicted annualised volatilities, both QLIKE losses and their paired difference. |
 | `latest_forecast` | JSON | the latest forecast(s), kept separate from history |
 | `metrics` | CSV | model comparison metrics |
 | `per_fold` | CSV | results by fold |

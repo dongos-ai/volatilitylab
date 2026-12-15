@@ -350,7 +350,7 @@ class VolatilityModel(Protocol):
     def predict(self, X: pd.DataFrame) -> np.ndarray      # annualised vol, >= VOL_FLOOR (1e-5)
     def get_params(self) -> dict
 
-MODEL_NAMES = ("gbm_qlike", "gbm_logvol", "har_ridge")
+MODEL_NAMES = ("gbm_qlike", "gbm_logvol", "har_ridge", "har_qlike")
 MODEL_LABELS, MODEL_DESCRIPTIONS, PARAM_GRIDS            # three candidates per model, first = default
 def make_model(name, params=None, random_seed=42) -> VolatilityModel
 def feature_columns_for(name, available) -> list[str]   # har_ridge: [rv_5, rv_20, rv_60, ewma_vol]
@@ -362,6 +362,9 @@ def feature_columns_for(name, available) -> list[str]   # har_ridge: [rv_5, rv_2
   `ln(y)`; forecast `exp(prediction)`.
 * `har_ridge`: `Pipeline([log(clip(x, 1e-6)), SimpleImputer(median), StandardScaler(),
   Ridge(alpha)])` on the four HAR inputs, target `ln(y)`; forecast `exp(prediction)`.
+* `har_qlike` calls `asymmetric_inputs` and `VarianceFit.train` in `variance.py`, using
+  `ASYMMETRIC_FEATURES` and training on squared volatility. Its grid of slope penalties is
+  0.01, 0.001 and 0.1. See the [objective](../research/industry/README.md#nine-forecasts-on-identical-dates).
 * Boosting grid: `learning_rate` 0.03/0.03/0.05, `max_iter 100`, `max_leaf_nodes` 4/3/7,
   `min_samples_leaf` 150/200/100, `l2_regularization 1.0`. Ridge grid: `alpha` 10/1/100.
 * Infinite feature values are treated as missing. All learned preprocessing is fitted inside
@@ -512,6 +515,27 @@ segment holds a single block or fewer than 5 blocks, or with a single repeat.
 `IMPORTANCE_CAVEATS` lists the interpretation limits shown to users.
 
 ---
+
+### Separate ticker benchmark and industry inference
+
+`challenger.compare_gjr` returns a summary and paired rows for one holdout. The pipeline
+stores results by horizon in `ResearchResult.gjr_holdout`. An unavailable comparison has a
+reason and an empty frame. [Methodology](methodology.md#matched-gjr-garch-comparison)
+specifies matching and sample rules. These results do not enter the tuning or backtest paths.
+
+`paired.circular_means` samples the same contiguous dates for all columns in a comparison
+using prefix sums. `paired.block_comparisons` returns the sample difference, pointwise
+interval, standard error and centred two-sided p-value. `paired.holm` adjusts an explicitly
+supplied family. The ticker view uses just the descriptive interval.
+
+The [industry CLI](../scripts/run_industry.py) operates separately from the single-ticker API.
+`src/industry/source.py` pins the input vintage. `walk.py` fits each industry independently,
+sharing the ticker estimators. `audit.py` and `regression_audit.py` reconstruct forecasts
+without calling their training methods. `scoring.py` averages losses by date before inference.
+The [follow-up](../research/calibration/README.md) uses `evaluation/calibration.py` for
+delayed correction and `industry/calibration.py` to keep the two periods separate. Only
+aggregate evidence under `research/` is bundled into the dashboard. No raw market archive
+or private model ledger is needed to explore the results.
 
 ## 7. Regimes (`src/regimes/`)
 

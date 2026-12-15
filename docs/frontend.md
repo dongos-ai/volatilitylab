@@ -1,8 +1,8 @@
 # Web frontend
 
 The interface in `web/` is a React 19 + TypeScript (strict) single-page application built with
-Vite 8 into `web/dist`, which the API serves on the same origin. It renders what the API
-returns and computes no research numbers itself. The component-level reference for developers
+Vite 8 into `web/dist`, which the API serves on the same origin. Ticker views render API results. The separate industry route reads fixed research summaries
+and derives display statistics from their values. The component-level reference for developers
 (props of every shared component, data hooks, backend assumptions) is `web/src/README.md`; this
 page covers structure, design rules and how to extend the interface.
 
@@ -61,17 +61,16 @@ web/
 
 Hash routes, one lazily loaded chunk per view: `#/overview`, `#/forecasts` (optional `?h=5`),
 `#/regimes`, `#/importance`, `#/backtest`, `#/notes` (the views of the active analysis) and
-`#/compare`. Each run view receives `ViewProps` (`runId, header, meta, display, params, navigate,
+`#/industry` and `#/compare`. Each run view receives `ViewProps` (`runId, header, meta, display, params, navigate,
 viewId`) and fetches its payload with `useView(runId, "<view>")`. Responses are cached per URL for
 the page lifetime because a run's data never change.
 
 Navigation labels are plain words (Overview, Forecasts, Market regimes, Model inputs, Backtest &
-risk, Notes & downloads); each link's tooltip names the technical content. "Compare tickers"
-comes last, after a divider, because it spans many tickers while the six views before it describe
-one analysis. It works without an active run: the shell renders it with `CompareViewProps`
+risk, Notes & downloads); each link's tooltip names the technical content. Two routes are independent of the six run views.
+"Industry study" opens the published evidence. "Compare tickers" works without an active run and the shell renders it with `CompareViewProps`
 (`meta, settings, activeRunId, header, display, params, navigate, openRun, busy`), and opening a
 row activates that run (GET /api/runs/{id}) and shows its Overview. Without an active run the nav
-offers "Quick start" (the Overview route shows the quick start) and "Compare tickers".
+offers "Quick start", "Industry study" and "Compare tickers".
 
 The run's `RunHeader.available_views` drives the nav: a view the analysis tier has no content for
 (a basic analysis has only Overview and Notes & downloads; a short-history analysis may lack
@@ -81,6 +80,41 @@ analysis: needs about 2.2 years of history; DEMO.L has 187 sessions (trading day
 URL to such a view shows an explanatory panel (`shell/UnavailableView.tsx`: the reason, the tier
 callout, links to Overview, Notes & downloads and Compare), never an error. Compare is always
 enabled.
+
+### Industry study and portable report
+
+`#/industry?h=20&w=value&vs=own` selects the twenty-session value-weighted comparison
+against Own. Allowed values are `5` or `20`, `value` or `equal` and `own` or `gjr`.
+The [view](../web/src/views/industry/index.tsx) is loaded separately from active ticker
+analyses. Changing filters updates the URL. The cumulative chart has a keyboard slider,
+the industry matrix has arrow-key navigation and both studies have CSV downloads.
+The study uses the same code in the app and in the self-contained HTML.
+
+After `npm --prefix web ci --ignore-scripts`, build the portable HTML or also render
+the report and preview into `artifacts/`. Install browser binaries once for testing
+and PDF generation.
+
+```bash
+npm --prefix web run study
+cd web
+npx --no playwright install chromium
+npm run test:study
+npm run study:print
+node e2e/industry.mjs ../docs/industry-study.html
+```
+
+The [builder](../web/build/study.mjs) inlines the CSS, JavaScript, local fonts and
+licence notices. A content security policy permits the bundled script by hash. The
+[offline browser test](../web/e2e/industry.mjs) exercises five widths, controls,
+focus, contrast and CSV contents. Use `STUDY_BROWSER=firefox` or `webkit` with the
+corresponding Playwright binary to check a second engine. Automated accessibility
+checks cover a subset of issues. They cannot establish full conformance.
+
+For the integrated path, build the normal frontend first. From the repository root
+start `AQRT_DEFAULT_MODE=synthetic AQRT_ONLINE_SEARCH=0 python -m src.api` on a fresh
+local instance. In another shell run `node web/e2e/dashboard.mjs`. This launches an
+actual two-horizon analysis and checks the exported GJR and selected-model loss
+differences against the same forecasts.
 
 ### Simple and Detailed modes
 

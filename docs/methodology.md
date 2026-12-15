@@ -158,11 +158,43 @@ All models map causal features at `t` to a strictly positive annualised volatili
   `rv_60` and `ewma_vol` (median imputer, standard scaler, ridge, all inside one pipeline fitted
   on training rows); forecast `exp(prediction)` (also a median-type forecast).
 
+* **`har_qlike`** fits a log-link model for variance with the four logged HAR scales,
+  downside variance share and the current signed return in daily RMS units. Median imputation
+  and standardisation are learned on the training rows. A damped Newton method minimises mean
+  QLIKE plus `alpha / 2` times the squared slope norm, leaving the intercept free. The
+  square root of fitted variance gives the volatility estimate. The ticker grid is
+  `0.01, 0.001, 0.1`. The [industry experiment](../research/industry/README.md) fixes `0.01`
+  for every window.
+
 Boosting is deliberately shallow and regularised (candidates: 3 to 7 leaves, at least 100 rows
 per leaf, 100 iterations, L2 penalty 1): consecutive targets overlap in `h - 1` returns, so a
 thousand training rows hold only about `1000 / h` independent outcomes. Early stopping is
 disabled everywhere because scikit-learn's internal validation split is random, not
 chronological.
+
+### Matched GJR-GARCH comparison
+
+For each ticker horizon the [comparison](../src/evaluation/challenger.py) takes the final
+model's recorded holdout origins and refit dates. At each distinct refit close it fits
+[zero-mean GJR-GARCH(1,1)](../src/models/gjr.py) using the most recent 2,520 observed daily
+log returns or the configured training cap, whichever is smaller. A fit may use fewer if
+history is short, with a minimum of 63. GJR learns from contemporaneous daily returns.
+A supervised target of length `h` is only available `h` closes after its origin. The two
+training sets therefore have different rows even when both models refit on the same close.
+
+For a return `r` and its previous one-day conditional variance `v` the updated state is
+`omega + alpha * r² + gamma * min(r, 0)² + beta * v`. Multi-step projection uses
+`rho = alpha + gamma / 2 + beta` under a symmetric-shock assumption. Each additional step
+uses `omega + rho * previous`. Average the next `h` variances and annualise before taking
+the square root. Intervening returns update the state between fits. If a refit precedes
+the holdout, filtering includes the days leading up to the first scored origin.
+
+Every holdout row must match. A failed window suppresses the entire comparison for that
+horizon with a reason. Positive `delta` means mean QLIKE is lower for the selected model.
+At 252 or more consecutive scored dates a pointwise 95% basic interval uses 9,999 circular
+63-session block draws, seed 94107. This is descriptive and separate from the primary
+baseline verdicts. Fewer dates yield scores without an interval. The pipeline does not
+use this result for model selection, interval estimation, trading or risk sizing.
 
 ## 6. Forecast intervals
 
