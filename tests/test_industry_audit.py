@@ -119,3 +119,47 @@ def test_resealed_packet_requires_the_same_sessions_in_related_panels(tmp_path, 
     write_packet(tmp_path, summary, daily)
     with pytest.raises(ValueError, match="calendar"):
         verify_packet(tmp_path, plan)
+
+
+@pytest.fixture(scope="module")
+def regression_sample():
+    data, plan = example_panel()
+    return data, plan, forecast_panel(data, plan)
+
+
+@pytest.mark.parametrize("name", ["har_ridge", "symmetric", "own", "peers", "lag1", "stale"])
+def test_supervised_predictions_are_audited_even_between_refits(regression_sample, name):
+    data, plan, result = regression_sample
+    rows = result.predictions.copy()
+    rows.loc[17, name] *= 1.01
+    with pytest.raises(ValueError, match=name):
+        audit_member_rows(data, rows, result.refits, plan)
+
+
+@pytest.mark.parametrize("field", ["coefficients", "intercept", "shape", "nan", "missing"])
+def test_audit_checks_first_order_conditions_independently_of_reported_norms(regression_sample, field):
+    data, plan, result = regression_sample
+    fits = result.refits.copy()
+    if field == "missing":
+        fits = fits.drop(columns="peers_slopes")
+    elif field == "intercept":
+        fits.loc[0, "peers_intercept"] += 0.002
+    else:
+        beta = np.array(fits.at[0, "peers_slopes"])
+        if field == "shape":
+            beta = beta[:-1]
+        else:
+            beta[-1] += np.nan if field == "nan" else 0.01
+        fits.at[0, "peers_slopes"] = tuple(beta)
+    with pytest.raises(ValueError, match="peers"):
+        audit_member_rows(data, result.predictions, fits, plan)
+
+
+def test_forged_intercept_and_predictions_still_fail_the_training_score(regression_sample):
+    data, plan, result = regression_sample
+    fits = result.refits.copy()
+    fits.loc[0, "own_intercept"] += 0.2
+    predictions = result.predictions.copy()
+    predictions.loc[: plan.refit - 1, "own"] *= np.exp(0.1)
+    with pytest.raises(ValueError, match="own.*optimality"):
+        audit_member_rows(data, predictions, fits, plan)

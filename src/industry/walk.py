@@ -17,7 +17,6 @@ from src.models.gjr import fit_gjr
 from src.models.ml import HAR_FEATURES, VOL_FLOOR, make_model
 from src.models.variance import VarianceFit, asymmetric_inputs
 
-_FEATURES = ("log_rv5", "log_rv20", "log_rv60", "log_ewma", "down_share", "shock")
 _STALE = 252
 
 
@@ -136,10 +135,10 @@ def forecast_member(simple: pd.DataFrame, member: str, plan: Study) -> Ledger:
                 predictions[key][destination] = np.maximum(np.sqrt(fit.variance(x[test])), VOL_FLOOR)
                 audit[f"{key}_gradient"] = fit.gradient_norm
                 audit[f"{key}_iterations"] = fit.iterations
-                if key == "peers":
-                    # Coefficients are per training standard deviation, on log variance.
-                    names = (f"{group}_{feature}" for group in ("self", "peer") for feature in _FEATURES)
-                    audit.update(zip(names, fit.slopes, strict=True))
+                # Intercept, then slopes on standardised columns in design order.
+                # The separate auditor rebuilds features and window statistics from returns.
+                audit[f"{key}_intercept"] = fit.intercept
+                audit[f"{key}_slopes"] = tuple(map(float, fit.slopes))
             refits.append(audit)
 
     predictions = []

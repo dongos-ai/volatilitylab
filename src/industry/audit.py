@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from src.config import TRADING_DAYS
+from src.industry.regression_audit import audit_regressions, reference_inputs
 from src.industry.scoring import adjust_family, date_statistics
 from src.industry.source import Study
 
@@ -40,10 +41,10 @@ def _check_vector(actual, expected, field: str) -> None:
 def audit_member_rows(
     simple: pd.DataFrame, predictions: pd.DataFrame, fits: pd.DataFrame, plan: Study
 ) -> None:
-    """Reconstruct targets, historical RMS, EWMA and GJR without the model code.
+    """Reconstruct the targets and all nine forecasts without the model code.
 
-    This audit checks stored parameter recursions, not whether a given
-    optimizer found a global optimum. It runs on every full replication.
+    The log-link scores check convex optimality. The GJR recursion verifies
+    the stored dynamics and forecasts but cannot establish a global optimum.
     """
     from src.industry.walk import validate_ledger
 
@@ -63,6 +64,7 @@ def audit_member_rows(
     ):
         raise ValueError("invalid convergence or persistence diagnostic")
     for name in plan.members:
+        inputs = reference_inputs(simple, name)
         r = np.log1p(simple[name].to_numpy())
         squared = r**2
         trailing = np.lib.stride_tricks.sliding_window_view(squared, 20).mean(axis=1)
@@ -77,6 +79,7 @@ def audit_member_rows(
             _check_vector(p.actual, np.sqrt(TRADING_DAYS * forward), "realised volatility")
             _check_vector(p["hist"], np.sqrt(TRADING_DAYS * trailing[start - 19 : -h]), "historical RMS")
             _check_vector(p.ewma, np.sqrt(TRADING_DAYS * ewma[start:-h]), "EWMA")
+            audit_regressions(inputs, squared, p, refits, start, h, plan)
             projected = []
             schedule = range(start, len(r) - h, plan.refit)
             for t, fit in zip(schedule, refits.itertuples(), strict=True):
