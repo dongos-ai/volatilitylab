@@ -116,8 +116,8 @@ def write_packet(folder: Path, summary: dict, daily: pd.DataFrame) -> None:
     (folder / "SHA256SUMS").write_bytes(_checksums(files).encode())
 
 
-def verify_packet(folder: Path, plan: Study) -> dict:
-    """Replay QLIKE, path and bootstrap results locally from aggregated losses."""
+def read_packet(folder: Path, plan: Study) -> tuple[dict, pd.DataFrame]:
+    """Read only the two fixed artifacts and verify their integrity and study identity."""
     files = {name: (folder / name).read_bytes() for name in ("summary.json", "daily-loss.csv.gz")}
     if (folder / "SHA256SUMS").read_text(encoding="utf-8") != _checksums(files):
         raise ValueError("evidence checksum mismatch")
@@ -126,6 +126,18 @@ def verify_packet(folder: Path, plan: Study) -> dict:
         raise ValueError("protocol mismatch")
     daily = pd.read_csv(io.BytesIO(files["daily-loss.csv.gz"]), compression="gzip",
                         parse_dates=["date", "label_date"], float_precision="round_trip")
+    expected_columns = ["date", "label_date", "weighting", "horizon", *plan.models]
+    if list(daily.columns) != expected_columns:
+        raise ValueError("unexpected evidence columns")
+    losses = daily[list(plan.models)].to_numpy()
+    if not np.isfinite(losses).all() or (losses < -1e-12).any():
+        raise ValueError("invalid daily loss")
+    return summary, daily
+
+
+def verify_packet(folder: Path, plan: Study, *, adjust: bool = True) -> dict:
+    """Replay QLIKE, path and bootstrap results locally from aggregated losses."""
+    summary, daily = read_packet(folder, plan)
     expected = [(w, h) for w in plan.weightings for h in plan.horizons]
     panels = summary["panels"]
     if [(s["weighting"], s["horizon"]) for s in panels] != expected or sum(s["dates"] for s in panels) != len(daily):
@@ -149,7 +161,8 @@ def verify_packet(folder: Path, plan: Study) -> dict:
                 if any(c["year"] != yr["year"] for c in cells):
                     raise ValueError("industry year mismatch")
                 compare_replay(yr["qlike"][m], float(np.mean([c[m] for c in cells])), f"year.{m}")
-    adjust_family(replay, plan)
+    if adjust:
+        adjust_family(replay, plan)
     for actual, saved in zip(replay, panels, strict=True):
         compare_replay(actual, {key: saved[key] for key in actual}, "paired tests")
     return summary

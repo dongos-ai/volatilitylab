@@ -118,7 +118,7 @@ def adjust_family(panels: Sequence[dict], plan: Study) -> None:
         cell["adjusted_p"] = float(adjusted)
 
 
-def score_study(ledger: pd.DataFrame, plan: Study) -> tuple[dict, pd.DataFrame]:
+def score_study(ledger: pd.DataFrame, plan: Study, *, adjust: bool = True) -> tuple[dict, pd.DataFrame]:
     """Produce a compact evidence packet and a separate daily inference ledger."""
     panels = []
     dates = []
@@ -131,5 +131,6 @@ def score_study(ledger: pd.DataFrame, plan: Study) -> tuple[dict, pd.DataFrame]:
             dates.append(daily)
     if sum(p["observations"] for p in panels) != len(ledger):
         raise ValueError("unexpected horizon or weighting")
-    adjust_family(panels, plan)
+    if adjust:
+        adjust_family(panels, plan)
     return {"study": plan.study, "protocol_sha256": plan.digest, "panels": panels}, pd.concat(dates, ignore_index=True)

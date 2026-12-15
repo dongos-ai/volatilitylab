@@ -19,8 +19,16 @@ import pandas as pd  # noqa: E402
 from src.industry.audit import (  # noqa: E402
     audit_member_rows,
     compare_replay,
+    read_packet,
     verify_packet,
     write_packet,
+)
+from src.industry.calibration import (  # noqa: E402
+    DESIGN,
+    CalibrationPlan,
+    match_recent,
+    run_era,
+    verify_era,
 )
 from src.industry.scoring import score_study  # noqa: E402
 from src.industry.source import PROTOCOL, Study, load_archive  # noqa: E402
@@ -45,17 +53,19 @@ def parser() -> argparse.ArgumentParser:
     verify = actions.add_parser("verify", help="recompute paired tests offline from public daily losses")
     verify.add_argument("--packet", type=Path, default=REFERENCE)
     run = actions.add_parser("run", help="fit all models, audit rows and write a new run directory")
-    run.add_argument("--download", action="store_true", help="fetch and pin the archive if absent")
-    run.add_argument("--out", type=Path, default=DEFAULT_OUTPUT, help="parent directory for the new run")
-    run.add_argument("--check", action="store_true", help="compare with the published scores and decisions")
+    calibration = actions.add_parser("calibrate", help="rebuild the disjoint-era scale study")
+    for cmd in (run, calibration):
+        cmd.add_argument("--download", action="store_true", help="fetch and pin the archive if absent")
+        cmd.add_argument("--out", type=Path, default=DEFAULT_OUTPUT, help="parent directory for the new run")
+        cmd.add_argument("--check", action="store_true", help="compare with the published scores and decisions")
     audit = actions.add_parser("audit", help="reconcile a saved run to the archive without refitting")
     audit.add_argument("folder", type=Path)
-    for cmd in (run, audit):
+    for cmd in (run, calibration, audit):
         cmd.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE, help="local December 2024 ZIP")
     simulate = actions.add_parser("simulate", help="paired synthetic signal and null controls, offline")
     simulate.add_argument("--replications", type=positive, default=32)
     simulate.add_argument("--out", type=Path, help="new JSON file for all simulation results")
-    for cmd in (run, simulate):
+    for cmd in (run, calibration, simulate):
         cmd.add_argument("--jobs", type=positive, default=1, help="number of independent workers")
     return cli
 
@@ -115,9 +125,10 @@ def _audit(folder: Path, archive: Path, plan: Study) -> dict:
     return saved
 
 
-def _check(summary: dict, plan: Study) -> None:
+def _check(summary: dict, plan: Study, reference: dict | None = None) -> None:
     """A portable full-run check for arithmetic and discrete bootstrap counts."""
-    reference = verify_packet(REFERENCE, plan)
+    if reference is None:
+        reference = verify_packet(REFERENCE, plan)
     for got, want in zip(summary["panels"], reference["panels"], strict=True):
         for key in ("horizon", "weighting", "dates", "observations", "start", "end", "last_label"):
             if got[key] != want[key]:
@@ -169,12 +180,62 @@ def _simulate(args: argparse.Namespace) -> None:
             stream.write(_json(results))
 
 
+def _calibration(base: Study, args: argparse.Namespace | None = None) -> None:
+    """Rebuild from source when args are present. Otherwise verify the saved evidence offline."""
+    plan = CalibrationPlan.load(base)
+    output = None
+    if args is not None:
+        if not args.archive.exists() and not args.download:
+            raise FileNotFoundError(f"no archive at {args.archive}. Use --download once or provide --archive.")
+        args.out.mkdir(parents=True, exist_ok=True)
+        output = Path(tempfile.mkdtemp(prefix=plan.study + "-", dir=args.out))
+        print(f"Saving private calibration ledgers in {output}")
+    print("Delayed HAR variance correction. Earlier is the test sample and recent is descriptive.")
+    print("Era       Days     Raw      Scaled   QLIKE gain     Raw p    Holm p   MAE change (pp)")
+    for era in plan.eras:
+        published = DESIGN.parent / "evidence" / era.name
+        spec = plan.scoring_plan(base, era)
+        if output is not None and args is not None:
+            result = run_era(output / era.name, args.archive, base, plan, era,
+                             download=args.download, jobs=args.jobs)
+            if args.check:
+                _check(result, spec, verify_era(published, base, plan, era))
+        else:
+            result = verify_era(published, base, plan, era)
+            if era.name == "recent":
+                _, daily = read_packet(published, spec)
+                match_recent(daily, base, plan, REFERENCE)
+        for panel in result["panels"]:
+            raw = panel["metrics"]["har_ridge"]
+            scaled = panel["metrics"][spec.primary.model]
+            c = panel["contrasts"]["har_ridge"]
+            adjusted = c["adjusted_p"]
+            adj = f"{adjusted:.4f}" if adjusted is not None else "     —"
+            print(f"{era.name:8} {panel['horizon']:4}   {raw['qlike']:.4f}     {scaled['qlike']:.4f}   "
+                  f"{c['pct']:+8.2f}%    {c['tests'][0]['p']:.4f}    {adj}         "
+                  f"{scaled['mae_pp'] - raw['mae_pp']:+.3f}")
+    if output is not None and args is not None:
+        manifest = {
+            "study": plan.study, "design_sha256": plan.digest, "base_protocol": base.digest,
+            "archive_sha256": base.sha256, "source": base.source,
+            "created_utc": datetime.now(timezone.utc).isoformat(), "jobs": args.jobs,
+            "versions": dependency_versions(), "code": code_version(),
+            "files": {era.name: _hashes(output / era.name) for era in plan.eras},
+        }
+        (output / "manifest.json").write_text(_json(manifest), encoding="utf-8")
+        if args.check:
+            print("Both eras match the published metrics and primary decisions.")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         plan = Study.load()
         if args.action == "simulate":
             _simulate(args)
+            return 0
+        if args.action == "calibrate":
+            _calibration(plan, args)
             return 0
         if args.action == "verify":
             summary = verify_packet(args.packet, plan)
@@ -189,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
             summary = _audit(args.folder, args.archive, plan)
             print("Verified the saved ledgers, targets, benchmark recursions and paired tests.")
         _print(summary, plan)
+        if args.action == "verify" and args.packet == REFERENCE:
+            _calibration(plan)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         print(f"Industry study failed. {exc}", file=sys.stderr)
         return 2
