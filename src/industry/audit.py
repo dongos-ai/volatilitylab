@@ -15,17 +15,16 @@ import pandas as pd
 from src.config import TRADING_DAYS
 from src.industry.scoring import adjust_family, date_statistics
 from src.industry.source import Study
-from src.industry.walk import validate_ledger
 
 
-def _equal(a, b, field: str) -> None:
+def compare_replay(a, b, field: str) -> None:
     """Compare a JSON subtree while allowing last-bit variation across math libraries."""
     if isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys():
         for k, value in a.items():
-            _equal(value, b[k], f"{field}.{k}")
+            compare_replay(value, b[k], f"{field}.{k}")
     elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
         for i, value in enumerate(a):
-            _equal(value, b[i], f"{field}[{i}]")
+            compare_replay(value, b[i], f"{field}[{i}]")
     elif isinstance(a, float) and isinstance(b, (int, float)):
         if not math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-11):
             raise ValueError(f"{field} differs from replay")
@@ -44,6 +43,8 @@ def audit_member_rows(simple: pd.DataFrame, predictions: pd.DataFrame, fits: pd.
     This audit checks stored parameter recursions, not whether a given
     optimizer found a global optimum. It runs on every full replication.
     """
+    from src.industry.walk import validate_ledger
+
     dates = simple.index
     validate_ledger(predictions, dates, plan)
     start = int(dates.searchsorted(plan.test_start))
@@ -141,14 +142,14 @@ def verify_packet(folder: Path, plan: Study) -> dict:
         replay.append({"weighting": w, "horizon": h, **rows})
         for m in plan.models:
             loss = float(dates[m].mean())
-            _equal(loss, panel["metrics"][m]["qlike"], f"{w}.{h}.{m}")
-            _equal(loss, float(np.mean([i["qlike"][m] for i in panel["industry"]])), f"industries.{m}")
+            compare_replay(loss, panel["metrics"][m]["qlike"], f"{w}.{h}.{m}")
+            compare_replay(loss, float(np.mean([i["qlike"][m] for i in panel["industry"]])), f"industries.{m}")
             for j, yr in enumerate(rows["yearly"]):
                 cells = [i["yearly"][j] for i in panel["industry"]]
                 if any(c["year"] != yr["year"] for c in cells):
                     raise ValueError("industry year mismatch")
-                _equal(yr["qlike"][m], float(np.mean([c[m] for c in cells])), f"year.{m}")
+                compare_replay(yr["qlike"][m], float(np.mean([c[m] for c in cells])), f"year.{m}")
     adjust_family(replay, plan)
     for actual, saved in zip(replay, panels, strict=True):
-        _equal(actual, {key: saved[key] for key in actual}, "paired tests")
+        compare_replay(actual, {key: saved[key] for key in actual}, "paired tests")
     return summary
