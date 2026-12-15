@@ -13,7 +13,7 @@ export interface ViewNavProps {
   synthetic: boolean;
   /**
    * An analysis is active. Without one, the nav offers only the quick start (the Overview route
-   * shows it) and Compare, which works without a run.
+   * shows it), the industry study and Compare.
    */
   hasRun: boolean;
   /**
@@ -51,7 +51,7 @@ export function ViewNav({ current, synthetic, hasRun, header }: ViewNavProps) {
     ? VIEWS.map((v) => ({ id: v.id, label: v.label, description: v.description, unavailable: reason(v.id) }))
     : [
         { id: "overview", label: "Quick start", description: "Start an analysis of one stock or ETF", unavailable: null },
-        ...VIEWS.filter((v) => v.id === "compare").map((v) => ({ id: v.id, label: v.label, description: v.description, unavailable: null })),
+        ...VIEWS.filter((v) => !isRunView(v.id)).map((v) => ({ id: v.id, label: v.label, description: v.description, unavailable: null })),
       ];
 
   const measure = useCallback(() => {

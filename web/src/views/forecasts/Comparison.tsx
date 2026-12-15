@@ -10,9 +10,9 @@
  * evidence rather than proof; the technical summary sentence and the tables are in Detailed mode.
  * Plain words come first, the technical term second ("forecast error score (QLIKE)").
  */
-import type { ComparisonVerdict, ForecastsView, Message } from "../../api/types";
+import type { ComparisonVerdict, ForecastsView, GjrHoldout, Message } from "../../api/types";
 import { Callout, Detail, GlossaryTerm, Icon, MetricTable, Section, SimpleOnly, describeLossChange, useViewMode, type IconName } from "../../components";
-import { fmtDate, fmtInt, fmtPValue } from "../../lib/format";
+import { fmtDate, fmtInt, fmtNumber, fmtPValue } from "../../lib/format";
 import { EmptyNote } from "../common/blocks";
 import { sentenceCase, splitTitle } from "../common/text";
 import { FLIP_SHORT, FLIP_TITLE, splitHoldoutNotes, worseNote } from "./holdoutNotes";
@@ -110,6 +110,38 @@ function Terms() {
   );
 }
 
+function GjrComparison({ comparison: c }: { comparison: GjrHoldout | null }) {
+  if (!c) return null;
+  return (
+    <section className="vw-block fc-gjr" aria-labelledby="fc-gjr-title">
+      <h3 id="fc-gjr-title" className="vw-subhead">How does the model compare with GJR-GARCH?</h3>
+      {c.reason ? <p>Comparison unavailable. {c.reason}</p> : (
+        <>
+          <p>GJR-GARCH lets a negative return affect risk differently from a positive return of the same size.
+            It was scored on the same {fmtInt(c.n)} dates. Lower QLIKE is better.</p>
+          <dl>
+            <div><dt>Selected model</dt><dd>{fmtNumber(c.ml_qlike, 5)}</dd></div>
+            <div><dt>GJR-GARCH</dt><dd>{fmtNumber(c.gjr_qlike, 5)}</dd></div>
+            <div><dt>GJR minus model</dt><dd>{fmtNumber(c.delta, 5, true)}</dd></div>
+            <div><dt>95% interval for difference</dt><dd>{c.lo === null || c.hi === null
+              ? "Too few dates" : <>{fmtNumber(c.lo, 5, true)} to {fmtNumber(c.hi, 5, true)}</>}</dd></div>
+          </dl>
+          <p className="fc-gjr__note">A positive difference favours the selected model.{" "}
+            {c.lo !== null && c.hi !== null && c.lo <= 0 && c.hi >= 0 ? "The interval includes zero. " : ""}
+            This extra comparison does not change the fitted model or simulated positions.</p>
+          <Detail label="GJR-GARCH comparison method">
+            <p className="fc-gjr__note">Both forecasts used the same refit dates. GJR-GARCH used {fmtInt(c.refits)} fits with{" "}
+              {c.min_returns === c.max_returns ? fmtInt(c.min_returns) : `${fmtInt(c.min_returns)} to ${fmtInt(c.max_returns)}`} daily returns per fit
+              and updated its variance each day.{" "}
+              {c.draws ? `The pointwise interval uses ${fmtInt(c.draws)} paired circular resamples in blocks of ${fmtInt(c.block)} sessions.`
+                : "Intervals require at least four blocks of 63 sessions."} The GJR-GARCH CSV in Notes &amp; downloads lists every comparison date.</p>
+          </Detail>
+        </>
+      )}
+    </section>
+  );
+}
+
 export interface HoldoutSectionProps {
   id: string;
   holdout: ForecastsView["holdout"];
@@ -159,6 +191,7 @@ export function HoldoutSection({ id, holdout, synthetic }: HoldoutSectionProps) 
           not proof: neighbouring forecasts overlap, so the test is only approximate.
         </p>
       </SimpleOnly>
+      <GjrComparison comparison={holdout.gjr} />
       <Detail label="Error scores of every model">
         <MetricTable
           table={holdout.losses}

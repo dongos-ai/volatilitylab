@@ -2,9 +2,9 @@
 
 VolatilityLab is one Python process: `python -m src.api` runs uvicorn with the FastAPI app, which
 serves the JSON API under `/api` and the built web frontend from `web/dist` on the same origin.
-It runs on one computer: locally at `http://127.0.0.1:8000`, and as the public site
-volatilitylab.ai through a Cloudflare named tunnel to that same process (see
-[Visitor limits](#visitor-limits) and [Hosting on a public server](#hosting-on-a-public-server)).
+The default address is `http://127.0.0.1:8000`. The [standalone study](../docs/industry-study.html)
+works without the server. For an optional tunnel setup see [visitor limits](#visitor-limits)
+and [hosting on a public server](#hosting-on-a-public-server).
 Research and education only; not investment advice; end-of-day data, not live prices.
 
 ## Local run
@@ -62,18 +62,20 @@ binds to 127.0.0.1 and refuses to start if the port is taken.
 
 ```bash
 docker build -t aqrt .
-docker run -p 8000:8000 aqrt           # open http://127.0.0.1:8000
+docker run --rm -p 127.0.0.1:8000:8000 aqrt           # open http://127.0.0.1:8000
 ```
 
-**Docker build not verified in the development environment**: Docker was not installed on the
-machine where this documentation was written, so neither the image build nor the container
-health check has been run. The description below is read from the `Dockerfile`.
+The [verification workflow](../.github/workflows/verify.yml) includes a container job.
+It builds the image, polls `/api/health`, replays the industry evidence inside the
+container and checks a synthetic ticker run in Chromium.
 
-The build has two stages:
+The [Dockerfile](../Dockerfile) uses two stages.
 
 1. `node:24.19.0-slim` copies `design/` (the design tokens are imported by the frontend build)
-   and `web/`, runs `npm --prefix web ci --no-audit --no-fund` and `npm --prefix web run build`.
-2. `python:3.14.4-slim` installs `requirements.txt`, copies `src/`, `configs/`, `design/`,
+   plus the aggregate study summaries and `web/`. It runs `npm --prefix web ci --ignore-scripts
+   --no-audit --no-fund` and `npm --prefix web run build`.
+2. `python:3.14.4-slim` installs `requirements.txt` with `requirements-lock.txt` constraints and copies
+   `src/`, `configs/`, `design/`, `research/`,
    `scripts/`, `docs/`, `README.md`, `pyproject.toml` and the built `web/dist` from stage 1,
    creates `/app/data_cache` and `/app/artifacts`, and runs as the unprivileged user `appuser`.
    It sets `AQRT_CACHE_DIR=/app/data_cache`, `AQRT_ARTIFACT_DIR=/app/artifacts` and
@@ -83,11 +85,11 @@ The build has two stages:
 `.dockerignore` excludes the virtual environment, caches, artifacts, `.env`, `.git`,
 `web/node_modules` and `web/dist`. To keep downloaded data and run artifacts between container
 runs, mount volumes, for example
-`docker run -p 8000:8000 -v aqrt-cache:/app/data_cache -v aqrt-artifacts:/app/artifacts aqrt`.
+`docker run -p 127.0.0.1:8000:8000 -v aqrt-cache:/app/data_cache -v aqrt-artifacts:/app/artifacts aqrt`.
 
 ## Health check
 
-`GET /api/health` returns `{"status": "ok", "version": "0.2.0", "frontend_built": true}` with
+`GET /api/health` returns `{"status": "ok", "version": "0.3.0", "frontend_built": true}` with
 status 200 (verified locally with `python -m src.api`). The Docker `HEALTHCHECK` (every 30 s,
 timeout 5 s, start period 20 s, 3 retries) calls it with Python's standard library because the
 slim image has no curl, and treats anything other than status 200 with `"status": "ok"` as
@@ -119,8 +121,7 @@ At runtime VolatilityLab needs no internet access except to download market data
 
 ## Visitor limits
 
-The public site (volatilitylab.ai) reaches this PC through a Cloudflare named tunnel: the
-`cloudflared` running on the same PC forwards each request to `http://127.0.0.1:8000` and adds
+In a Cloudflare named tunnel setup, `cloudflared` on the same host forwards each request to `http://127.0.0.1:8000` and adds
 the `CF-Connecting-IP` header with the visitor's address. `src/api/ratelimit.py` uses that to
 limit, per visitor, how often new work can start, so the single research worker and the PC's IP
 address (Yahoo Finance rate-limits by IP) stay available for everyone. Over a limit the visitor
@@ -136,8 +137,7 @@ How a request is classified (`AQRT_RATE_LIMITS=public`, the default):
 * from any other address: a remote visitor keyed by that address; a `CF-Connecting-IP` header it
   sends is ignored, because anyone could send one;
 * from loopback without the header: you, on this PC (`http://127.0.0.1:8000`), never limited.
-  Opening `https://volatilitylab.ai` from this PC goes through Cloudflare and counts like any
-  visitor.
+  Using the public hostname from this PC goes through Cloudflare and counts like any visitor.
 
 `AQRT_RATE_LIMITS=all` limits local use too (all local requests share one bucket; handy to try
 the messages), `off` disables the limits; any other value means `public`.
@@ -183,11 +183,11 @@ Known limit: the per-visitor limits count per address (IPv4 per address, IPv6 pe
 Someone who controls many addresses, for example a routed IPv6 /48, gets many fresh buckets;
 then only the shared caps and the single research worker (one run at a time, others get "busy")
 hold. For defence in depth, add a Cloudflare WAF rate-limiting rule for `POST /api/runs` and
-`POST /api/watchlist` on the volatilitylab.ai zone.
+`POST /api/watchlist` on the served zone.
 
 ## Hosting on a public server
 
-The supported public setup is the one volatilitylab.ai uses:
+The following example runs the server and tunnel on the same computer.
 
 * `python -m src.api` on this PC, bound to `127.0.0.1:8000` (the default), and `cloudflared` on
   the same PC running a Cloudflare named tunnel to `http://127.0.0.1:8000`. No port is opened on

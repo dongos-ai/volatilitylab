@@ -814,6 +814,7 @@ def forecasts(result: "ResearchResult", horizon: int | None = None) -> Forecasts
         horizon=h, horizons=horizons, horizon_note=horizon_note, target=target_section(h),
         latest=latest_panel(result, h),
         holdout=HoldoutSection(
+            gjr=result.gjr_holdout[h].summary if h in result.gjr_holdout else None,
             summary=str(head.get("summary", "")), verdicts=verdicts(result, h, "holdout"),
             callout=holdout_message(result, h),
             losses=loss_table("holdout_losses", ev.holdout_losses,

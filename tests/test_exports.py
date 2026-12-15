@@ -255,3 +255,26 @@ def test_market_artifacts_have_no_synthetic_marker(tmp_path, result20: ResearchR
     assert not (directory / SYNTHETIC_MARKER).exists()
     assert not any(p.suffix == ".zip" for p in directory.iterdir())
     assert json.loads((directory / "latest_forecasts.json").read_text(encoding="utf-8"))["data_mode"] == "market"
+
+
+def test_gjr_comparison_is_separate_from_baseline_exports_and_reconciles(result5, tmp_path):
+    from src.reporting.artifacts import save_run_artifacts
+
+    data = ex.gjr_holdout_csv(result5)
+    assert data.decode("utf-8").startswith(SYN_LINE)
+    table = ex.read_export_csv(data)
+    folder = save_run_artifacts(result5, tmp_path)
+    parquet = pd.read_parquet(folder / "gjr_holdout.parquet")
+    assert set(table.horizon) == {5, 20}
+    assert len(parquet) == len(table)
+    assert "GJR-GARCH" in (folder / "report.md").read_text(encoding="utf-8")
+    for h in (5, 20):
+        test = table[table.horizon == h]
+        summary = result5.manifest["forecasts"][str(h)]["gjr_holdout"]
+        assert summary == result5.gjr_holdout[h].summary
+        assert summary["n"] == len(test)
+        assert summary["delta"] == pytest.approx((test.qlike_gjr - test.qlike_ml).mean())
+        assert (test.refit_date <= test.date).all() and (test.label_date > test.date).all()
+        assert (test.n_returns <= 2520).all()
+        assert test.pred_gjr.min() > 0
+        assert test.pred_ml.tolist() == pytest.approx(list(parquet[parquet.horizon == h].pred_ml))

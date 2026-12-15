@@ -18,6 +18,10 @@ Which features each model receives:
 * `gbm_qlike` and `gbm_logvol` use every model feature below (the three benchmark features only
   when a benchmark other than the analysed ticker is selected and loads successfully).
 * `har_ridge` uses only `rv_5`, `rv_20`, `rv_60` and `ewma_vol` (logged inside its pipeline).
+* `har_qlike` logs those four scales, then appends the squared ratio of `downside_vol_20`
+  to `rv_20` and `ret_1d` divided by the daily RMS (`rv_20 / sqrt(252)`). Both ratios are
+  set to zero for a flat window. Training-window medians fill missing transformed inputs.
+* The additional GJR-GARCH comparison filters daily log returns directly. It uses no feature table.
 * The regime model uses the five regime features listed in the second table.
 
 ---

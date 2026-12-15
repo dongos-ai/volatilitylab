@@ -9,14 +9,31 @@ Research and education only. Not investment advice. End-of-day data, not live pr
 | Task | Forecast the annualised realised volatility of one US stock or ETF over the next 5 or 20 trading sessions, from information available at the close of the forecast day. |
 | Target | `sigma_(t,h) = sqrt((252/h) * sum_{i=1..h} r_(t+i)^2)`, `r_t` = daily log return of the split- and dividend-adjusted close; decimal units. |
 | Default model | `gbm_qlike`: scikit-learn `HistGradientBoostingRegressor(loss="gamma")` on realised variance; the forecast is the square root of the predicted conditional mean variance. |
-| Alternatives | `gbm_logvol` (squared error on log volatility, forecast `exp(prediction)`, a median-type forecast biased low for the mean) and `har_ridge` (HAR-style log-linear ridge on four volatility features). |
-| Baselines | Trailing 20-session historical volatility and RiskMetrics EWMA (`lambda = 0.94`). |
-| Inputs | 30 causal daily features (27 without a benchmark); see [features.md](features.md). |
+| Alternatives | `gbm_logvol` fits log volatility with boosting. `har_ridge` fits it with ridge regression. `har_qlike` fits conditional mean variance with a log link and two asymmetric features. |
+| Baselines | Trailing 20-session volatility and EWMA with decay 0.94. A separate GJR-GARCH audit uses the final test dates. |
+| Inputs | Boosting uses 30 features, or 27 without a benchmark. The two HAR models use four and six respectively. See [features](features.md). |
 | Uncertainty | 80 % interval from order statistics of calibration-period log residuals (split-conformal in form, no coverage guarantee). |
 | Training | Purged expanding-window walk-forward, refit every 21 sessions; hyper-parameters chosen from three candidates by development-period QLIKE only. |
 | Randomness | Seed 42 for the models; results are deterministic and independent of the number of parallel workers. |
 | Software | Python 3.14.4, scikit-learn 1.9.1, pandas 3.0.6, NumPy 2.5.3 (see `requirements.txt`). |
 | Code | `src/models/ml.py`, `src/models/walkforward.py`, `src/models/intervals.py`; protocol in [methodology.md](methodology.md). |
+
+## How to interpret the additional evidence
+
+The [industry study](../research/industry/README.md) fixes nine daily-return estimators on
+ten US portfolios. Its Own specification shares the `har_qlike` estimator with this app.
+The industry study uses a fixed penalty and 2,520 rolling labels. The ticker app can tune on
+development data and expand its training history. An industry's ranking does not predict
+the ranking for an individual security.
+
+The [scale follow-up](../research/calibration/README.md) reduced HAR ridge five-day variance loss
+on its earlier test while making absolute volatility error larger. GJR-GARCH retained lower
+variance loss. No scale correction is enabled in the ticker forecasts. No displayed industry
+score is used to select a ticker model.
+
+Each eligible ticker holdout now has a [separate GJR-GARCH comparison](methodology.md#matched-gjr-garch-comparison).
+It may be unavailable if the returns are flat, too short or cannot support a valid fit on
+every holdout date. The original forecast, interval and two baseline verdicts stay visible.
 
 ## Intended use
 

@@ -84,6 +84,8 @@ FILE_DESCRIPTIONS: dict[str, str] = {
                    "(segment dev/gap/holdout/unlabeled; unlabeled rows have no target yet).",
     "latest_forecast": "The LATEST forecast(s) made at the close of the last session by a separate fit; not part of "
                        "the historical out-of-sample evaluation or the backtest.",
+    "gjr_holdout": "Paired holdout forecasts and QLIKE losses for the selected model and GJR-GARCH. "
+                   "Positive differences favour the selected model. Only complete comparisons are included.",
     "metrics": "Model-comparison metrics in long format: loss rows (MAE, RMSE, QLIKE, n, dates) per horizon, "
                "segment and model, and ML-versus-baseline comparison rows (improvements, Diebold-Mariano test, verdict).",
     "per_fold": "Losses and interval coverage per validation fold (D1..Dk development folds, H holdout).",
@@ -436,6 +438,20 @@ def latest_forecast_json(result: "ResearchResult", horizon: int | None = None) -
     })
 
 
+def gjr_holdout_frame(result: "ResearchResult") -> pd.DataFrame:
+    """Complete holdouts only. Never exclude single dates due to estimation problems."""
+    _require_model(result, "The GJR-GARCH comparison")
+    frames = [test.rows for _, test in sorted(result.gjr_holdout.items()) if test.reason is None]
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def gjr_holdout_csv(result: "ResearchResult") -> bytes:
+    frame = gjr_holdout_frame(result)
+    if frame.empty:
+        raise ValueError("No complete holdout comparison with GJR-GARCH.")
+    return _csv_bytes(result, frame, FILE_DESCRIPTIONS["gjr_holdout"])
+
+
 def metrics_csv(result: "ResearchResult") -> bytes:
     return _csv_bytes(result, metrics_frame(result), FILE_DESCRIPTIONS["metrics"])
 
@@ -609,6 +625,8 @@ def _export_specs(result: "ResearchResult") -> list[tuple[str, str, str, Callabl
     for h in sorted(result.forecasts):
         specs.append((f"predictions_h{h}", "csv", f"h={h}: " + FILE_DESCRIPTIONS["predictions"],
                       lambda h=h: predictions_csv(result, h)))
+    if any(test.reason is None for test in result.gjr_holdout.values()):
+        specs.append(("gjr_holdout", "csv", FILE_DESCRIPTIONS["gjr_holdout"], lambda: gjr_holdout_csv(result)))
     specs += [
         ("latest_forecast", "json", FILE_DESCRIPTIONS["latest_forecast"], lambda: latest_forecast_json(result)),
         ("metrics", "csv", FILE_DESCRIPTIONS["metrics"], lambda: metrics_csv(result)),
@@ -632,7 +650,7 @@ def _export_specs(result: "ResearchResult") -> list[tuple[str, str, str, Callabl
     return specs
 
 
-MODEL_EXPORT_BASES: tuple[str, ...] = ("latest_forecast", "metrics", "per_fold", "per_year")
+MODEL_EXPORT_BASES: tuple[str, ...] = ("gjr_holdout", "latest_forecast", "metrics", "per_fold", "per_year")
 BACKTEST_EXPORT_BASES: tuple[str, ...] = ("backtest_trades", "backtest_equity", "backtest_metrics")
 BASIC_EXPORT_BASES: tuple[str, ...] = ("basic_analysis", "basic_summary", "price_summary")
 
@@ -658,6 +676,8 @@ def unavailable_exports(result: "ResearchResult") -> dict[str, str]:
             out[base] = "Backtest files: a basic analysis has no backtest (it needs out-of-sample forecasts from a " \
                         "tested model)."
         return out
+    if not any(test.reason is None for test in result.gjr_holdout.values()):
+        out["gjr_holdout"] = "No horizon had a complete GJR-GARCH comparison on the final test."
     for base in BASIC_EXPORT_BASES:
         out[base] = f"Basic-analysis files: this run is a {tier_label_of(result).lower()} with a tested model."
     if result.backtest is None:
@@ -779,6 +799,8 @@ __all__ = [
     "export_files",
     "latest_forecast_json",
     "manifest_json",
+    "gjr_holdout_csv",
+    "gjr_holdout_frame",
     "metrics_csv",
     "metrics_frame",
     "per_fold_csv",

@@ -39,6 +39,7 @@ from src.reporting.exports import (
     bundle_zip,
     data_mode_value,
     equity_frame,
+    gjr_holdout_frame,
     latest_forecast_json,
     manifest_json,
     predictions_frame,
@@ -95,6 +96,10 @@ def save_run_artifacts(result: "ResearchResult", root: str | Path, include_bundl
         for h in sorted(result.forecasts):
             _with_attrs(predictions_frame(result, h), result, f"out-of-sample predictions h={h}").to_parquet(
                 directory / f"predictions_h{h}.parquet")
+        comparison = gjr_holdout_frame(result)
+        if not comparison.empty:
+            _with_attrs(comparison, result, "paired GJR-GARCH holdout scores").to_parquet(
+                directory / "gjr_holdout.parquet")
         (directory / "latest_forecasts.json").write_bytes(latest_forecast_json(result))
         if result.regimes is not None:
             _with_attrs(regime_probabilities_frame(result), result, "causal regime posteriors").to_parquet(

@@ -17,6 +17,9 @@ to a strictly positive annualised volatility forecast of the forward target
   ``Pipeline([log(clip(x, 1e-6)), SimpleImputer(median), StandardScaler(), Ridge(alpha)])``
   on ``[rv_5, rv_20, rv_60, ewma_vol]`` predicting ``ln(y_vol)``; forecast ``exp(.)``.
 
+* ``har_qlike`` -- penalised log-link variance regression using HAR scales, a downside share
+  and a signed return. This is also the own-industry control in the panel study.
+
 Leakage controls
 ----------------
 * Every learned preprocessing step (imputer medians, scaler means/stds, GBM bin edges) is
@@ -48,18 +51,22 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
+from src.models.variance import VarianceFit, asymmetric_inputs
+
 logger = logging.getLogger(__name__)
 
 VOL_FLOOR: float = 1e-5                 # annualised vol; numerical guard only
 VARIANCE_FLOOR: float = VOL_FLOOR**2    # 1e-10, the contract's variance clip
 HAR_FEATURES: list[str] = ["rv_5", "rv_20", "rv_60", "ewma_vol"]
+ASYMMETRIC_FEATURES = [*HAR_FEATURES, "downside_vol_20", "ret_1d"]
 HAR_FEATURE_FLOOR: float = 1e-6
 
-MODEL_NAMES: tuple[str, ...] = ("gbm_qlike", "gbm_logvol", "har_ridge")
+MODEL_NAMES: tuple[str, ...] = ("gbm_qlike", "gbm_logvol", "har_ridge", "har_qlike")
 
 MODEL_LABELS: dict[str, str] = {
     "gbm_qlike": "Gradient boosting (QLIKE / gamma loss)",
     "gbm_logvol": "Gradient boosting (log-volatility, squared error)",
+    "har_qlike": "Asymmetric HAR (variance QLIKE)",
     "har_ridge": "HAR-style ridge regression (log-linear)",
 }
 
@@ -83,6 +90,13 @@ MODEL_DESCRIPTIONS: dict[str, str] = {
         "of volatility, which is **biased low for the mean**; QLIKE penalises under-prediction, "
         "so this model can score worse on QLIKE even when it ranks periods well. The bias is "
         "documented, not corrected. Early stopping is disabled (random internal split)."
+    ),
+    "har_qlike": (
+        "**Asymmetric HAR (variance QLIKE).** Log volatility over 5, 20 and 60 sessions and the "
+        "log EWMA are joined by the downside share of 20-session variance and today's signed "
+        "return divided by daily 20-session RMS. Median imputation and standardisation use "
+        "training rows only. A log-link regression minimises mean variance QLIKE with a ridge "
+        "penalty on slopes. The volatility forecast is the square root of predicted variance."
     ),
     "har_ridge": (
         "**HAR-style ridge regression (log-linear).** A linear model in logs: ln(y) is "
@@ -112,6 +126,7 @@ _GBM_GRID: list[dict[str, Any]] = [
 PARAM_GRIDS: dict[str, list[dict[str, Any]]] = {
     "gbm_qlike": [dict(p) for p in _GBM_GRID],
     "gbm_logvol": [dict(p) for p in _GBM_GRID],
+    "har_qlike": [{"alpha": 0.01}, {"alpha": 0.001}, {"alpha": 0.1}],
     "har_ridge": [
         {"alpha": 10.0},
         {"alpha": 1.0},
@@ -280,10 +295,30 @@ class HarRidgeModel(_BaseModel):
         return {**super().get_params(), "target": "log_vol", "inputs": "log of HAR features"}
 
 
+class HarQlikeModel(_BaseModel):
+    """Asymmetric HAR using a log link for positive conditional mean variance."""
+
+    name = "har_qlike"
+    _tunable = _RIDGE_TUNABLE
+
+    def fit(self, X: pd.DataFrame, y_vol: pd.Series) -> "HarQlikeModel":
+        raw, y = self._begin_fit(X.loc[:, ASYMMETRIC_FEATURES], y_vol)
+        self.fit_ = VarianceFit.train(asymmetric_inputs(raw), y**2, float(self.params.get("alpha", 0.01)))
+        return self
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        raw = _as_matrix(X, self._check_fitted())
+        return _finish(np.sqrt(self.fit_.variance(asymmetric_inputs(raw))))
+
+    def get_params(self) -> dict:
+        return {**super().get_params(), "loss": "QLIKE", "target": "variance", "link": "log"}
+
+
 _MODEL_CLASSES: dict[str, type[_BaseModel]] = {
     "gbm_qlike": GBMQlikeModel,
     "gbm_logvol": GBMLogVolModel,
     "har_ridge": HarRidgeModel,
+    "har_qlike": HarQlikeModel,
 }
 
 
@@ -296,15 +331,16 @@ def make_model(name: str, params: dict | None = None, random_seed: int = 42) -> 
 
 
 def feature_columns_for(name: str, available: list[str]) -> list[str]:
-    """Feature columns a model uses: all ``available`` for the GBMs, the HAR subset for ``har_ridge``.
+    """Feature columns a model uses: all inputs for the GBMs or the model-specific HAR subset.
 
     Raises ``ValueError`` if a HAR input is missing.
     """
     if name not in _MODEL_CLASSES:
         raise ValueError(f"unknown model {name!r}; choose one of {list(_MODEL_CLASSES)}")
-    if name == "har_ridge":
-        missing = [c for c in HAR_FEATURES if c not in available]
+    if name in ("har_ridge", "har_qlike"):
+        required = ASYMMETRIC_FEATURES if name == "har_qlike" else HAR_FEATURES
+        missing = [c for c in required if c not in available]
         if missing:
-            raise ValueError(f"har_ridge requires features {HAR_FEATURES}; missing {missing}")
-        return list(HAR_FEATURES)
+            raise ValueError(f"{name} requires features {required}; missing {missing}")
+        return list(required)
     return list(available)

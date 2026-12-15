@@ -160,7 +160,7 @@ export interface FormInputs {
   start: string; // ISO date
   end: string; // ISO date
   horizon: 5 | 20;
-  model: "gbm_qlike" | "gbm_logvol" | "har_ridge";
+  model: "gbm_qlike" | "gbm_logvol" | "har_ridge" | "har_qlike";
   target_vol_pct: number; // 5..30
   commission_bps: number;
   slippage_bps: number;
@@ -405,6 +405,26 @@ export interface ComparisonVerdict {
   sentence: string;
 }
 
+/** Matched holdout dates only. Missing fits make the entire comparison unavailable. */
+export interface GjrHoldout {
+  reason: string | null;
+  n: number;
+  refits: number | null;
+  min_returns: number | null;
+  max_returns: number | null;
+  start: string | null;
+  end: string | null;
+  ml_qlike: number | null;
+  gjr_qlike: number | null;
+  delta: number | null;
+  improvement_pct: number | null;
+  lo: number | null;
+  hi: number | null;
+  block: number | null;
+  draws: number | null;
+  seed: number | null;
+}
+
 export interface ForecastsView {
   horizon: number;
   horizons: number[];
@@ -413,6 +433,7 @@ export interface ForecastsView {
   target: { formula: string; definition_md: string; units_note: string };
   latest: LatestForecastPanel;
   holdout: {
+    gjr: GjrHoldout | null;
     summary: string; // EvaluationSummary.headline.summary
     verdicts: ComparisonVerdict[];
     callout: Message;

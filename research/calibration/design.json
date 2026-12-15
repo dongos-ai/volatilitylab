@@ -1,0 +1,12 @@
+{
+  "study": "delayed-scale-v1",
+  "base_protocol": "d26dd1871618307389c46bc2330451217f1874b679bcad06fd3911647f667361",
+  "weighting": "value",
+  "models": ["har_ridge", "gjr"],
+  "windows": [504, 252, 126],
+  "warmup": 525,
+  "eras": [
+    {"name": "earlier", "start": "1953-01-01", "test_start": "1967-01-01", "end": "1989-12-29"},
+    {"name": "recent", "start": "1990-01-01", "test_start": "2005-01-01", "end": "2024-12-31"}
+  ]
+}

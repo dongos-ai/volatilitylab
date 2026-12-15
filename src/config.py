@@ -25,7 +25,7 @@ TRADING_DAYS: int = 252
 SUPPORTED_HORIZONS: tuple[int, ...] = (5, 20)
 BACKTEST_HORIZON: int = 20  # the volatility-targeting backtest always uses the 20-session forecast
 
-ModelName = Literal["gbm_qlike", "gbm_logvol", "har_ridge"]
+ModelName = Literal["gbm_qlike", "gbm_logvol", "har_ridge", "har_qlike"]
 PointModelTraining = Literal["all_observable", "before_calibration"]
 DataMode = Literal["market", "synthetic"]
 

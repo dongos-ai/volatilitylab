@@ -1,6 +1,6 @@
 /**
  * Hash routes: #/overview, #/forecasts, #/regimes, #/importance, #/backtest, #/notes (the views of
- * the active run), #/compare (several tickers; works without an active run) and the hidden
+ * the active run), #/industry (fixed research study), #/compare (several tickers) and the hidden
  * #/gallery for visual QA. Optional query parameters: #/forecasts?h=5.
  * Pure functions (no DOM); the React hook lives in useRoute.ts.
  */
@@ -17,12 +17,13 @@ export const VIEWS = [
   { id: "importance", label: "Model inputs", description: "Which inputs the forecasting model relies on (feature importance)" },
   { id: "backtest", label: "Backtest & risk", description: "A simulated volatility-targeting rule with costs and risk measures (backtest)" },
   { id: "notes", label: "Notes & downloads", description: "Research questions, reproducibility manifest, exports and glossary" },
+  { id: "industry", label: "Industry study", description: "Explore twenty years of out-of-sample forecasts across ten US industries" },
   { id: "compare", label: "Compare tickers", description: "Analyse up to 10 tickers with the same settings and compare them side by side" },
 ] as const;
 
 export type ViewId = (typeof VIEWS)[number]["id"];
 /** Views that show one analysis and need an active run. */
-export type RunViewId = Exclude<ViewId, "compare">;
+export type RunViewId = Exclude<ViewId, "compare" | "industry">;
 export type RouteId = ViewId | "gallery";
 
 export interface Route {
@@ -42,9 +43,9 @@ export function viewLabel(id: ViewId): string {
   return VIEWS.find((v) => v.id === id)?.label ?? id;
 }
 
-/** True for the views of one analysis (they need an active run); false for "compare". */
+/** True for the views of one analysis (they need an active run); false for the industry study and comparison. */
 export function isRunView(id: ViewId): id is RunViewId {
-  return id !== "compare";
+  return id !== "compare" && id !== "industry";
 }
 
 /** The run views in navigation order. */

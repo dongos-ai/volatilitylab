@@ -9,7 +9,7 @@
  * which spans many tickers and labels each row itself, does not show them.
  *
  * Routes: the six run views need an active run (without one, #/overview shows the quick start);
- * #/compare works with or without one. A run view the analysis tier has no content for
+ * #/industry and #/compare work with or without one. A run view the analysis tier has no content for
  * (RunHeader.available_views, e.g. Forecasts in a basic analysis) is disabled in the nav, and a
  * direct link to it shows an explanatory panel (UnavailableView), never an error.
  */
@@ -42,6 +42,7 @@ import { UnavailableView } from "./UnavailableView";
 import { ViewNav } from "./ViewNav";
 import { CompareView, VIEW_COMPONENTS } from "./viewRegistry";
 
+const IndustryStudy = lazy(() => import("../views/industry/index"));
 const Gallery = lazy(() => import("../dev/Gallery"));
 
 interface OutletProps {
@@ -196,9 +197,25 @@ export function AppShell() {
 
   useEffect(() => {
     if (route.id === "gallery") document.title = documentTitle("Component gallery");
-    else if (viewId === "compare") document.title = documentTitle(viewLabel(viewId));
+    else if (!isRunView(viewId)) document.title = documentTitle(viewLabel(viewId));
     else document.title = header ? documentTitle(viewLabel(viewId), header.status.ticker) : documentTitle();
   }, [header, viewId, route.id]);
+
+  // This page reads only the bundled experiment. A ticker, API or network connection
+  // is unnecessary, and a current run's labels must never appear beside these results.
+  if (route.id === "industry") {
+    return (
+      <ErrorBoundary resetKey="industry" fallback={(error, reset) => (
+        <ErrorPanel error={error} title="The industry study could not be shown" onRetry={reset}>
+          <a href="#/overview">Return to the dashboard</a>
+        </ErrorPanel>
+      )}>
+        <Suspense fallback={<ViewSkeleton label="Loading the industry study" />}>
+          <IndustryStudy />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
 
   if (route.id === "gallery") {
     return (

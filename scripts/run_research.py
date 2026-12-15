@@ -33,7 +33,8 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.config import SUPPORTED_HORIZONS, ResearchConfig, load_default_config  # noqa: E402
 
-MODEL_CHOICES: tuple[str, ...] = ("gbm_qlike", "gbm_logvol", "har_ridge")
+from src.models.ml import MODEL_NAMES as MODEL_CHOICES  # noqa: E402
+
 EXIT_OK = 0
 EXIT_RESEARCH_ERROR = 2
 

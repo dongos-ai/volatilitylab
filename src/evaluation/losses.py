@@ -40,12 +40,17 @@ def rmse(y: ArrayLike, p: ArrayLike) -> float:
     return float(np.sqrt(np.mean((y_arr - p_arr) ** 2)))
 
 
-def qlike_losses(y_vol: ArrayLike, p_vol: ArrayLike) -> np.ndarray:
-    """Per-observation QLIKE on the variance scale (see module docstring)."""
+def variance_ratios(y_vol: ArrayLike, p_vol: ArrayLike) -> np.ndarray:
+    """Realised divided by forecast variance, with the same floor as QLIKE."""
     y_arr, p_arr = _pair(y_vol, p_vol)
     s2 = np.maximum(y_arr**2, _EPS)
     h2 = np.maximum(p_arr**2, _EPS)
-    ratio = s2 / h2
+    return s2 / h2
+
+
+def qlike_losses(y_vol: ArrayLike, p_vol: ArrayLike) -> np.ndarray:
+    """Per-observation QLIKE on the variance scale (see module docstring)."""
+    ratio = variance_ratios(y_vol, p_vol)
     return ratio - np.log(ratio) - 1.0
 
 

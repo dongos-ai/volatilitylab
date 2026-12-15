@@ -26,7 +26,7 @@ from src.models.ml import (
     make_model,
 )
 
-MODELS = ["gbm_qlike", "gbm_logvol", "har_ridge"]
+MODELS = ["gbm_qlike", "gbm_logvol", "har_ridge", "har_qlike"]
 H = 5
 
 
@@ -49,6 +49,7 @@ def _frame(n: int = 700, seed: int = 0) -> tuple[pd.DataFrame, pd.Series]:
     X = pd.DataFrame({f"rv_{w}": np.sqrt(252 / w * sq.rolling(w, min_periods=w).sum()) for w in (5, 10, 20, 60)})
     X["ewma_vol"] = ewma_volatility(ret)
     X["mom_20"] = ret.rolling(20, min_periods=20).sum()
+    X["downside_vol_20"] = np.sqrt(252 / 20 * ret.clip(upper=0).pow(2).rolling(20).sum())
     X["ret_1d"] = ret
     y = np.sqrt(252 / H * sq.rolling(H, min_periods=H).sum().shift(-H))   # forward target (test-side)
     keep = slice(60, n - H)

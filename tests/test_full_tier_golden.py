@@ -1,8 +1,9 @@
 """Regression checks for full-history synthetic runs.
 
-Windows retains the original 17-digit SHA-256 checks. Other math libraries can differ in
-the last bits, so compare every cell with the pre-change output on macOS arm64 (d478b78,
-requirements-lock.txt). full_tier_portable.json.gz maps each table name to its CSV from
+Windows retains the original 17-digit SHA-256 checks. The portable reference uses macOS arm64
+(d478b78, requirements-lock.txt), with separate values for two Linux x86-64 interval
+refits and five roundoff cash balances measured on the unmodified release (3d87b27).
+See scripts/check_platform.py for the additional same-runtime comparison. full_tier_portable.json.gz maps each table name to its CSV from
 _csv() below. The two runs share their 20-session tables but use different importance tables.
 """
 
@@ -12,6 +13,7 @@ import gzip
 import hashlib
 import io
 import json
+import platform
 import sys
 from datetime import date
 from pathlib import Path
@@ -32,6 +34,17 @@ def _csv(frame: pd.DataFrame) -> str:
 
 def _read(csv: str) -> pd.DataFrame:
     return pd.read_csv(io.StringIO(csv), index_col=0, float_precision="round_trip")
+
+
+def _reference(name: str, tables: dict[str, str], *, linux_x86: bool) -> pd.DataFrame:
+    """Choose reference cells solely by platform, before looking at any actual value."""
+    expected = _read(tables[name])
+    if linux_x86:
+        source = FIXTURES / "full_tier_linux_x86_64.json"
+        differences = json.loads(source.read_text(encoding="utf-8"))["tables"]
+        for field, rows in differences.get(name, {}).items():
+            expected.loc[list(rows), field] = list(rows.values())
+    return expected
 
 
 @pytest.mark.slow
@@ -57,7 +70,9 @@ def test_full_tier_outputs_are_unchanged(horizon: int) -> None:
         if portable:
             # Compare the same serialized cells as the reference fingerprints, including
             # dates, column order, labels and verdicts. Integer and string fields are exact.
-            pd.testing.assert_frame_equal(_read(actual), _read(tables[name]), obj=name, rtol=1e-10, atol=1e-12)
+            linux_x86 = sys.platform == "linux" and platform.machine().lower() in {"x86_64", "amd64"}
+            reference = _reference(name, tables, linux_x86=linux_x86)
+            pd.testing.assert_frame_equal(_read(actual), reference, obj=name, rtol=1e-10, atol=1e-12)
         else:
             assert hashlib.sha256(actual.encode()).hexdigest() == digest, name
 
@@ -80,3 +95,36 @@ def test_full_tier_outputs_are_unchanged(horizon: int) -> None:
         cols = ["equity", "weight", "cash", "shares"]
         check(f"equity_{strategy}", result.daily[cols], expected["equity"][strategy])
     check("metrics_net", r.backtest.metrics_net, expected["metrics_net"])
+
+
+def test_linux_reference_is_limited_to_two_previous_interval_blocks_and_roundoff_cash():
+    """Never replace point estimates, dates or other holdout results with the Linux reference."""
+    with gzip.open(FIXTURES / "full_tier_portable.json.gz", "rt", encoding="utf-8") as f:
+        tables = json.load(f)
+    linux = json.loads((FIXTURES / "full_tier_linux_x86_64.json").read_text(encoding="utf-8"))
+    assert linux["base_commit"] == "3d87b276db5949c21751bbd998939c72f5d95312"
+    assert set(linux["tables"]) == {"predictions_h5", "equity_vt_hist"}
+    for name, cols, changed_rows in [
+        ("predictions_h5", {"lower", "upper"}, slice(588, 630)),
+        ("equity_vt_hist", {"cash"}, slice(128, 133)),
+    ]:
+        old = _read(tables[name])
+        new = _reference(name, tables, linux_x86=True)
+        assert set(linux["tables"][name]) == cols
+        assert new.index.equals(old.index) and new.columns.equals(old.columns)
+        pd.testing.assert_frame_equal(new.drop(columns=list(cols)), old.drop(columns=list(cols)), check_exact=True)
+        for field in cols:
+            assert new.index[new[field] != old[field]].equals(old.index[changed_rows])
+        if name == "equity_vt_hist":
+            assert new.cash.iloc[changed_rows].eq(0).all()
+            assert old.cash.iloc[changed_rows].abs().max() < 4e-12
+        else:
+            # Each interval comes from its companion model's log-residual quantiles.
+            for start in (588, 609):
+                block = new.iloc[start:start + 21]
+                for bound in ("lower", "upper"):
+                    assert (block[bound] / block.pred_ml).std() < 2e-11
+            broken = new.copy()
+            broken.iloc[589, broken.columns.get_loc("lower")] += 0.00001
+            with pytest.raises(AssertionError):
+                pd.testing.assert_frame_equal(broken, new, rtol=1e-10, atol=1e-12)

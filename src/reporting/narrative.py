@@ -92,6 +92,9 @@ STRATEGY_ORDER: tuple[str, ...] = ("buy_hold", "vt_hist", "vt_ml")
 COVERAGE_SHORTFALL = 0.10   # fold coverage more than 10 pp below nominal is reported as a struggle
 NOT_TESTED = "Not tested"
 _MODEL_RATIONALE: dict[str, str] = {
+    "har_qlike": "The asymmetric HAR model uses several volatility windows, the fraction of recent variance "
+                 "from down days and the latest signed shock. Its log link keeps the forecast positive and "
+                 "it minimises penalised QLIKE on training data. The industry study calls this model Own.",
     "gbm_qlike": "Gradient boosting (trees) can capture non-linear interactions between these inputs, and this "
                  "variant is trained with a gamma loss on realised variance, which is equivalent to the QLIKE loss "
                  "used to evaluate it. Trees need no feature scaling.",
@@ -1001,9 +1004,9 @@ def hypotheses_and_future_work(result: "ResearchResult") -> list[str]:
         when = "with an earlier start date" if limited_by_start_date(result) else "when the history allows it"
         out.append(f"Future work: rerun as a full analysis {when}. {hint}")
     out += [
-        "Future work: evaluate the same pre-registered protocol on a broad, fixed universe of tickers to reduce "
-        "single-stock selection bias and to increase the number of independent observations.",
-        "Future work: add a GARCH(1,1) or HAR-RV benchmark estimated with the same walk-forward protocol.",
+        "Future work: evaluate the same protocol on a fixed universe of tickers to reduce "
+        "single-stock selection bias, accounting for shared market shocks.",
+        "Future work: test whether intraday realised variance changes the ranking against GJR-GARCH.",
         "Future work: use point-in-time price data with an explicit corporate-action history.",
         "Future work: study whether regime-conditional or blended forecasts (ML and EWMA) improve the holdout loss, "
         "with any such choice fixed on development data before looking at a new holdout.",

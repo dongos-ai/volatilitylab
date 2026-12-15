@@ -379,6 +379,10 @@ def test_forecasts_view_holdout_first_and_raw_tables(api_run) -> None:
     ev = result.evaluations[5]
     assert fv.horizon == 5 and fv.horizons == [5, 20] and fv.horizon_note and "20-session" in fv.horizon_note
     assert fv.holdout.summary == ev.headline["summary"]
+    assert fv.holdout.gjr is not None
+    assert fv.holdout.gjr.model_dump() == result.gjr_holdout[5].summary
+    assert fv.holdout.gjr.n == int(ev.holdout_losses.loc["ml", "n"])
+    assert fv.holdout.gjr.ml_qlike == pytest.approx(ev.holdout_losses.loc["ml", "QLIKE"])
     refs = rsummary.baseline_comparisons(result, 5, "holdout")
     assert [v.sentence for v in fv.holdout.verdicts] == [r.sentence() for r in refs]
     assert [v.improvement_pct for v in fv.holdout.verdicts] == [r.improvement_pct for r in refs]
@@ -973,7 +977,7 @@ def test_exports_are_the_reporting_bytes(api_run) -> None:
     assert set(producers) == set(downloads.export_names(result))
     assert {"predictions_h5", "predictions_h20", "latest_forecast", "metrics", "per_fold", "per_year",
             "backtest_trades", "backtest_equity", "backtest_metrics", "config", "manifest", "report",
-            "bundle"} == set(producers)
+            "gjr_holdout", "bundle"} == set(producers)
     for name, (producer, filename, ext) in producers.items():
         resp = c.get(f"/api/runs/{api_run.run_id}/exports/{name}")
         assert resp.status_code == 200, (name, resp.text)
