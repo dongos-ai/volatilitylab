@@ -2,3 +2,5 @@
 research/industry/evidence/*.json text eol=lf
 research/industry/evidence/SHA256SUMS text eol=lf
 *.gz binary
+# Portable Vite output. The components and build script are reviewed as source.
+docs/industry-study.html text eol=lf -diff linguist-generated=true
