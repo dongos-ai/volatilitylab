@@ -48,8 +48,8 @@ def block_comparisons(differences: np.ndarray, block: int, draws: int, seed: int
     lo, hi = np.quantile(errors, [0.025, 0.975], axis=0)
     se = np.std(samples, axis=0, ddof=1)
     counts = np.sum(np.abs(errors) >= np.abs(means), axis=0)
-    return [dict(block=block, delta=float(mean), lo=float(mean - hi[i]), hi=float(mean - lo[i]),
-                 se=float(se[i]), p=float((counts[i] + 1) / (draws + 1)))
+    return [{"block": block, "delta": float(mean), "lo": float(mean - hi[i]), "hi": float(mean - lo[i]),
+                 "se": float(se[i]), "p": float((counts[i] + 1) / (draws + 1))}
             for i, mean in enumerate(means)]
 
 
