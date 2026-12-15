@@ -18,7 +18,7 @@ COPY research/industry/controls.json research/industry/controls.json
 COPY research/calibration/evidence/earlier/summary.json research/calibration/evidence/earlier/summary.json
 COPY research/calibration/evidence/recent/summary.json research/calibration/evidence/recent/summary.json
 COPY web/package.json web/package-lock.json web/
-RUN npm --prefix web ci --no-audit --no-fund
+RUN npm --prefix web ci --ignore-scripts --no-audit --no-fund
 COPY web/ web/
 RUN npm --prefix web run build
 
@@ -36,8 +36,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+COPY requirements.txt requirements-lock.txt ./
+RUN python -m pip install -c requirements-lock.txt -r requirements.txt
 
 COPY src/ src/
 COPY configs/ configs/
