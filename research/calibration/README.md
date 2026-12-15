@@ -27,7 +27,7 @@ $$
 \overline{L(v,cq)-L(v,q)} = \bar r (1/c-1) + \log c.
 $$
 
-The derivative $(c-\bar r)/c^2$ changes sign at $c^*=\bar r$. The reduction in loss is $c^*-1-\log c^*$. This uses the **mean of the ratios**. The ratio of the means shown in the dashboard is a separate diagnostic that gives higher weight to dates with larger forecasts. For example, if $q=(1,4)$ and $v=(2,4)$, the QLIKE-optimal factor is 1.5 while the aggregate variance ratio is 1.2.
+The derivative $(c-\bar r)/c^2$ changes sign at $c^\star=\bar r$. The reduction in loss is $c^\star-1-\log c^\star$. This uses the **mean of the ratios**. The ratio of the means shown in the dashboard is a separate diagnostic that gives higher weight to dates with larger forecasts. For example, if $q=(1,4)$ and $v=(2,4)$, the QLIKE-optimal factor is 1.5 while the aggregate variance ratio is 1.2.
 
 ### A feasible rule with delayed feedback
 

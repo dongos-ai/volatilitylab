@@ -82,7 +82,13 @@ The twenty-day GJR comparison illustrates why the design matters. Its unadjusted
 
 Today and tomorrow share 19 out of 20 future returns at the longer horizon. Industries also face common shocks. The [paired implementation](../../src/evaluation/paired.py) resamples whole dates using [circular blocks](https://statistics.stanford.edu/technical-reports/circular-block-resampling-procedure-stationary-data) of 63 sessions. For each of 9,999 draws it samples starts uniformly with replacement, wraps around the end and truncates to the original length. Within a panel the same draw applies to both contrasts. The random seed is 94107.
 
-For bootstrap errors $e_b=D_b^*-D$, the two-sided p-value is $(1+\#\{|e_b|\geq |D|\})/10000$. The basic interval subtracts the 97.5th and 2.5th percentiles of $e_b$ from $D$. Its two tails have equal probability. The absolute-error test uses a symmetric distance threshold. In a skewed sample the interval may include zero even when the unadjusted p-value falls below 0.05. The intervals are pointwise. Decisions use adjusted p-values.
+For resampled differences $D_b^\star$, define centred errors $e_b=D_b^\star-D$. Count each draw whose absolute error is at least as large as the observed absolute difference. The two-sided p-value includes a plus-one correction.
+
+$$
+p = \frac{1 + \sum_{b=1}^{9999}\mathbf{1}(|e_b| \geq |D|)}{10000}.
+$$
+
+The basic interval subtracts the 97.5th and 2.5th percentiles of $e_b$ from $D$. Its two tails have equal probability. The absolute-error test uses a symmetric distance threshold. In a skewed sample the interval may include zero even when the unadjusted p-value falls below 0.05. The intervals are pointwise. Decisions use adjusted p-values.
 
 | Value-weighted comparison | Positive industries | Positive years | Positive non-overlapping starts | Range of D after omitting a year |
 |---|---:|---:|---:|---:|
@@ -132,7 +138,7 @@ python scripts/check_inference.py --benchmark 15
 
 The [row audit](../../src/industry/audit.py) checks forecast keys, maturities and targets, replays the historical and exponential averages and advances GJR one scalar step at a time. The [regression audit](../../src/industry/regression_audit.py) rebuilds the windows, solves ridge by normal equations, checks the log-link objective's first-order conditions to $10^{-8}$ and reproduces every forecast from training-window transforms. The [tests](../../tests/test_industry_audit.py) also alter fitted coefficients and forecasts together. A correct implementation of one stage cannot compensate for a broken one downstream.
 
-The published checksums identify exact bytes. For cross-platform refits `--check` allows $10^{-5}$ absolute error on aggregate scores and interval statistics, up to two changed bootstrap tail counts and the corresponding Holm tolerance. It requires the same decisions. The two source runs and the separate follow-up use the same protocol settings. A change to the input digest requires a new study.
+The published checksums identify exact bytes. For cross-platform refits `--check` allows $10^{-5}$ absolute error on aggregate scores and interval statistics, up to two changed bootstrap tail counts and the corresponding Holm tolerance. It requires the same decisions. The follow-up inherits the estimators and source vintage, with its own periods and test family. A change to the input digest requires a new study.
 
 ### Cost of resampling
 
