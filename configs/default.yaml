@@ -17,7 +17,7 @@ features:
   warmup: 252
 
 model:
-  model: gbm_qlike     # gbm_qlike | gbm_logvol | har_ridge
+  model: gbm_qlike     # gbm_qlike | gbm_logvol | har_ridge | har_qlike
   hist_vol_window: 20
   ewma_lambda: 0.94
   ewma_init_window: 20

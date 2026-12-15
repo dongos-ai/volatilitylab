@@ -10,8 +10,8 @@ _Educational research output generated automatically from the measured results o
 
 | Item | Value |
 | :--- | :--- |
-| Run ID | 20261214T121911Z-SPY-h20-SYN-cb5421e3 |
-| Created (UTC) | 2026-12-14T12:19:11Z |
+| Run ID | 20261215T144252Z-SPY-h20-SYN-cb5421e3 |
+| Created (UTC) | 2026-12-15T14:42:52Z |
 | Data mode | SYNTHETIC DEMO DATA |
 | Analysis tier | Full analysis |
 | Ticker | SPY |
@@ -19,10 +19,10 @@ _Educational research output generated automatically from the measured results o
 | Data coverage | 2016-01-04 to 2025-12-31 (2,608 sessions) |
 | Requested range | 2016-01-04 to 2025-12-31 |
 | Provider | synthetic (synthetic-v2 (numpy 2.5.3, seed 7)) |
-| Retrieved at (UTC) | 2026-12-14T12:19:11+00:00 |
+| Retrieved at (UTC) | 2026-12-15T14:42:52+00:00 |
 | Data snapshot SHA-256 | bd0b36bf8c837ffe1af9586e8172c56a2c6d79f93d4cf618927445c91ebfa62b |
 | Configuration hash | cb5421e32aec6c33 |
-| Code version | git d478b78d885b3e66467075e7c38b5051833b1d4f |
+| Code version | git 6644460d2bb959c8660466b3ac5c75b7e5bfff12 |
 | Model | HAR-style ridge regression (log-linear) (`har_ridge`) |
 | Selected horizon | 20 sessions (computed: 20) |
 | Benchmark features | not used |
@@ -127,6 +127,12 @@ QLIKE is a variance-based loss (lower is better). Verdicts use an approximate Di
 | ML (har_ridge) | 0.0601 | 0.0752 | 0.2154 | 463 | 2024-02-26 to 2025-12-03 |
 | Historical vol (20d) | 0.0719 | 0.0912 | 0.3825 | 463 | 2024-02-26 to 2025-12-03 |
 | EWMA (λ=0.94) | 0.0681 | 0.0868 | 0.2946 | 463 | 2024-02-26 to 2025-12-03 |
+
+**Additional holdout comparison with GJR-GARCH**
+
+On the same 463 dates, mean QLIKE was 0.21541 for the selected model and 0.21123 for GJR-GARCH. GJR minus model was -0.00419. Positive values favour the selected model. Pointwise 95% basic interval [-0.04032, +0.03709] from 9,999 circular resamples in blocks of 63 sessions.
+
+GJR used 23 matched refits with 2,117 to 2,520 daily returns and daily updates. This descriptive check has no role in selection or risk sizing.
 
 **Development-period losses (out-of-sample, optimistic)** — No hyper-parameter search was run in this run.
 
@@ -420,8 +426,8 @@ The items below are **not** established findings; they are untested explanations
 - Hypothesis: the ML model may adapt more slowly than the baselines after abrupt changes in volatility (its largest shortfall at h = 20 was in 2022); this is a conjecture to be checked with errors conditioned on volatility shocks, not an established finding.
 - Future work: realised holdout coverage at h = 20 was 75.2% against a nominal 80%; adaptive conformal methods that update the interval width online could be evaluated.
 - Future work: rerun the identical protocol on market data; results on SYNTHETIC DEMO DATA only demonstrate that the pipeline works.
-- Future work: evaluate the same pre-registered protocol on a broad, fixed universe of tickers to reduce single-stock selection bias and to increase the number of independent observations.
-- Future work: add a GARCH(1,1) or HAR-RV benchmark estimated with the same walk-forward protocol.
+- Future work: evaluate the same protocol on a fixed universe of tickers to reduce single-stock selection bias, accounting for shared market shocks.
+- Future work: test whether intraday realised variance changes the ranking against GJR-GARCH.
 - Future work: use point-in-time price data with an explicit corporate-action history.
 - Future work: study whether regime-conditional or blended forecasts (ML and EWMA) improve the holdout loss, with any such choice fixed on development data before looking at a new holdout.
 
