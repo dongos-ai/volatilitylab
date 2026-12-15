@@ -127,7 +127,7 @@ def field_help() -> dict[str, str]:
             "than this date (weekends, holidays, or a session that has not closed yet).")),
         "horizon": ("Number of future sessions whose realised volatility is forecast. The backtest always uses the "
                     "20-session forecast, so 20 is also computed when 5 is selected."),
-        "model": "The machine-learning model compared with the historical-volatility and EWMA baselines.",
+        "model": "The forecast model is tested against historical volatility and EWMA. A separate holdout check compares it with GJR-GARCH.",
         "target_vol_pct": plain_help("Volatility targeting"),
         "commission_bps": plain_help("Basis points", lead=(
             "Illustrative cost per side, not a broker's fee schedule. Transaction costs are illustrative "

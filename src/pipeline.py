@@ -72,6 +72,7 @@ from src.data.loader import DataMeta, load_market_data
 from src.data.providers import MarketDataProvider, get_provider
 from src.data.quality import QualityReport, check_calendar_alignment, trading_span
 from src.evaluation.importance import ImportanceResult, block_permutation_importance
+from src.evaluation.challenger import GjrComparison, compare_gjr
 from src.evaluation.metrics import EvaluationSummary, evaluate_forecasts
 from src.features.engineering import (
     BENCHMARK_FEATURES,
@@ -203,6 +204,7 @@ class ResearchResult:
     tier_info: dict = field(default_factory=dict)   # AnalysisTierInfo (web/src/api/types.ts)
     effective_config: ResearchConfig | None = None  # config the models used (None -> config)
     basic: BasicAnalysis | None = None
+    gjr_holdout: dict[int, GjrComparison] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.effective_config is None:
@@ -593,6 +595,7 @@ def run_research(
     # ---- forecasts + evaluation -----------------------------------------------------------
     forecasts: dict[int, WalkForwardResult] = {}
     evaluations: dict[int, EvaluationSummary] = {}
+    gjr_holdout: dict[int, GjrComparison] = {}
     horizons = eff.horizons
     t = time.perf_counter()
     for k, h in enumerate(horizons):
@@ -602,6 +605,9 @@ def run_research(
         wf = run_walkforward(features, target, baselines, h, eff.model, progress=sub)
         forecasts[h] = wf
         evaluations[h] = evaluate_forecasts(wf, nominal=eff.model.interval_coverage)
+        gjr_holdout[h] = compare_gjr(returns, wf.predictions, h, eff.model.max_train_size)
+        if gjr_holdout[h].reason:
+            warnings.append(f"GJR-GARCH comparison (h={h}) unavailable. {gjr_holdout[h].reason}")
         warnings += [f"Forecasts (h={h}): {w}" for w in wf.warnings]
         warnings += [f"Latest forecast (h={h}): {w}" for w in wf.latest.warnings]
     timings["forecasts_s"] = time.perf_counter() - t
@@ -670,6 +676,7 @@ def run_research(
         regime_features=regime_features,
         forecasts=forecasts,
         evaluations=evaluations,
+        gjr_holdout=gjr_holdout,
         regimes=regimes,
         importance=importance,
         backtest=backtest,

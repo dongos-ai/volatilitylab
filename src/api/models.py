@@ -434,7 +434,27 @@ class ForecastTarget(_Model):
     units_note: str
 
 
+class GjrHoldout(_Model):
+    reason: str | None
+    n: int
+    refits: int | None = None
+    min_returns: int | None = None
+    max_returns: int | None = None
+    start: str | None = None
+    end: str | None = None
+    ml_qlike: Num = None
+    gjr_qlike: Num = None
+    delta: Num = None
+    improvement_pct: Num = None
+    lo: Num = None
+    hi: Num = None
+    block: int | None = None
+    draws: int | None = None
+    seed: int | None = None
+
+
 class HoldoutSection(_Model):
+    gjr: GjrHoldout | None = None
     summary: str
     verdicts: list[ComparisonVerdict]
     callout: Message

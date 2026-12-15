@@ -125,6 +125,7 @@ def build_manifest(result: "ResearchResult") -> dict[str, Any]:
             "last_refit": _iso(wf.refits["refit_date"].iloc[-1]) if len(wf.refits) else None,
             "tuning": None if wf.tuning is None else _records(wf.tuning),
             "latest_forecast": _latest(wf.latest),
+            "gjr_holdout": _jsonable(result.gjr_holdout[h].summary) if h in result.gjr_holdout else None,
             "metrics": {
                 "holdout_losses": _records(ev.holdout_losses, index=True),
                 "dev_losses": _records(ev.dev_losses, index=True),

@@ -1,6 +1,6 @@
 [project]
 name = "ai-quant-terminal"
-version = "0.2.0"
+version = "0.3.0"
 description = "VolatilityLab: transparent ML volatility forecasting, regime detection and risk research (educational)."
 requires-python = ">=3.12"
 # Mirrors requirements.txt (exact versions tested on Python 3.14.4); requirements-lock.txt pins the

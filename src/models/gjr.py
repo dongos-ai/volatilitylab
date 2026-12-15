@@ -1,4 +1,4 @@
-"""Zero-mean GJR-GARCH(1,1) comparator for the industry study.
+"""Zero-mean GJR-GARCH(1,1) comparator for the ticker holdout and industry study.
 
 One Gaussian quasi-likelihood fit serves every forecast horizon. Innovations
 are assumed symmetric only for projecting future negative squared shocks.

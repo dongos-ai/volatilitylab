@@ -433,6 +433,24 @@ def _latest_block(result: "ResearchResult", h: int) -> str:
     return bullet_list(items)
 
 
+def _gjr_section(result: "ResearchResult", horizon: int) -> str:
+    comparison = result.gjr_holdout.get(horizon)
+    if comparison is None:
+        return ""
+    title = "**Additional holdout comparison with GJR-GARCH**"
+    if comparison.reason:
+        return f"{title}\n\nUnavailable. {comparison.reason}"
+    s = comparison.summary
+    interval = (f"Pointwise 95% basic interval [{s['lo']:+.5f}, {s['hi']:+.5f}] from "
+                f"{s['draws']:,} circular resamples in blocks of {s['block']} sessions."
+                if s["lo"] is not None else "Fewer than four 63-session blocks. No interval reported.")
+    return (f"{title}\n\nOn the same {s['n']:,} dates, mean QLIKE was {s['ml_qlike']:.5f} for the selected model "
+            f"and {s['gjr_qlike']:.5f} for GJR-GARCH. GJR minus model was {s['delta']:+.5f}. "
+            f"Positive values favour the selected model. {interval}\n\n"
+            f"GJR used {s['refits']} matched refits with {s['min_returns']:,} to {s['max_returns']:,} daily "
+            "returns and daily updates. This descriptive check has no role in selection or risk sizing.")
+
+
 def _section_results(result: "ResearchResult") -> str:
     parts: list[str] = []
     for h in sorted(result.evaluations):
@@ -451,6 +469,8 @@ def _section_results(result: "ResearchResult") -> str:
             "**Holdout losses (OUT-OF-SAMPLE, primary test)**",
             "",
             _loss_table(result, ev.holdout_losses),
+            "",
+            _gjr_section(result, h),
             "",
             f"**Development-period losses (out-of-sample, optimistic)** — {dev_note}",
             "",

@@ -1,7 +1,7 @@
 {
   "name": "aqrt-web",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Frontend of VolatilityLab (React + TypeScript + Vite). Built into web/dist and served by FastAPI.",
   "type": "module",
   "engines": {

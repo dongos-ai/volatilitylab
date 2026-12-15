@@ -35,6 +35,7 @@ BUNDLE_DESCRIPTION = ("Every file listed here in one ZIP archive, plus a README.
 LABELS: dict[str, str] = {
     "latest_forecast": "Latest forecast (JSON)",
     "metrics": "Model metrics (CSV)",
+    "gjr_holdout": "GJR-GARCH holdout comparison (CSV)",
     "per_fold": "Per-fold results (CSV)",
     "per_year": "Per-year results (CSV)",
     "backtest_trades": "Backtest trades (CSV)",
@@ -50,6 +51,7 @@ LABELS: dict[str, str] = {
 PRODUCERS: dict[str, Callable[["ResearchResult"], bytes]] = {
     "latest_forecast": exports.latest_forecast_json,
     "metrics": exports.metrics_csv,
+    "gjr_holdout": exports.gjr_holdout_csv,
     "per_fold": exports.per_fold_csv,
     "per_year": exports.per_year_csv,
     "backtest_trades": exports.trades_csv,
@@ -63,7 +65,7 @@ PRODUCERS: dict[str, Callable[["ResearchResult"], bytes]] = {
     "report": exports.report_md,
 }
 #: Export names of the three tiers that need a model, the backtest, or a basic analysis.
-MODEL_EXPORTS: tuple[str, ...] = ("latest_forecast", "metrics", "per_fold", "per_year")
+MODEL_EXPORTS: tuple[str, ...] = ("gjr_holdout", "latest_forecast", "metrics", "per_fold", "per_year")
 BACKTEST_EXPORTS: tuple[str, ...] = ("backtest_trades", "backtest_equity", "backtest_metrics")
 BASIC_EXPORTS: tuple[str, ...] = ("basic_analysis", "basic_summary", "price_summary")
 

@@ -1004,9 +1004,9 @@ def hypotheses_and_future_work(result: "ResearchResult") -> list[str]:
         when = "with an earlier start date" if limited_by_start_date(result) else "when the history allows it"
         out.append(f"Future work: rerun as a full analysis {when}. {hint}")
     out += [
-        "Future work: evaluate the same pre-registered protocol on a broad, fixed universe of tickers to reduce "
-        "single-stock selection bias and to increase the number of independent observations.",
-        "Future work: add a GARCH(1,1) or HAR-RV benchmark estimated with the same walk-forward protocol.",
+        "Future work: evaluate the same protocol on a fixed universe of tickers to reduce "
+        "single-stock selection bias, accounting for shared market shocks.",
+        "Future work: test whether intraday realised variance changes the ranking against GJR-GARCH.",
         "Future work: use point-in-time price data with an explicit corporate-action history.",
         "Future work: study whether regime-conditional or blended forecasts (ML and EWMA) improve the holdout loss, "
         "with any such choice fixed on development data before looking at a new holdout.",

@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
     id: "forecasts",
     title: "Forecasts and evaluation",
     simulated: false,
-    test: (n) => n.startsWith("predictions_") || ["latest_forecast", "metrics", "per_fold", "per_year"].includes(n),
+    test: (n) => n.startsWith("predictions_") || ["latest_forecast", "gjr_holdout", "metrics", "per_fold", "per_year"].includes(n),
   },
   {
     id: "basic",

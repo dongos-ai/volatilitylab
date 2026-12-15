@@ -175,7 +175,7 @@ export const runHeader: RunHeader = {
     first_session: "2016-01-04",
     last_session: "2026-09-29",
     provider: "Synthetic generator",
-    provider_version: "aqrt 0.2.0",
+    provider_version: "aqrt 0.3.0",
     retrieved_at: "2026-09-30T01:36:42+00:00",
     from_cache: false,
     training_cutoff: "2026-08-28",
