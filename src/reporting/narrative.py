@@ -92,6 +92,9 @@ STRATEGY_ORDER: tuple[str, ...] = ("buy_hold", "vt_hist", "vt_ml")
 COVERAGE_SHORTFALL = 0.10   # fold coverage more than 10 pp below nominal is reported as a struggle
 NOT_TESTED = "Not tested"
 _MODEL_RATIONALE: dict[str, str] = {
+    "har_qlike": "The asymmetric HAR model uses several volatility windows, the fraction of recent variance "
+                 "from down days and the latest signed shock. Its log link keeps the forecast positive and "
+                 "it minimises penalised QLIKE on training data. The industry study calls this model Own.",
     "gbm_qlike": "Gradient boosting (trees) can capture non-linear interactions between these inputs, and this "
                  "variant is trained with a gamma loss on realised variance, which is equivalent to the QLIKE loss "
                  "used to evaluate it. Trees need no feature scaling.",

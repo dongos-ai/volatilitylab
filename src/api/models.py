@@ -20,6 +20,8 @@ from typing import Annotated, Any, Literal
 import numpy as np
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
+from src.config import ModelName
+
 
 def _finite_or_none(value: Any) -> Any:
     """Plain Python scalars: ``NaN``/``inf`` -> ``None``, numpy scalars -> ``int``/``float``/``bool``.
@@ -136,7 +138,7 @@ class FormInputs(_Model):
     start: str
     end: str
     horizon: Literal[5, 20]
-    model: Literal["gbm_qlike", "gbm_logvol", "har_ridge"]
+    model: ModelName
     target_vol_pct: float
     commission_bps: float
     slippage_bps: float

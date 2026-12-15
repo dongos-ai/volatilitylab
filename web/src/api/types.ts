@@ -160,7 +160,7 @@ export interface FormInputs {
   start: string; // ISO date
   end: string; // ISO date
   horizon: 5 | 20;
-  model: "gbm_qlike" | "gbm_logvol" | "har_ridge";
+  model: "gbm_qlike" | "gbm_logvol" | "har_ridge" | "har_qlike";
   target_vol_pct: number; // 5..30
   commission_bps: number;
   slippage_bps: number;
