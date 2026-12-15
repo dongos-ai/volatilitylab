@@ -29,3 +29,20 @@ def test_control_scores_are_labelled_and_reconciled() -> None:
         assert item["mean"] == pytest.approx(np.mean(item["deltas"]))
     with pytest.raises(ValueError):
         run_controls(0)
+
+
+def test_oracle_matches_one_day_state_and_gaussian_quadrature() -> None:
+    from src.industry.simulation import oracle_variance
+
+    s = np.array([0.2, 0.7, -0.5])
+    innovation = np.array([1.0, 0.0, -0.9])
+    known = oracle_variance(s, 1, innovation)
+    np.testing.assert_allclose(known, 252 * 1e-4 * np.exp(0.88 * s - 0.55 * innovation))
+    # Integrate out the first extra piece of information, u_t, independently.
+    nodes, weights = np.polynomial.hermite.hermgauss(32)
+    for h in [1, 5, 20]:
+        conditional = [oracle_variance(s, h, np.full_like(s, np.sqrt(2) * z)) for z in nodes]
+        expectation = np.average(conditional, axis=0, weights=weights)
+        np.testing.assert_allclose(oracle_variance(s, h), expectation, rtol=1e-13)
+    with pytest.raises(ValueError):
+        oracle_variance(s, 0)
