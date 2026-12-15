@@ -57,3 +57,11 @@ def test_adjustment_respects_original_order_ties_and_stepdown() -> None:
 def test_invalid_inputs_fail_explicitly(x, b, n) -> None:
     with pytest.raises(ValueError):
         circular_means(x, b, n, seed=0)
+
+
+def test_a_column_has_the_same_draws_when_scored_alone_or_with_another_model():
+    x = np.random.default_rng(173).normal(size=(5013, 2))
+    paired = circular_means(x, 63, 999, 77)
+    for j in range(2):
+        separate = circular_means(x[:, j:j+1], 63, 999, 77)
+        np.testing.assert_array_equal(paired[:, j], separate[:, 0])

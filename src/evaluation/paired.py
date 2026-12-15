@@ -29,7 +29,10 @@ def circular_means(values: np.ndarray, block: int, draws: int, seed: int) -> np.
     for offset in range(0, draws, 128):
         batch = out[offset:offset + 128]
         starts = rng.integers(n, size=(len(batch), whole + bool(tail)))
-        batch[:] = sums[starts[:, :whole]].sum(axis=1)
+        # Gather one column at a time. The contiguous reduction both saves
+        # memory and makes each draw invariant to the other columns present.
+        for j in range(columns):
+            batch[:, j] = sums[:, j][starts[:, :whole]].sum(axis=1)
         if tail:
             final = starts[:, -1]
             batch += prefix[final + tail] - prefix[final]
