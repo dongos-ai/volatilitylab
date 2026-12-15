@@ -59,3 +59,47 @@ def test_simulation_mode_needs_no_network(tmp_path, capsys) -> None:
         assert "SYNTHETIC DEMO DATA" in capsys.readouterr().out
         assert json.loads(output.read_text())["replications"] == 1
         assert main(["simulate", "--replications", "1", "--out", str(output)]) == 2
+
+
+def test_simulation_check_verifies_every_seed_and_does_not_overwrite(tmp_path, capsys) -> None:
+    expected = json.loads((ROOT / "research/industry/controls.json").read_text())
+    with patch("src.industry.simulation.run_controls", return_value=expected) as run:
+        assert main(["simulate", "--replications", "1", "--check"]) == 2
+        run.assert_not_called()
+        assert main(["simulate", "--check"]) == 0
+        assert "32 paired" in capsys.readouterr().out
+        expected["results"][0]["deltas"][3] += 0.001
+        dest = tmp_path / "new.json"
+        assert main(["simulate", "--check", "--out", str(dest)]) == 2
+        assert "deltas[3]" in capsys.readouterr().err
+        assert not dest.exists()
+
+
+@pytest.mark.parametrize("metric", ["score", "interval", "p", "adjusted", "block", "comparator"])
+def test_reference_mismatch_fails_closed_on_invalid_statistics(metric) -> None:
+    from copy import deepcopy
+
+    from scripts.run_industry import _check
+    from src.industry.scoring import score_study
+    from tests.test_industry_scoring import scores_fixture
+
+    frame, plan = scores_fixture()
+    saved, _ = score_study(frame, plan)
+    changed = deepcopy(saved)
+    _check(changed, plan, saved)
+    panel = changed["panels"][0]
+    test = panel["contrasts"]["own"]["tests"][0]
+    if metric == "score":
+        panel["metrics"]["peers"]["qlike"] = float("nan")
+    elif metric == "interval":
+        test["lo"] = float("nan")
+    elif metric == "p":
+        test["p"] = float("nan")
+    elif metric == "adjusted":
+        panel["contrasts"]["own"]["adjusted_p"] = float("nan")
+    elif metric == "block":
+        test["block"] += 1
+    elif metric == "comparator":
+        panel["contrasts"]["bogus"] = {}
+    with pytest.raises(ValueError, match="reference"):
+        _check(changed, plan, saved)

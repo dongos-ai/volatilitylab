@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -35,6 +36,7 @@ from src.industry.source import PROTOCOL, Study, load_archive  # noqa: E402
 from src.reporting.manifest import code_version, dependency_versions  # noqa: E402
 
 REFERENCE = PROTOCOL.parent / "evidence"
+CONTROLS = PROTOCOL.parent / "controls.json"
 DEFAULT_ARCHIVE = ROOT / "data_cache" / "industry-202412.zip"
 DEFAULT_OUTPUT = ROOT / "artifacts" / "industry"
 TABLES = ("forecasts.parquet", "refits.parquet")
@@ -64,6 +66,7 @@ def parser() -> argparse.ArgumentParser:
         cmd.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE, help="local December 2024 ZIP")
     simulate = actions.add_parser("simulate", help="paired synthetic signal and null controls, offline")
     simulate.add_argument("--replications", type=positive, default=32)
+    simulate.add_argument("--check", action="store_true", help="reproduce all published control paths")
     simulate.add_argument("--out", type=Path, help="new JSON file for all simulation results")
     for cmd in (run, calibration, simulate):
         cmd.add_argument("--jobs", type=positive, default=1, help="number of independent workers")
@@ -133,18 +136,29 @@ def _check(summary: dict, plan: Study, reference: dict | None = None) -> None:
         for key in ("horizon", "weighting", "dates", "observations", "start", "end", "last_label"):
             if got[key] != want[key]:
                 raise ValueError(f"reference mismatch for {key}")
+        if got["metrics"].keys() != want["metrics"].keys() or got["contrasts"].keys() != want["contrasts"].keys():
+            raise ValueError("reference model or comparator mismatch")
         for model, metrics in want["metrics"].items():
             for key, value in metrics.items():
-                if abs(got["metrics"][model][key] - value) > 1e-5:
+                if not math.isclose(got["metrics"][model][key], value, abs_tol=1e-5, rel_tol=0):
                     raise ValueError(f"reference mismatch for {model} {key}")
+        # Permit at most two changed tail counts on a different platform.
+        tolerance = 2 / (plan.bootstrap_draws + 1) + 1e-15
+        family = len(plan.horizons) * len(plan.primary.comparators)
         for name, c in want["contrasts"].items():
             cell = got["contrasts"][name]
             for a, b in zip(cell["tests"], c["tests"], strict=True):
-                if any(abs(a[k] - b[k]) > 1e-5 for k in ("delta", "lo", "hi", "se")):
+                if a["block"] != b["block"] or any(
+                    not math.isclose(a[k], b[k], abs_tol=1e-5, rel_tol=0) for k in ("delta", "lo", "hi", "se")
+                ):
                     raise ValueError(f"reference interval mismatch for {name}")
-                if abs(a["p"] - b["p"]) > 2 / (plan.bootstrap_draws + 1):
+                if not math.isclose(a["p"], b["p"], abs_tol=tolerance, rel_tol=0):
                     raise ValueError(f"reference p-value mismatch for {name}")
-            if c["adjusted_p"] is not None and (cell["adjusted_p"] < 0.05) != (c["adjusted_p"] < 0.05):
+            p, expected = cell["adjusted_p"], c["adjusted_p"]
+            if (p is None) != (expected is None) or (p is not None and (
+                not math.isclose(p, expected, abs_tol=family * tolerance, rel_tol=0)
+                or (p < 0.05) != (expected < 0.05)
+            )):
                 raise ValueError(f"reference decision mismatch for {name}")
 
 
@@ -165,11 +179,17 @@ def _print(summary: dict, plan: Study) -> None:
 
 
 def _simulate(args: argparse.Namespace) -> None:
-    from src.industry.simulation import run_controls
+    from src.industry.simulation import REPLICATIONS, run_controls
+
+    if args.check and args.replications != REPLICATIONS:
+        raise ValueError(f"--check needs exactly {REPLICATIONS} paired trials")
 
     if args.out and args.out.exists():
         raise FileExistsError(f"choose a new output file, {args.out} already exists")
     results = run_controls(args.replications, args.jobs)
+    if args.check:
+        compare_replay(results, json.loads(CONTROLS.read_text(encoding="utf-8")), "controls")
+        print(f"Verified all {args.replications} paired trials, both horizons and latent-state diagnostics.")
     print(results["data"])
     for x in results["results"]:
         print(f"{x['scenario']:7} {x['horizon']:2} days    mean gain {x['mean']:+.5f}    "

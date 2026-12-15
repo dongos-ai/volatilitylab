@@ -26,9 +26,9 @@ def compare_replay(a, b, field: str) -> None:
         for i, value in enumerate(a):
             compare_replay(value, b[i], f"{field}[{i}]")
     elif isinstance(a, float) and isinstance(b, (int, float)):
-        if not math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-11):
+        if not math.isfinite(a) or isinstance(b, bool) or not math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-11):
             raise ValueError(f"{field} differs from replay")
-    elif a != b:
+    elif type(a) is not type(b) or a != b:
         raise ValueError(f"{field} differs from replay")
 
 
@@ -129,10 +129,43 @@ def read_packet(folder: Path, plan: Study) -> tuple[dict, pd.DataFrame]:
     expected_columns = ["date", "label_date", "weighting", "horizon", *plan.models]
     if list(daily.columns) != expected_columns:
         raise ValueError("unexpected evidence columns")
+    if any(not pd.api.types.is_datetime64_any_dtype(daily[col]) or daily[col].isna().any()
+           for col in ("date", "label_date")):
+        raise ValueError("invalid evidence calendar")
+    if not all(pd.api.types.is_numeric_dtype(daily[col]) for col in plan.models):
+        raise ValueError("non-numeric daily loss")
     losses = daily[list(plan.models)].to_numpy()
     if not np.isfinite(losses).all() or (losses < -1e-12).any():
         raise ValueError("invalid daily loss")
     return summary, daily
+
+
+def _verify_breakdown(panel: dict, years: list[dict], plan: Study) -> None:
+    """Check both margins of the industry-by-year table, weighting years by session count."""
+    models = set(plan.models)
+    if set(panel["metrics"]) != models:
+        raise ValueError("unexpected model list")
+    for scores in panel["metrics"].values():
+        if (set(scores) != {"qlike", "mae_pp", "variance_ratio"}
+                or any(type(v) not in (float, int) or not math.isfinite(v) or v < -1e-12
+                       for v in scores.values())):
+            raise ValueError("invalid aggregate metric")
+    for item in panel["industry"]:
+        if set(item["qlike"]) != models or len(item["yearly"]) != len(years):
+            raise ValueError("unexpected industry breakdown")
+        for row, year in zip(item["yearly"], years, strict=True):
+            if set(row) != models | {"year"} or row["year"] != year["year"]:
+                raise ValueError("industry year mismatch")
+            if any(type(row[m]) not in (float, int) or not math.isfinite(row[m]) or row[m] < -1e-12
+                   for m in models):
+                raise ValueError("invalid industry loss")
+        for m in plan.models:
+            total = math.fsum(cell[m] * yr["dates"] for cell, yr in zip(item["yearly"], years, strict=True))
+            compare_replay(total / panel["dates"], item["qlike"][m], f"{item['name']}.{m}")
+    for j, yr in enumerate(years):
+        for m in plan.models:
+            across = float(np.mean([i["yearly"][j][m] for i in panel["industry"]]))
+            compare_replay(yr["qlike"][m], across, f"year.{m}")
 
 
 def verify_packet(folder: Path, plan: Study, *, adjust: bool = True) -> dict:
@@ -143,6 +176,7 @@ def verify_packet(folder: Path, plan: Study, *, adjust: bool = True) -> dict:
     if [(s["weighting"], s["horizon"]) for s in panels] != expected or sum(s["dates"] for s in panels) != len(daily):
         raise ValueError("unexpected set of panels or dates")
     replay = []
+    calendar = None
     for panel in panels:
         w, h = panel["weighting"], panel["horizon"]
         dates = daily[(daily.weighting == w) & (daily.horizon == h)]
@@ -150,17 +184,18 @@ def verify_packet(folder: Path, plan: Study, *, adjust: bool = True) -> dict:
             raise ValueError("incorrect date or sample count")
         if [member["name"] for member in panel["industry"]] != list(plan.members):
             raise ValueError("unexpected industry list")
+        # Recover the complete common session sequence, including the final
+        # h outcomes that have no corresponding forecast in this panel.
+        sessions = pd.DatetimeIndex(pd.concat([dates.date, dates.label_date.tail(h)]))
+        if calendar is not None and not calendar.equals(sessions):
+            raise ValueError("different calendars across horizons or weightings")
+        calendar = sessions
         rows = date_statistics(dates, plan)
+        _verify_breakdown(panel, rows["yearly"], plan)
         replay.append({"weighting": w, "horizon": h, **rows})
         for m in plan.models:
             loss = float(dates[m].mean())
             compare_replay(loss, panel["metrics"][m]["qlike"], f"{w}.{h}.{m}")
-            compare_replay(loss, float(np.mean([i["qlike"][m] for i in panel["industry"]])), f"industries.{m}")
-            for j, yr in enumerate(rows["yearly"]):
-                cells = [i["yearly"][j] for i in panel["industry"]]
-                if any(c["year"] != yr["year"] for c in cells):
-                    raise ValueError("industry year mismatch")
-                compare_replay(yr["qlike"][m], float(np.mean([c[m] for c in cells])), f"year.{m}")
     if adjust:
         adjust_family(replay, plan)
     for actual, saved in zip(replay, panels, strict=True):

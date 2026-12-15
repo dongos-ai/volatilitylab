@@ -74,3 +74,37 @@ def test_independent_replay_and_failure_on_any_bad_maturity_or_prediction() -> N
     with pytest.raises(ValueError):
         audit_member_rows(panel, damaged, f, plan)
     assert pd.api.types.is_datetime64_any_dtype(p.date)
+
+
+@pytest.mark.parametrize("field", ["compensating", "extra_year", "unexpected_model", "extra_score", "negative_error"])
+def test_resealed_packet_reconciles_each_industry_history(tmp_path, field) -> None:
+    frame, plan = scores_fixture()
+    summary, daily = score_study(frame, plan)
+    panel = summary["panels"][0]
+    a, b = panel["industry"]
+    if field == "compensating":
+        # Preserve the reported cross-industry average but break each time average.
+        a["yearly"][0]["gjr"] += 0.001
+        b["yearly"][0]["gjr"] -= 0.001
+    elif field == "extra_year":
+        a["yearly"].append(a["yearly"][-1].copy())
+    elif field == "unexpected_model":
+        panel["metrics"]["pretend"] = panel["metrics"]["gjr"]
+    elif field == "extra_score":
+        a["qlike"]["pretend"] = 0.0
+    elif field == "negative_error":
+        panel["metrics"]["gjr"]["mae_pp"] = -0.5
+    write_packet(tmp_path, summary, daily)
+    with pytest.raises(ValueError):
+        verify_packet(tmp_path, plan)
+
+
+@pytest.mark.parametrize("shift", ["horizon", "weighting"])
+def test_resealed_packet_requires_the_same_sessions_in_related_panels(tmp_path, shift) -> None:
+    frame, plan = scores_fixture()
+    select = (frame.horizon == 5) if shift == "horizon" else (frame.weighting == "equal")
+    frame.loc[select, ["date", "label_date"]] += pd.Timedelta(days=1)
+    summary, daily = score_study(frame, plan)
+    write_packet(tmp_path, summary, daily)
+    with pytest.raises(ValueError, match="calendar"):
+        verify_packet(tmp_path, plan)
