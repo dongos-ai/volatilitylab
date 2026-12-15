@@ -17,8 +17,10 @@ DATA = "19900102,1,-2,3,4,5,6,7,8,9,10\n20241231,0,1,2,3,4,5,6,7,8,9"
 
 
 def _archive(returns=DATA, other=None, header=HEADERS, extra=False):
-    text = (f"metadata\n  Average Value Weighted Returns -- Daily\n{header}\n{returns}\n\n"
-            f"  Average Equal Weighted Returns -- Daily\n{HEADERS}\n{other or returns}\n\nCopyright")
+    text = (
+        f"metadata\n  Average Value Weighted Returns -- Daily\n{header}\n{returns}\n\n"
+        f"  Average Equal Weighted Returns -- Daily\n{HEADERS}\n{other or returns}\n\nCopyright"
+    )
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as z:
         z.writestr("10_Industry_Portfolios_Daily.csv", text)
@@ -42,19 +44,22 @@ def test_protocol_and_both_tables() -> None:
     assert panels["value"].columns[7] == "Hlth"
 
 
-@pytest.mark.parametrize("kwargs,reason", [
-    ({"returns": DATA.replace("-2", "-99.99")}, "missing"),
-    ({"returns": DATA.replace("-2", "-999")}, "missing"),
-    ({"returns": DATA.replace("-2", "nan")}, "missing"),
-    ({"returns": DATA.replace("-2", "-100")}, "invalid"),
-    ({"returns": DATA.replace("19900102", "20241231")}, "dates"),
-    ({"returns": "\n".join(reversed(DATA.splitlines()))}, "dates"),
-    ({"returns": DATA.replace("19900102", "1990010x")}, "date"),
-    ({"returns": DATA.replace(",1,-2", ",1")}, "columns"),
-    ({"other": DATA.replace("19900102", "19900103")}, "calendar"),
-    ({"header": HEADERS.replace("Manuf", "Fake")}, "industries"),
-    ({"extra": True}, "CSV"),
-])
+@pytest.mark.parametrize(
+    "kwargs,reason",
+    [
+        ({"returns": DATA.replace("-2", "-99.99")}, "missing"),
+        ({"returns": DATA.replace("-2", "-999")}, "missing"),
+        ({"returns": DATA.replace("-2", "nan")}, "missing"),
+        ({"returns": DATA.replace("-2", "-100")}, "invalid"),
+        ({"returns": DATA.replace("19900102", "20241231")}, "dates"),
+        ({"returns": "\n".join(reversed(DATA.splitlines()))}, "dates"),
+        ({"returns": DATA.replace("19900102", "1990010x")}, "date"),
+        ({"returns": DATA.replace(",1,-2", ",1")}, "columns"),
+        ({"other": DATA.replace("19900102", "19900103")}, "calendar"),
+        ({"header": HEADERS.replace("Manuf", "Fake")}, "industries"),
+        ({"extra": True}, "CSV"),
+    ],
+)
 def test_damaged_panel_never_silently_changes_universe(kwargs, reason) -> None:
     raw, plan = _archive(**kwargs)
     with pytest.raises(ValueError, match=reason):
@@ -68,8 +73,10 @@ def test_integrity_checked_before_parse_or_cache(tmp_path) -> None:
     path = tmp_path / "archive.zip"
     with pytest.raises(FileNotFoundError, match="download"):
         load_archive(plan, path, download=False)
-    with (patch("src.industry.source.urlopen", return_value=io.BytesIO(b"bad")),
-          pytest.raises(ValueError, match="SHA-256")):
+    with (
+        patch("src.industry.source.urlopen", return_value=io.BytesIO(b"bad")),
+        pytest.raises(ValueError, match="SHA-256"),
+    ):
         load_archive(plan, path, download=True)
     assert not path.exists()
     with patch("src.industry.source.urlopen", return_value=io.BytesIO(raw)):

@@ -51,8 +51,7 @@ class VarianceFit:
     gradient_norm: float
 
     @classmethod
-    def train(cls, X: np.ndarray, variance: np.ndarray, alpha: float,
-              *, max_iter: int = 60) -> VarianceFit:
+    def train(cls, X: np.ndarray, variance: np.ndarray, alpha: float, *, max_iter: int = 60) -> VarianceFit:
         x, y = np.asarray(X, dtype=float), np.asarray(variance, dtype=float)
         if x.ndim != 2 or min(x.shape) == 0 or y.shape != (len(x),):
             raise ValueError("expected feature shape (n, p) and variance shape (n,)")

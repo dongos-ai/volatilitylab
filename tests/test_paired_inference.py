@@ -38,7 +38,7 @@ def test_bootstrap_pvalue_centres_under_the_null() -> None:
     x = np.random.default_rng(51).normal(0.05, 1, size=(100, 1))
     draws = circular_means(x, 7, 400, seed=6)
     count = np.sum(np.abs(draws[:, 0] - x.mean()) >= abs(x.mean()))
-    result, = block_comparisons(x, 7, 400, seed=6)
+    (result,) = block_comparisons(x, 7, 400, seed=6)
     assert result["p"] == pytest.approx((1 + count) / 401)
 
 
@@ -51,9 +51,17 @@ def test_adjustment_respects_original_order_ties_and_stepdown() -> None:
             holm(values)
 
 
-@pytest.mark.parametrize("x,b,n", [(np.ones((3, 2)), 0, 20), (np.ones(10), 2, 20),
-                                  (np.ones((0, 2)), 3, 2), (np.ones((30, 2)), 1, 1),
-                                  (np.ones((10, 2)), 11, 100), (np.full((30, 1), np.inf), 2, 20)])
+@pytest.mark.parametrize(
+    "x,b,n",
+    [
+        (np.ones((3, 2)), 0, 20),
+        (np.ones(10), 2, 20),
+        (np.ones((0, 2)), 3, 2),
+        (np.ones((30, 2)), 1, 1),
+        (np.ones((10, 2)), 11, 100),
+        (np.full((30, 1), np.inf), 2, 20),
+    ],
+)
 def test_invalid_inputs_fail_explicitly(x, b, n) -> None:
     with pytest.raises(ValueError):
         circular_means(x, b, n, seed=0)
@@ -63,5 +71,5 @@ def test_a_column_has_the_same_draws_when_scored_alone_or_with_another_model():
     x = np.random.default_rng(173).normal(size=(5013, 2))
     paired = circular_means(x, 63, 999, 77)
     for j in range(2):
-        separate = circular_means(x[:, j:j+1], 63, 999, 77)
+        separate = circular_means(x[:, j : j + 1], 63, 999, 77)
         np.testing.assert_array_equal(paired[:, j], separate[:, 0])

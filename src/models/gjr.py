@@ -22,7 +22,7 @@ _PERSISTENCE = np.array([0.0, 1.0, 0.5, 1.0])
 def conditional_variance(theta: np.ndarray, returns: np.ndarray, initial: float) -> np.ndarray:
     """Return v[0..n]. v[i] precedes return i and v[n] is the next-day forecast."""
     omega, alpha, gamma, beta = theta
-    shocks = omega + alpha * returns**2 + gamma * np.minimum(returns, 0)**2
+    shocks = omega + alpha * returns**2 + gamma * np.minimum(returns, 0) ** 2
     out = np.empty(len(returns) + 1)
     out[0] = initial
     if len(returns):
@@ -40,8 +40,14 @@ def objective(theta: np.ndarray, returns: np.ndarray, initial: float) -> tuple[f
     # losses through beta. A single reversed filter accounts for them all.
     local = (1 - ratio) / v
     weights = lfilter([1.0], [1.0, -theta[3]], local[:0:-1])[::-1] / len(v)
-    score = np.array([weights.sum(), weights @ squared[:-1],
-                      weights @ (np.minimum(returns[:-1], 0)**2), weights @ v[:-1]])
+    score = np.array(
+        [
+            weights.sum(),
+            weights @ squared[:-1],
+            weights @ (np.minimum(returns[:-1], 0) ** 2),
+            weights @ v[:-1],
+        ]
+    )
     return float(loss), score
 
 
@@ -87,16 +93,30 @@ def fit_gjr(returns: np.ndarray) -> GjrFit:
     if scale2 <= 0:
         raise ValueError("a flat return history cannot identify GJR dynamics")
     x = r / np.sqrt(scale2)
-    initial = max(float(np.mean(x[:63]**2)), 1e-8)
-    constraint = {"type": "ineq", "fun": lambda t: _MAX_PERSISTENCE - _PERSISTENCE @ t,
-                  "jac": lambda t: -_PERSISTENCE}
+    initial = max(float(np.mean(x[:63] ** 2)), 1e-8)
+    constraint = {
+        "type": "ineq",
+        "fun": lambda t: _MAX_PERSISTENCE - _PERSISTENCE @ t,
+        "jac": lambda t: -_PERSISTENCE,
+    }
     candidates = []
     for start in ([0.03, 0.04, 0.10, 0.88], [0.1, 0.1, 0.0, 0.8]):
-        result = minimize(objective, start, args=(x, initial), method="SLSQP", jac=True,
-                          bounds=[(1e-8, None), (0, 1), (0, 2), (0, 1)], constraints=constraint,
-                          options={"ftol": 1e-10, "maxiter": 200})
-        if (result.success and np.isfinite(result.fun) and np.min(result.x) >= 0
-                and _PERSISTENCE @ result.x <= _MAX_PERSISTENCE + 1e-8):
+        result = minimize(
+            objective,
+            start,
+            args=(x, initial),
+            method="SLSQP",
+            jac=True,
+            bounds=[(1e-8, None), (0, 1), (0, 2), (0, 1)],
+            constraints=constraint,
+            options={"ftol": 1e-10, "maxiter": 200},
+        )
+        if (
+            result.success
+            and np.isfinite(result.fun)
+            and np.min(result.x) >= 0
+            and _PERSISTENCE @ result.x <= _MAX_PERSISTENCE + 1e-8
+        ):
             candidates.append(result)
     if not candidates:
         raise RuntimeError("GJR fit did not find a converged stationary solution")

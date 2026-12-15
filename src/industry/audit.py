@@ -37,7 +37,9 @@ def _check_vector(actual, expected, field: str) -> None:
         raise ValueError(f"{field} differs from independent calculation")
 
 
-def audit_member_rows(simple: pd.DataFrame, predictions: pd.DataFrame, fits: pd.DataFrame, plan: Study) -> None:
+def audit_member_rows(
+    simple: pd.DataFrame, predictions: pd.DataFrame, fits: pd.DataFrame, plan: Study
+) -> None:
     """Reconstruct targets, historical RMS, EWMA and GJR without the model code.
 
     This audit checks stored parameter recursions, not whether a given
@@ -48,12 +50,17 @@ def audit_member_rows(simple: pd.DataFrame, predictions: pd.DataFrame, fits: pd.
     dates = simple.index
     validate_ledger(predictions, dates, plan)
     start = int(dates.searchsorted(plan.test_start))
-    expected_fits = len(plan.members) * sum(len(range(start, len(dates) - h, plan.refit)) for h in plan.horizons)
+    expected_fits = len(plan.members) * sum(
+        len(range(start, len(dates) - h, plan.refit)) for h in plan.horizons
+    )
     if len(fits) != expected_fits:
         raise ValueError("incomplete refit ledger")
     gradients = fits.filter(regex="_gradient$").to_numpy()
-    if (not np.isfinite(gradients).all() or (gradients > 1e-8).any()
-            or not fits.gjr_persistence.between(0, 0.99900001).all()):
+    if (
+        not np.isfinite(gradients).all()
+        or (gradients > 1e-8).any()
+        or not fits.gjr_persistence.between(0, 0.99900001).all()
+    ):
         raise ValueError("invalid convergence or persistence diagnostic")
     for name in plan.members:
         r = np.log1p(simple[name].to_numpy())
@@ -66,24 +73,28 @@ def audit_member_rows(simple: pd.DataFrame, predictions: pd.DataFrame, fits: pd.
         for h in plan.horizons:
             p = predictions[(predictions.industry == name) & (predictions.horizon == h)].sort_values("date")
             refits = fits[(fits.industry == name) & (fits.horizon == h)].sort_values("refit_date")
-            forward = np.lib.stride_tricks.sliding_window_view(squared[start + 1:], h).mean(axis=1)
+            forward = np.lib.stride_tricks.sliding_window_view(squared[start + 1 :], h).mean(axis=1)
             _check_vector(p.actual, np.sqrt(TRADING_DAYS * forward), "realised volatility")
-            _check_vector(p["hist"], np.sqrt(TRADING_DAYS * trailing[start - 19:-h]), "historical RMS")
+            _check_vector(p["hist"], np.sqrt(TRADING_DAYS * trailing[start - 19 : -h]), "historical RMS")
             _check_vector(p.ewma, np.sqrt(TRADING_DAYS * ewma[start:-h]), "EWMA")
             projected = []
             schedule = range(start, len(r) - h, plan.refit)
             for t, fit in zip(schedule, refits.itertuples(), strict=True):
                 end = min(t + plan.refit, len(r) - h)
-                if (fit.refit_date != dates[t] or fit.train_end != dates[t - h]
-                        or fit.train_start != dates[t - h + 1 - plan.train]
-                        or fit.last_label != dates[t] or fit.predict_end != dates[end - 1]
-                        or fit.gjr_start != dates[t + 1 - plan.train]):
+                if (
+                    fit.refit_date != dates[t]
+                    or fit.train_end != dates[t - h]
+                    or fit.train_start != dates[t - h + 1 - plan.train]
+                    or fit.last_label != dates[t]
+                    or fit.predict_end != dates[end - 1]
+                    or fit.gjr_start != dates[t + 1 - plan.train]
+                ):
                     raise ValueError("invalid training or forecast boundary")
                 rho = fit.gjr_alpha + fit.gjr_gamma / 2 + fit.gjr_beta
                 _check_vector(rho, fit.gjr_persistence, "GJR persistence")
                 # Initialise from scratch and run a scalar, forward recurrence.
                 first = t + 1 - plan.train
-                v = max(float(squared[first:first + 63].mean()), 1e-8 * squared[first:t + 1].mean())
+                v = max(float(squared[first : first + 63].mean()), 1e-8 * squared[first : t + 1].mean())
                 for i in range(first, end):
                     news = fit.gjr_alpha + (fit.gjr_gamma if r[i] < 0 else 0)
                     v = fit.gjr_omega + news * squared[i] + fit.gjr_beta * v
@@ -124,13 +135,19 @@ def read_packet(folder: Path, plan: Study) -> tuple[dict, pd.DataFrame]:
     summary = json.loads(files["summary.json"])
     if summary["protocol_sha256"] != plan.digest or summary["study"] != plan.study:
         raise ValueError("protocol mismatch")
-    daily = pd.read_csv(io.BytesIO(files["daily-loss.csv.gz"]), compression="gzip",
-                        parse_dates=["date", "label_date"], float_precision="round_trip")
+    daily = pd.read_csv(
+        io.BytesIO(files["daily-loss.csv.gz"]),
+        compression="gzip",
+        parse_dates=["date", "label_date"],
+        float_precision="round_trip",
+    )
     expected_columns = ["date", "label_date", "weighting", "horizon", *plan.models]
     if list(daily.columns) != expected_columns:
         raise ValueError("unexpected evidence columns")
-    if any(not pd.api.types.is_datetime64_any_dtype(daily[col]) or daily[col].isna().any()
-           for col in ("date", "label_date")):
+    if any(
+        not pd.api.types.is_datetime64_any_dtype(daily[col]) or daily[col].isna().any()
+        for col in ("date", "label_date")
+    ):
         raise ValueError("invalid evidence calendar")
     if not all(pd.api.types.is_numeric_dtype(daily[col]) for col in plan.models):
         raise ValueError("non-numeric daily loss")
@@ -146,9 +163,9 @@ def _verify_breakdown(panel: dict, years: list[dict], plan: Study) -> None:
     if set(panel["metrics"]) != models:
         raise ValueError("unexpected model list")
     for scores in panel["metrics"].values():
-        if (set(scores) != {"qlike", "mae_pp", "variance_ratio"}
-                or any(type(v) not in (float, int) or not math.isfinite(v) or v < -1e-12
-                       for v in scores.values())):
+        if set(scores) != {"qlike", "mae_pp", "variance_ratio"} or any(
+            type(v) not in (float, int) or not math.isfinite(v) or v < -1e-12 for v in scores.values()
+        ):
             raise ValueError("invalid aggregate metric")
     for item in panel["industry"]:
         if set(item["qlike"]) != models or len(item["yearly"]) != len(years):
@@ -156,8 +173,10 @@ def _verify_breakdown(panel: dict, years: list[dict], plan: Study) -> None:
         for row, year in zip(item["yearly"], years, strict=True):
             if set(row) != models | {"year"} or row["year"] != year["year"]:
                 raise ValueError("industry year mismatch")
-            if any(type(row[m]) not in (float, int) or not math.isfinite(row[m]) or row[m] < -1e-12
-                   for m in models):
+            if any(
+                type(row[m]) not in (float, int) or not math.isfinite(row[m]) or row[m] < -1e-12
+                for m in models
+            ):
                 raise ValueError("invalid industry loss")
         for m in plan.models:
             total = math.fsum(cell[m] * yr["dates"] for cell, yr in zip(item["yearly"], years, strict=True))
@@ -173,7 +192,9 @@ def verify_packet(folder: Path, plan: Study, *, adjust: bool = True) -> dict:
     summary, daily = read_packet(folder, plan)
     expected = [(w, h) for w in plan.weightings for h in plan.horizons]
     panels = summary["panels"]
-    if [(s["weighting"], s["horizon"]) for s in panels] != expected or sum(s["dates"] for s in panels) != len(daily):
+    if [(s["weighting"], s["horizon"]) for s in panels] != expected or sum(s["dates"] for s in panels) != len(
+        daily
+    ):
         raise ValueError("unexpected set of panels or dates")
     replay = []
     calendar = None

@@ -13,7 +13,7 @@ def test_recursion_and_likelihood_match_direct_loop() -> None:
     initial = 1.1e-4
     v = [initial]
     for ret in r:
-        v.append(2e-6 + 0.04 * ret**2 + 0.13 * min(ret, 0)**2 + 0.86 * v[-1])
+        v.append(2e-6 + 0.04 * ret**2 + 0.13 * min(ret, 0) ** 2 + 0.86 * v[-1])
     np.testing.assert_allclose(conditional_variance(theta, r, initial), v, rtol=1e-14)
     loss, _ = objective(theta, r, initial)
     assert loss == pytest.approx(np.mean(np.log(v[:-1]) + r**2 / v[:-1]))
@@ -33,7 +33,7 @@ def test_each_origin_uses_the_just_observed_return_and_averages_variance() -> No
     one = fitted.forecast(r, 1)
     expected = [1e-4]
     for x in r:
-        expected.append(2e-6 + (0.04 + 0.13 * (x < 0)) * x*x + 0.86 * expected[-1])
+        expected.append(2e-6 + (0.04 + 0.13 * (x < 0)) * x * x + 0.86 * expected[-1])
     np.testing.assert_allclose(one**2 / 252, expected)
     twenty = []
     for v in expected:
@@ -57,8 +57,9 @@ def test_fit_is_stationary_and_equivariant_in_units() -> None:
     assert 0.80 < fitted.persistence <= 0.999001
     assert min(fitted.omega, fitted.alpha, fitted.gamma, fitted.beta) >= 0
     assert fitted.gamma > 0.05
-    np.testing.assert_allclose(fit_gjr(100*r).forecast([0.8], 20),
-                               100*fitted.forecast([0.008], 20), rtol=2e-5)
+    np.testing.assert_allclose(
+        fit_gjr(100 * r).forecast([0.8], 20), 100 * fitted.forecast([0.008], 20), rtol=2e-5
+    )
 
 
 @pytest.mark.parametrize("r", [np.zeros(500), np.ones(4), np.full(70, np.nan), np.ones((100, 2))])
@@ -70,8 +71,9 @@ def test_invalid_input_rejected(r: np.ndarray) -> None:
 def test_fail_closed_on_optimizer_failure(monkeypatch) -> None:
     from types import SimpleNamespace
 
-    monkeypatch.setattr("src.models.gjr.minimize",
-                        lambda *a, **kw: SimpleNamespace(success=False, message="forced failure"))
+    monkeypatch.setattr(
+        "src.models.gjr.minimize", lambda *a, **kw: SimpleNamespace(success=False, message="forced failure")
+    )
     with pytest.raises(RuntimeError, match="GJR"):
         fit_gjr(np.arange(101) * 0.01)
     fit = GjrFit(omega=0.01, alpha=0.1, gamma=0.2, beta=0.7, next_var=0.5)

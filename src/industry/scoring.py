@@ -15,18 +15,27 @@ from src.industry.source import Study
 def aggregate(frame: pd.DataFrame, plan: Study) -> tuple[dict, pd.DataFrame]:
     """Return industry diagnostics and one equally weighted loss vector per date."""
     p = frame.sort_values(["date", "industry"], ignore_index=True)
-    if (p.empty or p.weighting.nunique() != 1 or p.horizon.nunique() != 1
-            or set(p.industry) != set(plan.members) or p.duplicated(["date", "industry"]).any()
-            or p[["date", "industry", "label_date"]].isna().any().any()
-            or (p.label_date <= p.date).any()):
+    if (
+        p.empty
+        or p.weighting.nunique() != 1
+        or p.horizon.nunique() != 1
+        or set(p.industry) != set(plan.members)
+        or p.duplicated(["date", "industry"]).any()
+        or p[["date", "industry", "label_date"]].isna().any().any()
+        or (p.label_date <= p.date).any()
+    ):
         raise ValueError("expected one complete industry panel for a horizon and weighting")
     by_date = p.groupby("date")
     if not (by_date.size() == len(plan.members)).all() or (by_date.label_date.nunique() > 1).any():
         raise ValueError("members or target dates differ across industries")
     forecasts = p[list(plan.models)].to_numpy()
     actual = p.actual.to_numpy()[:, None]
-    if (not np.isfinite(forecasts).all() or not np.isfinite(actual).all()
-            or (forecasts <= 0).any() or (actual < 0).any()):
+    if (
+        not np.isfinite(forecasts).all()
+        or not np.isfinite(actual).all()
+        or (forecasts <= 0).any()
+        or (actual < 0).any()
+    ):
         raise ValueError("invalid outcome or model forecast")
 
     q = qlike_losses(np.broadcast_to(actual, forecasts.shape), forecasts)
@@ -35,19 +44,32 @@ def aggregate(frame: pd.DataFrame, plan: Study) -> tuple[dict, pd.DataFrame]:
     by_year = losses.groupby([p.industry, p.date.dt.year]).mean()
     details = []
     for name in plan.members:
-        details.append({"name": name, "qlike": industry.loc[name].to_dict(),
-                        "yearly": [{"year": int(year), **row.to_dict()}
-                                   for year, row in by_year.loc[name].iterrows()]})
+        details.append(
+            {
+                "name": name,
+                "qlike": industry.loc[name].to_dict(),
+                "yearly": [
+                    {"year": int(year), **row.to_dict()} for year, row in by_year.loc[name].iterrows()
+                ],
+            }
+        )
     pooled = losses.groupby(p.date).mean()
     metrics = {
-        model: {"qlike": float(pooled[model].mean()),
-                "mae_pp": float(100 * np.mean(np.abs(actual[:, 0] - forecasts[:, i]))),
-                "variance_ratio": float(np.mean(actual**2) / np.mean(forecasts[:, i]**2))}
+        model: {
+            "qlike": float(pooled[model].mean()),
+            "mae_pp": float(100 * np.mean(np.abs(actual[:, 0] - forecasts[:, i]))),
+            "variance_ratio": float(np.mean(actual**2) / np.mean(forecasts[:, i] ** 2)),
+        }
         for i, model in enumerate(plan.models)
     }
     daily = by_date[["label_date", "weighting", "horizon"]].first().join(pooled).reset_index()
-    stats = {"weighting": p.weighting.iloc[0], "horizon": int(p.horizon.iloc[0]),
-             "observations": len(p), "metrics": metrics, "industry": details}
+    stats = {
+        "weighting": p.weighting.iloc[0],
+        "horizon": int(p.horizon.iloc[0]),
+        "observations": len(p),
+        "metrics": metrics,
+        "industry": details,
+    }
     return stats, daily
 
 
@@ -57,8 +79,11 @@ def _date(ts: pd.Timestamp) -> str:
 
 def _block_extreme(dates: pd.Series, sums: pd.Series, block: int, best: bool) -> dict:
     end = int(sums.idxmax() if best else sums.idxmin())
-    return {"start": _date(dates.iloc[end - block + 1]), "end": _date(dates.iloc[end]),
-            "sum": float(sums.iloc[end])}
+    return {
+        "start": _date(dates.iloc[end - block + 1]),
+        "end": _date(dates.iloc[end]),
+        "sum": float(sums.iloc[end]),
+    }
 
 
 def date_statistics(daily: pd.DataFrame, plan: Study) -> dict:
@@ -67,23 +92,32 @@ def date_statistics(daily: pd.DataFrame, plan: Study) -> dict:
     dates = daily.date
     h = int(daily.horizon.iloc[0])
     primary = plan.primary
-    if (not dates.is_monotonic_increasing or not dates.is_unique
-            or (daily.label_date <= dates).any() or daily.horizon.nunique() != 1
-            or daily.weighting.nunique() != 1 or not daily.label_date.is_monotonic_increasing
-            or not daily.label_date.is_unique
-            or not np.array_equal(daily.label_date.iloc[:-h].to_numpy(), dates.iloc[h:].to_numpy())):
+    if (
+        not dates.is_monotonic_increasing
+        or not dates.is_unique
+        or (daily.label_date <= dates).any()
+        or daily.horizon.nunique() != 1
+        or daily.weighting.nunique() != 1
+        or not daily.label_date.is_monotonic_increasing
+        or not daily.label_date.is_unique
+        or not np.array_equal(daily.label_date.iloc[:-h].to_numpy(), dates.iloc[h:].to_numpy())
+    ):
         raise ValueError("daily losses must share one ordered forecast calendar")
     differences = daily[list(primary.comparators)].sub(daily[primary.model], axis=0)
-    tests = [block_comparisons(differences.to_numpy(), block, plan.bootstrap_draws, plan.seed)
-             for block in (primary.block, *plan.sensitivity_blocks)]
+    tests = [
+        block_comparisons(differences.to_numpy(), block, plan.bootstrap_draws, plan.seed)
+        for block in (primary.block, *plan.sensitivity_blocks)
+    ]
     contrasts = {}
     for i, name in enumerate(primary.comparators):
         d = differences[name]
         rolling = d.rolling(primary.block).sum()
         mean_loss = daily[name].mean()
         contrasts[name] = {
-            "delta": float(d.mean()), "pct": float(100 * d.mean() / mean_loss) if mean_loss else None,
-            "adjusted_p": None, "tests": [test[i] for test in tests],
+            "delta": float(d.mean()),
+            "pct": float(100 * d.mean() / mean_loss) if mean_loss else None,
+            "adjusted_p": None,
+            "tests": [test[i] for test in tests],
             "offsets": [float(d.iloc[j::h].mean()) for j in range(h)],
             "worst_block": _block_extreme(dates, rolling, primary.block, False),
             "best_block": _block_extreme(dates, rolling, primary.block, True),
@@ -95,15 +129,27 @@ def date_statistics(daily: pd.DataFrame, plan: Study) -> dict:
         # These are influence diagnostics, never used to refit the models.
         keep = (dates.dt.year != year) & (daily.label_date.dt.year != year)
         omit = differences.loc[keep].mean().to_dict() if keep.any() else {}
-        yearly.append({"year": int(year), "dates": len(rows), "omit": omit,
-                       "qlike": rows[list(plan.models)].mean().to_dict()})
+        yearly.append(
+            {
+                "year": int(year),
+                "dates": len(rows),
+                "omit": omit,
+                "qlike": rows[list(plan.models)].mean().to_dict(),
+            }
+        )
 
     month_ends = daily.groupby(dates.dt.to_period("M")).tail(1)
     path = differences.cumsum().loc[month_ends.index].copy()
     path.insert(0, "date", month_ends.date.map(_date))
-    return {"dates": len(daily), "start": _date(dates.iloc[0]), "end": _date(dates.iloc[-1]),
-            "last_label": _date(daily.label_date.iloc[-1]), "contrasts": contrasts,
-            "yearly": yearly, "path": path.to_dict("records")}
+    return {
+        "dates": len(daily),
+        "start": _date(dates.iloc[0]),
+        "end": _date(dates.iloc[-1]),
+        "last_label": _date(daily.label_date.iloc[-1]),
+        "contrasts": contrasts,
+        "yearly": yearly,
+        "path": path.to_dict("records"),
+    }
 
 
 def adjust_family(panels: Sequence[dict], plan: Study) -> None:
@@ -133,4 +179,6 @@ def score_study(ledger: pd.DataFrame, plan: Study, *, adjust: bool = True) -> tu
         raise ValueError("unexpected horizon or weighting")
     if adjust:
         adjust_family(panels, plan)
-    return {"study": plan.study, "protocol_sha256": plan.digest, "panels": panels}, pd.concat(dates, ignore_index=True)
+    return {"study": plan.study, "protocol_sha256": plan.digest, "panels": panels}, pd.concat(
+        dates, ignore_index=True
+    )

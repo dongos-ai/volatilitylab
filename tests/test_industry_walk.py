@@ -22,8 +22,16 @@ def example_panel():
     dates = pd.bdate_range("2001-01-01", periods=700)
     rng = np.random.default_rng(37)
     data = pd.DataFrame(rng.normal(0, 0.01, (700, 3)), index=dates, columns=["A", "B", "C"])
-    plan = replace(Study.load(), members=tuple(data.columns), test_start=dates[600].date().isoformat(),
-                   train=230, refit=21, weightings=("value",), sensitivity_blocks=(21,), bootstrap_draws=199)
+    plan = replace(
+        Study.load(),
+        members=tuple(data.columns),
+        test_start=dates[600].date().isoformat(),
+        train=230,
+        refit=21,
+        weightings=("value",),
+        sensitivity_blocks=(21,),
+        bootstrap_draws=199,
+    )
     return data, plan
 
 
@@ -46,8 +54,12 @@ def test_replay_timing_and_independent_target_and_own_fit() -> None:
         assert p.refit_date.iloc[21] == panel.index[621]
         assert fit.train_end == panel.index[600 - h] and fit.last_label == panel.index[600]
         assert fit.train_start == panel.index[600 - h - plan.train + 1]
-        targets = np.array([np.sqrt(252 * np.mean(r**2)) for r in
-                            np.lib.stride_tricks.sliding_window_view(returns.to_numpy()[1:], h)])
+        targets = np.array(
+            [
+                np.sqrt(252 * np.mean(r**2))
+                for r in np.lib.stride_tricks.sliding_window_view(returns.to_numpy()[1:], h)
+            ]
+        )
         np.testing.assert_allclose(p.actual, targets[600:], rtol=1e-12)
         model = make_model("har_qlike")
         train = slice(600 - h + 1 - plan.train, 600 - h + 1)
@@ -71,8 +83,11 @@ def test_future_shock_cannot_change_any_earlier_forecast_including_shared_featur
     assert not a.loc[a.date > last, "peers"].equals(b.loc[b.date > last, "peers"])
     for frame in [base.refits, stressed.refits]:
         assert (frame.last_label == frame.refit_date).all()
-    pd.testing.assert_frame_equal(base.refits.query("refit_date <= @last"),
-                                  stressed.refits.query("refit_date <= @last"), check_exact=True)
+    pd.testing.assert_frame_equal(
+        base.refits.query("refit_date <= @last"),
+        stressed.refits.query("refit_date <= @last"),
+        check_exact=True,
+    )
 
 
 def test_peer_lags_are_at_both_fit_and_score_time() -> None:
@@ -93,9 +108,16 @@ def test_balanced_panel_and_parallel_replay() -> None:
     pd.testing.assert_frame_equal(one.refits, many.refits, check_exact=True)
     x = one.predictions
     validate_ledger(x, data.index, plan)
-    for damaged in (x.iloc[:-1], pd.concat([x, x.iloc[:1]]), x.assign(gjr=np.nan),
-                    x.assign(label_date=x.date), x.assign(refit_date=x.label_date), x.assign(ewma=-1),
-                    x.assign(industry="unknown"), x.assign(horizon=21)):
+    for damaged in (
+        x.iloc[:-1],
+        pd.concat([x, x.iloc[:1]]),
+        x.assign(gjr=np.nan),
+        x.assign(label_date=x.date),
+        x.assign(refit_date=x.label_date),
+        x.assign(ewma=-1),
+        x.assign(industry="unknown"),
+        x.assign(horizon=21),
+    ):
         with pytest.raises(ValueError):
             validate_ledger(damaged, data.index, plan)
 

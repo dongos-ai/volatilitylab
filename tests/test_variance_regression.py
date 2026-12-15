@@ -88,8 +88,9 @@ def test_dashboard_model_uses_the_same_six_features_as_the_own_control() -> None
     y = pd.Series(rng.uniform(0.04, 0.26, size=len(X)))
     model = make_model("har_qlike").fit(X.iloc[:300], y.iloc[:300])
     direct = VarianceFit.train(asymmetric_inputs(X.to_numpy()[:300]), y.to_numpy()[:300] ** 2, 0.01)
-    np.testing.assert_allclose(model.predict(X.iloc[300:]) ** 2,
-                               direct.variance(asymmetric_inputs(X.to_numpy()[300:])))
+    np.testing.assert_allclose(
+        model.predict(X.iloc[300:]) ** 2, direct.variance(asymmetric_inputs(X.to_numpy()[300:]))
+    )
     assert model.get_params()["target"] == "variance"
 
 
@@ -98,10 +99,25 @@ def test_new_model_flows_through_cli_walkforward_and_export(tmp_path) -> None:
 
     from tests.test_cli import _run
 
-    proc = _run(["--synthetic", "--ticker", "SPY", "--model", "har_qlike", "--no-tune",
-                 "--start", "2016-01-04", "--end", "2025-12-31", "--out", str(tmp_path / "runs")], tmp_path)
+    proc = _run(
+        [
+            "--synthetic",
+            "--ticker",
+            "SPY",
+            "--model",
+            "har_qlike",
+            "--no-tune",
+            "--start",
+            "2016-01-04",
+            "--end",
+            "2025-12-31",
+            "--out",
+            str(tmp_path / "runs"),
+        ],
+        tmp_path,
+    )
     assert proc.returncode == 0, proc.stderr
-    run, = (tmp_path / "runs").iterdir()
+    (run,) = (tmp_path / "runs").iterdir()
     assert json.loads((run / "manifest.json").read_text())["config"]["model"]["model"] == "har_qlike"
     forecasts = pd.read_parquet(run / "predictions_h20.parquet")
     assert (forecasts.pred_ml > 0).all()

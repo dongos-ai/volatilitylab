@@ -28,8 +28,14 @@ class Ledger:
 
 
 def _inputs(r: pd.Series) -> np.ndarray:
-    return np.column_stack([*(trailing_realized_vol(r, w) for w in (5, 20, 60)),
-                            ewma_volatility(r), downside_volatility(r, 20), r])
+    return np.column_stack(
+        [
+            *(trailing_realized_vol(r, w) for w in (5, 20, 60)),
+            ewma_volatility(r),
+            downside_volatility(r, 20),
+            r,
+        ]
+    )
 
 
 def design_matrices(simple: pd.DataFrame, member: str) -> dict[str, np.ndarray]:
@@ -43,14 +49,25 @@ def design_matrices(simple: pd.DataFrame, member: str) -> dict[str, np.ndarray]:
         shifted[lag:] = peer[:-lag]
         return np.column_stack((own, shifted))
 
-    return {"raw": raw, "symmetric": own[:, :4], "own": own,
-            "peers": np.column_stack((own, peer)), "lag1": with_delay(1), "stale": with_delay(_STALE)}
+    return {
+        "raw": raw,
+        "symmetric": own[:, :4],
+        "own": own,
+        "peers": np.column_stack((own, peer)),
+        "lag1": with_delay(1),
+        "stale": with_delay(_STALE),
+    }
 
 
 def _check_panel(simple: pd.DataFrame, plan: Study) -> int:
     dates = simple.index
-    if (not isinstance(dates, pd.DatetimeIndex) or not dates.is_monotonic_increasing
-            or not dates.is_unique or dates.tz is not None or dates.hasnans):
+    if (
+        not isinstance(dates, pd.DatetimeIndex)
+        or not dates.is_monotonic_increasing
+        or not dates.is_unique
+        or dates.tz is not None
+        or dates.hasnans
+    ):
         raise ValueError("need unique chronological daily session dates")
     if tuple(simple.columns) != plan.members or not simple.columns.is_unique:
         raise ValueError("expected the complete ordered industry panel")
@@ -78,7 +95,7 @@ def forecast_member(simple: pd.DataFrame, member: str, plan: Study) -> Ledger:
 
     for t in range(start, len(r) - min(plan.horizons), plan.refit):
         # GJR is fitted once per close and filtered forward, never fitted to the forecast block.
-        gjr = fit_gjr(r[t + 1 - plan.train:t + 1])
+        gjr = fit_gjr(r[t + 1 - plan.train : t + 1])
         for h in plan.horizons:
             if t + h >= len(r):
                 continue
@@ -93,19 +110,27 @@ def forecast_member(simple: pd.DataFrame, member: str, plan: Study) -> Ledger:
             predictions = output[h]
             predictions["hist"][destination] = raw[test, 1]
             predictions["ewma"][destination] = raw[test, 3]
-            predictions["gjr"][destination] = gjr.forecast(r[t + 1:end], h)
+            predictions["gjr"][destination] = gjr.forecast(r[t + 1 : end], h)
             ridge = make_model("har_ridge", {"alpha": 10.0}).fit(har.iloc[train], y)
             predictions["har_ridge"][destination] = ridge.predict(har.iloc[test])
 
             audit = {
-                "industry": member, "horizon": h, "refit_date": dates[t],
-                "train_start": dates[train.start], "train_end": dates[train.stop - 1],
-                "last_label": dates[train.stop - 1 + h], "predict_end": dates[end - 1],
-                "gjr_start": dates[t + 1 - plan.train], "gjr_omega": gjr.omega,
-                "gjr_alpha": gjr.alpha, "gjr_gamma": gjr.gamma, "gjr_beta": gjr.beta,
-                "gjr_persistence": gjr.persistence, "gjr_next_variance": gjr.next_var,
+                "industry": member,
+                "horizon": h,
+                "refit_date": dates[t],
+                "train_start": dates[train.start],
+                "train_end": dates[train.stop - 1],
+                "last_label": dates[train.stop - 1 + h],
+                "predict_end": dates[end - 1],
+                "gjr_start": dates[t + 1 - plan.train],
+                "gjr_omega": gjr.omega,
+                "gjr_alpha": gjr.alpha,
+                "gjr_gamma": gjr.gamma,
+                "gjr_beta": gjr.beta,
+                "gjr_persistence": gjr.persistence,
+                "gjr_next_variance": gjr.next_var,
             }
-            variance = np.maximum(y.to_numpy(), VOL_FLOOR)**2
+            variance = np.maximum(y.to_numpy(), VOL_FLOOR) ** 2
             for key, x in design.items():
                 fit = VarianceFit.train(x[train], variance, plan.alpha)
                 predictions[key][destination] = np.maximum(np.sqrt(fit.variance(x[test])), VOL_FLOOR)
@@ -121,10 +146,19 @@ def forecast_member(simple: pd.DataFrame, member: str, plan: Study) -> Ledger:
     for h in plan.horizons:
         origins = np.arange(start, len(dates) - h)
         scheduled = start + (origins - start) // plan.refit * plan.refit
-        predictions.append(pd.DataFrame({
-            "industry": member, "horizon": h, "date": dates[origins], "label_date": dates[origins + h],
-            "refit_date": dates[scheduled], "actual": targets[h].to_numpy()[origins], **output[h],
-        }))
+        predictions.append(
+            pd.DataFrame(
+                {
+                    "industry": member,
+                    "horizon": h,
+                    "date": dates[origins],
+                    "label_date": dates[origins + h],
+                    "refit_date": dates[scheduled],
+                    "actual": targets[h].to_numpy()[origins],
+                    **output[h],
+                }
+            )
+        )
     return Ledger(pd.concat(predictions, ignore_index=True), pd.DataFrame(refits))
 
 
@@ -139,12 +173,17 @@ def validate_ledger(frame: pd.DataFrame, dates: pd.DatetimeIndex, plan: Study) -
         raise ValueError("wrong number of panel forecasts")
     actual_dates = dates.get_indexer(frame.date)
     horizon = frame.horizon.to_numpy()
-    if (not frame.industry.isin(plan.members).all() or not frame.horizon.isin(plan.horizons).all()
-            or (actual_dates < start).any() or (actual_dates + horizon >= len(dates)).any()):
+    if (
+        not frame.industry.isin(plan.members).all()
+        or not frame.horizon.isin(plan.horizons).all()
+        or (actual_dates < start).any()
+        or (actual_dates + horizon >= len(dates)).any()
+    ):
         raise ValueError("forecast origin, industry or horizon is outside the study")
     scheduled = start + (actual_dates - start) // plan.refit * plan.refit
-    if (not np.array_equal(dates.get_indexer(frame.label_date), actual_dates + horizon)
-            or not np.array_equal(dates.get_indexer(frame.refit_date), scheduled)):
+    if not np.array_equal(dates.get_indexer(frame.label_date), actual_dates + horizon) or not np.array_equal(
+        dates.get_indexer(frame.refit_date), scheduled
+    ):
         raise ValueError("unexpected label or refit date")
     values = frame.loc[:, ["actual", *plan.models]].to_numpy()
     if not np.isfinite(values).all() or (values[:, 0] < 0).any() or (values[:, 1:] <= 0).any():
@@ -155,7 +194,8 @@ def forecast_panel(simple: pd.DataFrame, plan: Study, jobs: int = 1) -> Ledger:
     _check_panel(simple, plan)
     with threadpool_limits(limits=1), parallel_config(backend="loky", inner_max_num_threads=1):
         members = Parallel(n_jobs=jobs)(
-            delayed(forecast_member)(simple, member, plan) for member in plan.members)
+            delayed(forecast_member)(simple, member, plan) for member in plan.members
+        )
     predictions = pd.concat([m.predictions for m in members], ignore_index=True)
     validate_ledger(predictions, simple.index, plan)
     return Ledger(predictions, pd.concat([m.refits for m in members], ignore_index=True))

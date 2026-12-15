@@ -61,12 +61,21 @@ def test_independent_replay_and_failure_on_any_bad_maturity_or_prediction() -> N
     p = result.predictions
     f = result.refits
     audit_member_rows(panel, p, f, plan)
-    for wrong in [p.assign(actual=p.actual + 0.02), p.assign(ewma=p.ewma * 2),
-                  p.assign(hist=p["hist"] + 0.01), p.assign(gjr=p.gjr / 2)]:
+    for wrong in [
+        p.assign(actual=p.actual + 0.02),
+        p.assign(ewma=p.ewma * 2),
+        p.assign(hist=p["hist"] + 0.01),
+        p.assign(gjr=p.gjr / 2),
+    ]:
         with pytest.raises(ValueError):
             audit_member_rows(panel, wrong, f, plan)
-    for bad in [f.iloc[1:], f.assign(last_label=f.train_end), f.assign(train_start=f.train_end),
-                f.assign(peers_gradient=np.inf), f.assign(gjr_persistence=1)]:
+    for bad in [
+        f.iloc[1:],
+        f.assign(last_label=f.train_end),
+        f.assign(train_start=f.train_end),
+        f.assign(peers_gradient=np.inf),
+        f.assign(gjr_persistence=1),
+    ]:
         with pytest.raises(ValueError):
             audit_member_rows(panel, p, bad, plan)
     damaged = p.copy()
@@ -76,7 +85,9 @@ def test_independent_replay_and_failure_on_any_bad_maturity_or_prediction() -> N
     assert pd.api.types.is_datetime64_any_dtype(p.date)
 
 
-@pytest.mark.parametrize("field", ["compensating", "extra_year", "unexpected_model", "extra_score", "negative_error"])
+@pytest.mark.parametrize(
+    "field", ["compensating", "extra_year", "unexpected_model", "extra_score", "negative_error"]
+)
 def test_resealed_packet_reconciles_each_industry_history(tmp_path, field) -> None:
     frame, plan = scores_fixture()
     summary, daily = score_study(frame, plan)

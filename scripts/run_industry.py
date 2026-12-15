@@ -59,7 +59,9 @@ def parser() -> argparse.ArgumentParser:
     for cmd in (run, calibration):
         cmd.add_argument("--download", action="store_true", help="fetch and pin the archive if absent")
         cmd.add_argument("--out", type=Path, default=DEFAULT_OUTPUT, help="parent directory for the new run")
-        cmd.add_argument("--check", action="store_true", help="compare with the published scores and decisions")
+        cmd.add_argument(
+            "--check", action="store_true", help="compare with the published scores and decisions"
+        )
     audit = actions.add_parser("audit", help="reconcile a saved run to the archive without refitting")
     audit.add_argument("folder", type=Path)
     for cmd in (run, calibration, audit):
@@ -102,10 +104,17 @@ def _replicate(args: argparse.Namespace, plan: Study) -> tuple[dict, Path]:
     write_packet(folder / "public", summary, daily)
     verify_packet(folder / "public", plan)
     manifest = {
-        "study": plan.study, "created_utc": datetime.now(timezone.utc).isoformat(),
-        "source": plan.source, "archive_sha256": plan.sha256, "protocol_sha256": plan.digest,
-        "versions": dependency_versions(), "code": code_version(), "jobs": args.jobs,
-        "forecast_rows": len(forecasts), "refit_rows": len(refits), "files": _hashes(folder),
+        "study": plan.study,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "source": plan.source,
+        "archive_sha256": plan.sha256,
+        "protocol_sha256": plan.digest,
+        "versions": dependency_versions(),
+        "code": code_version(),
+        "jobs": args.jobs,
+        "forecast_rows": len(forecasts),
+        "refit_rows": len(refits),
+        "files": _hashes(folder),
     }
     (folder / "manifest.json").write_text(_json(manifest), encoding="utf-8")
     return summary, folder
@@ -136,7 +145,10 @@ def _check(summary: dict, plan: Study, reference: dict | None = None) -> None:
         for key in ("horizon", "weighting", "dates", "observations", "start", "end", "last_label"):
             if got[key] != want[key]:
                 raise ValueError(f"reference mismatch for {key}")
-        if got["metrics"].keys() != want["metrics"].keys() or got["contrasts"].keys() != want["contrasts"].keys():
+        if (
+            got["metrics"].keys() != want["metrics"].keys()
+            or got["contrasts"].keys() != want["contrasts"].keys()
+        ):
             raise ValueError("reference model or comparator mismatch")
         for model, metrics in want["metrics"].items():
             for key, value in metrics.items():
@@ -155,15 +167,20 @@ def _check(summary: dict, plan: Study, reference: dict | None = None) -> None:
                 if not math.isclose(a["p"], b["p"], abs_tol=tolerance, rel_tol=0):
                     raise ValueError(f"reference p-value mismatch for {name}")
             p, expected = cell["adjusted_p"], c["adjusted_p"]
-            if (p is None) != (expected is None) or (p is not None and (
-                not math.isclose(p, expected, abs_tol=family * tolerance, rel_tol=0)
-                or (p < 0.05) != (expected < 0.05)
-            )):
+            if (p is None) != (expected is None) or (
+                p is not None
+                and (
+                    not math.isclose(p, expected, abs_tol=family * tolerance, rel_tol=0)
+                    or (p < 0.05) != (expected < 0.05)
+                )
+            ):
                 raise ValueError(f"reference decision mismatch for {name}")
 
 
 def _print(summary: dict, plan: Study) -> None:
-    print(f"{sum(x['observations'] for x in summary['panels']):,} industry-date-horizon rows across both weightings.")
+    print(
+        f"{sum(x['observations'] for x in summary['panels']):,} industry-date-horizon rows across both weightings."
+    )
     print("Positive gain means lower peer-model QLIKE. Only the planned comparisons get Holm adjustment.")
     print("Weight    Days   Comparator    Gain        95% interval for loss difference     Raw p    Holm p")
     for panel in summary["panels"]:
@@ -174,8 +191,10 @@ def _print(summary: dict, plan: Study) -> None:
             adj = f"{adjusted:.4f}" if adjusted is not None else "     —"
             pct = contrast["pct"]
             gain = f"{pct:+.2f}%" if pct is not None else "n/a"
-            print(f"{panel['weighting']:8} {panel['horizon']:4}   {name:10} {gain:>8}     "
-                  f"[{test['lo']:+.5f}, {test['hi']:+.5f}]                  {test['p']:.4f}   {adj}")
+            print(
+                f"{panel['weighting']:8} {panel['horizon']:4}   {name:10} {gain:>8}     "
+                f"[{test['lo']:+.5f}, {test['hi']:+.5f}]                  {test['p']:.4f}   {adj}"
+            )
 
 
 def _simulate(args: argparse.Namespace) -> None:
@@ -192,8 +211,10 @@ def _simulate(args: argparse.Namespace) -> None:
         print(f"Verified all {args.replications} paired trials, both horizons and latent-state diagnostics.")
     print(results["data"])
     for x in results["results"]:
-        print(f"{x['scenario']:7} {x['horizon']:2} days    mean gain {x['mean']:+.5f}    "
-              f"positive in {x['positive']}/{args.replications} trials")
+        print(
+            f"{x['scenario']:7} {x['horizon']:2} days    mean gain {x['mean']:+.5f}    "
+            f"positive in {x['positive']}/{args.replications} trials"
+        )
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf-8") as stream:
@@ -206,7 +227,9 @@ def _calibration(base: Study, args: argparse.Namespace | None = None) -> None:
     output = None
     if args is not None:
         if not args.archive.exists() and not args.download:
-            raise FileNotFoundError(f"no archive at {args.archive}. Use --download once or provide --archive.")
+            raise FileNotFoundError(
+                f"no archive at {args.archive}. Use --download once or provide --archive."
+            )
         args.out.mkdir(parents=True, exist_ok=True)
         output = Path(tempfile.mkdtemp(prefix=plan.study + "-", dir=args.out))
         print(f"Saving private calibration ledgers in {output}")
@@ -216,8 +239,9 @@ def _calibration(base: Study, args: argparse.Namespace | None = None) -> None:
         published = DESIGN.parent / "evidence" / era.name
         spec = plan.scoring_plan(base, era)
         if output is not None and args is not None:
-            result = run_era(output / era.name, args.archive, base, plan, era,
-                             download=args.download, jobs=args.jobs)
+            result = run_era(
+                output / era.name, args.archive, base, plan, era, download=args.download, jobs=args.jobs
+            )
             if args.check:
                 _check(result, spec, verify_era(published, base, plan, era))
         else:
@@ -231,15 +255,22 @@ def _calibration(base: Study, args: argparse.Namespace | None = None) -> None:
             c = panel["contrasts"]["har_ridge"]
             adjusted = c["adjusted_p"]
             adj = f"{adjusted:.4f}" if adjusted is not None else "     —"
-            print(f"{era.name:8} {panel['horizon']:4}   {raw['qlike']:.4f}     {scaled['qlike']:.4f}   "
-                  f"{c['pct']:+8.2f}%    {c['tests'][0]['p']:.4f}    {adj}         "
-                  f"{scaled['mae_pp'] - raw['mae_pp']:+.3f}")
+            print(
+                f"{era.name:8} {panel['horizon']:4}   {raw['qlike']:.4f}     {scaled['qlike']:.4f}   "
+                f"{c['pct']:+8.2f}%    {c['tests'][0]['p']:.4f}    {adj}         "
+                f"{scaled['mae_pp'] - raw['mae_pp']:+.3f}"
+            )
     if output is not None and args is not None:
         manifest = {
-            "study": plan.study, "design_sha256": plan.digest, "base_protocol": base.digest,
-            "archive_sha256": base.sha256, "source": base.source,
-            "created_utc": datetime.now(timezone.utc).isoformat(), "jobs": args.jobs,
-            "versions": dependency_versions(), "code": code_version(),
+            "study": plan.study,
+            "design_sha256": plan.digest,
+            "base_protocol": base.digest,
+            "archive_sha256": base.sha256,
+            "source": base.source,
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "jobs": args.jobs,
+            "versions": dependency_versions(),
+            "code": code_version(),
             "files": {era.name: _hashes(output / era.name) for era in plan.eras},
         }
         (output / "manifest.json").write_text(_json(manifest), encoding="utf-8")

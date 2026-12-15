@@ -17,8 +17,9 @@ SCRIPT = ROOT / "scripts" / "run_industry.py"
 
 
 def test_checked_in_packet_replays_from_an_unrelated_directory(tmp_path) -> None:
-    result = subprocess.run([sys.executable, str(SCRIPT), "verify"], cwd=tmp_path, capture_output=True,
-                            text=True, timeout=120)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "verify"], cwd=tmp_path, capture_output=True, text=True, timeout=120
+    )
     assert result.returncode == 0, result.stderr
     assert "200,820" in result.stdout and "0.1540" in result.stdout
     assert "Holm" in result.stdout
@@ -35,10 +36,12 @@ def test_no_network_fallback_and_errors_are_short(tmp_path, capsys) -> None:
 
 def test_replicate_to_isolated_folder_and_detect_corruption(tmp_path) -> None:
     panel, plan = example_panel()
-    with (patch("scripts.run_industry.Study.load", return_value=plan),
-          patch("scripts.run_industry.load_archive", return_value={"value": panel})):
+    with (
+        patch("scripts.run_industry.Study.load", return_value=plan),
+        patch("scripts.run_industry.load_archive", return_value={"value": panel}),
+    ):
         assert main(["run", "--out", str(tmp_path)]) == 0
-        folder, = tmp_path.iterdir()
+        (folder,) = tmp_path.iterdir()
         manifest = json.loads((folder / "manifest.json").read_text())
         assert manifest["protocol_sha256"] == plan.digest
         assert manifest["archive_sha256"] == plan.sha256

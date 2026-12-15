@@ -34,7 +34,7 @@ def oracle_variance(state: np.ndarray, horizon: int, shock: np.ndarray | None = 
         raise ValueError("horizon must be positive")
     start = state if shock is None else PERSISTENCE * state - LOADING * shock
     powers = np.arange(horizon) + int(shock is None)
-    weights = PERSISTENCE ** powers
+    weights = PERSISTENCE**powers
     residual_var = LOADING**2 * (1 - weights**2) / (1 - PERSISTENCE**2)
     return TRADING_DAYS * 1e-4 * np.exp(start[:, None] * weights + residual_var / 2).mean(axis=1)
 
@@ -56,8 +56,11 @@ def _paths(seed: int) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarra
 
     def panel(common: np.ndarray) -> pd.DataFrame:
         peers = np.expm1(0.01 * (common[:, None] + 0.4 * idiosyncratic))
-        return pd.DataFrame(np.column_stack([target, peers]), index=dates,
-                            columns=["Target", "Peer1", "Peer2", "Peer3", "Peer4"])
+        return pd.DataFrame(
+            np.column_stack([target, peers]),
+            index=dates,
+            columns=["Target", "Peer1", "Peer2", "Peer3", "Peer4"],
+        )
 
     return panel(driver), panel(independent), state, driver
 
@@ -69,8 +72,12 @@ def control_panels(seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def _paired_run(seed: int, plan: Study) -> dict:
     signal, null, state, driver = _paths(seed)
-    sample = replace(plan, members=tuple(signal.columns), train=TRAIN,
-                     test_start=signal.index[FIRST_ORIGIN].date().isoformat())
+    sample = replace(
+        plan,
+        members=tuple(signal.columns),
+        train=TRAIN,
+        test_start=signal.index[FIRST_ORIGIN].date().isoformat(),
+    )
     data = {}
     for key, x in (("signal", signal), ("null", null)):
         data[key] = forecast_member(x, "Target", sample).predictions
@@ -101,10 +108,24 @@ def run_controls(replications: int = REPLICATIONS, jobs: int = 1) -> dict:
     with threadpool_limits(limits=1), parallel_config(backend="loky", inner_max_num_threads=1):
         runs = Parallel(n_jobs=jobs)(delayed(_paired_run)(seed, plan) for seed in range(replications))
     results = []
-    for (scenario, h) in runs[0]["deltas"]:
+    for scenario, h in runs[0]["deltas"]:
         deltas = [r["deltas"][scenario, h] for r in runs]
-        results.append({"scenario": scenario, "horizon": h, "deltas": deltas,
-                        "mean": float(np.mean(deltas)), "positive": sum(d > 0 for d in deltas)})
+        results.append(
+            {
+                "scenario": scenario,
+                "horizon": h,
+                "deltas": deltas,
+                "mean": float(np.mean(deltas)),
+                "positive": sum(d > 0 for d in deltas),
+            }
+        )
     oracle = {str(h): float(np.mean([r["oracle"][h] for r in runs])) for h in plan.horizons}
-    return {"oracle_expected_gain": oracle, "data": SYNTHETIC_LABEL, "replications": replications, "sessions": N,
-            "first_origin": FIRST_ORIGIN, "train": TRAIN, "results": results}
+    return {
+        "oracle_expected_gain": oracle,
+        "data": SYNTHETIC_LABEL,
+        "replications": replications,
+        "sessions": N,
+        "first_origin": FIRST_ORIGIN,
+        "train": TRAIN,
+        "results": results,
+    }

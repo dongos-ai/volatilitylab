@@ -12,8 +12,13 @@ from src.industry.source import Study
 
 
 def scores_fixture():
-    p = replace(Study.load(), members=("A", "B"), bootstrap_draws=199,
-                sensitivity_blocks=(21, 126), weightings=("value", "equal"))
+    p = replace(
+        Study.load(),
+        members=("A", "B"),
+        bootstrap_draws=199,
+        sensitivity_blocks=(21, 126),
+        weightings=("value", "equal"),
+    )
     days = pd.bdate_range("2017-03-10", periods=610)
     rng = np.random.default_rng(9)
     frames = []
@@ -21,8 +26,16 @@ def scores_fixture():
         for h in p.horizons:
             for member in p.members:
                 z = rng.lognormal(0.0, 0.15, size=len(days) - h)
-                frame = pd.DataFrame({"weighting": w, "horizon": h, "industry": member,
-                                      "date": days[:-h], "label_date": days[h:], "actual": 0.2 * z})
+                frame = pd.DataFrame(
+                    {
+                        "weighting": w,
+                        "horizon": h,
+                        "industry": member,
+                        "date": days[:-h],
+                        "label_date": days[h:],
+                        "actual": 0.2 * z,
+                    }
+                )
                 for m in p.models:
                     frame[m] = rng.uniform(0.15, 0.3, size=len(frame))
                 frames.append(frame)
@@ -42,12 +55,13 @@ def test_metrics_use_individual_losses_then_average_across_industries() -> None:
         loss = ratio - np.log(ratio) - 1
         assert record["qlike"] == pytest.approx(loss.mean())
         assert record["mae_pp"] == pytest.approx(100 * (p.actual - p[name]).abs().mean())
-        assert record["variance_ratio"] == pytest.approx((p.actual**2).sum() / (p[name]**2).sum())
+        assert record["variance_ratio"] == pytest.approx((p.actual**2).sum() / (p[name] ** 2).sum())
         np.testing.assert_allclose(daily[name], loss.groupby(p.date).mean())
     assert len(stats["industry"]) == 2
     assert stats["industry"][0]["name"] == "A"
     assert stats["industry"][0]["qlike"]["peers"] == pytest.approx(
-        2 * daily.peers.mean() - stats["industry"][1]["qlike"]["peers"])
+        2 * daily.peers.mean() - stats["industry"][1]["qlike"]["peers"]
+    )
 
 
 def test_date_statistics_include_every_offset_and_exclude_straddling_targets() -> None:
@@ -94,8 +108,14 @@ def test_holm_family_has_exactly_four_tests_and_no_secondary_or_sensitivity_cell
 
 def test_score_never_drops_a_missing_date_or_member() -> None:
     frame, plan = scores_fixture()
-    for bad in [frame.iloc[1:], frame.assign(own=np.nan), frame.assign(gjr=-1),
-                frame.assign(industry="A"), frame.assign(weighting="value"), frame.assign(horizon=4),
-                frame.assign(label_date=frame.date)]:
+    for bad in [
+        frame.iloc[1:],
+        frame.assign(own=np.nan),
+        frame.assign(gjr=-1),
+        frame.assign(industry="A"),
+        frame.assign(weighting="value"),
+        frame.assign(horizon=4),
+        frame.assign(label_date=frame.date),
+    ]:
         with pytest.raises(ValueError):
             score_study(bad, plan)

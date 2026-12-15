@@ -15,19 +15,18 @@ def circular_means(values: np.ndarray, block: int, draws: int, seed: int) -> np.
     Prefix sums avoid materialising a draws x dates x columns tensor.
     """
     x = np.asarray(values, dtype=float)
-    if (x.ndim != 2 or x.shape[1] == 0 or not np.isfinite(x).all()
-            or not 1 <= block <= len(x) or draws < 2):
+    if x.ndim != 2 or x.shape[1] == 0 or not np.isfinite(x).all() or not 1 <= block <= len(x) or draws < 2:
         raise ValueError("need finite observations, 1 <= block <= dates and at least two draws")
     n, columns = x.shape
     whole, tail = divmod(n, block)
     rng = np.random.default_rng(seed)
     prefix = np.empty((n + block, columns))
     prefix[0] = 0
-    np.cumsum(np.concatenate((x, x[:block - 1])), axis=0, out=prefix[1:])
+    np.cumsum(np.concatenate((x, x[: block - 1])), axis=0, out=prefix[1:])
     sums = prefix[block:] - prefix[:-block]
     out = np.empty((draws, columns))
     for offset in range(0, draws, 128):
-        batch = out[offset:offset + 128]
+        batch = out[offset : offset + 128]
         starts = rng.integers(n, size=(len(batch), whole + bool(tail)))
         # Gather one column at a time. The contiguous reduction both saves
         # memory and makes each draw invariant to the other columns present.
@@ -51,9 +50,17 @@ def block_comparisons(differences: np.ndarray, block: int, draws: int, seed: int
     lo, hi = np.quantile(errors, [0.025, 0.975], axis=0)
     se = np.std(samples, axis=0, ddof=1)
     counts = np.sum(np.abs(errors) >= np.abs(means), axis=0)
-    return [{"block": block, "delta": float(mean), "lo": float(mean - hi[i]), "hi": float(mean - lo[i]),
-                 "se": float(se[i]), "p": float((counts[i] + 1) / (draws + 1))}
-            for i, mean in enumerate(means)]
+    return [
+        {
+            "block": block,
+            "delta": float(mean),
+            "lo": float(mean - hi[i]),
+            "hi": float(mean - lo[i]),
+            "se": float(se[i]),
+            "p": float((counts[i] + 1) / (draws + 1)),
+        }
+        for i, mean in enumerate(means)
+    ]
 
 
 def holm(pvalues: ArrayLike) -> np.ndarray:

@@ -81,8 +81,12 @@ def _read_section(lines: list[str], weighting: str, plan: Study) -> pd.DataFrame
     index = pd.DatetimeIndex(pd.to_datetime(dates, format="%Y%m%d"), name="date")
     if not index.is_unique or not index.is_monotonic_increasing:
         raise ValueError(f"duplicate or unordered dates in {label}")
-    data = pd.DataFrame(values, columns=plan.members, index=index).loc[plan.start:plan.end]
-    if data.empty or data.index[0] > pd.Timestamp(plan.start) + pd.Timedelta(days=7) or data.index[-1] != pd.Timestamp(plan.end):
+    data = pd.DataFrame(values, columns=plan.members, index=index).loc[plan.start : plan.end]
+    if (
+        data.empty
+        or data.index[0] > pd.Timestamp(plan.start) + pd.Timedelta(days=7)
+        or data.index[-1] != pd.Timestamp(plan.end)
+    ):
         raise ValueError(f"archive does not span the requested dates in {label}")
     data = data.replace("", np.nan).astype(float)
     if (not np.isfinite(data.to_numpy()).all()) or data.isin([-99.99, -999]).any().any():
@@ -98,8 +102,11 @@ def parse_archive(raw: bytes, plan: Study) -> dict[str, pd.DataFrame]:
         raise ValueError(f"archive SHA-256 mismatch (got {digest}, expected {plan.sha256})")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         members = z.infolist()
-        if (len(members) != 1 or members[0].filename.lower() != "10_industry_portfolios_daily.csv"
-                or members[0].file_size > _ARCHIVE_LIMIT):
+        if (
+            len(members) != 1
+            or members[0].filename.lower() != "10_industry_portfolios_daily.csv"
+            or members[0].file_size > _ARCHIVE_LIMIT
+        ):
             raise ValueError("expected the single daily industry CSV")
         lines = [line.strip() for line in z.read(members[0]).decode("latin1").splitlines()]
     result = {key: _read_section(lines, key, plan) for key in plan.weightings}
