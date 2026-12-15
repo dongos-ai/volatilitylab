@@ -155,6 +155,20 @@
 .is-note code { overflow-wrap: anywhere; }
 .is-footer { color: var(--muted); padding: 24px 0 44px; margin-top: 40px; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
 
+.is-page .is-download { text-decoration: underline; text-underline-offset: .2em; color: var(--color-teal); font-size: var(--fs-sm); min-height: 28px; }
+.is-download:hover { text-decoration-thickness: 2px; }
+.is-cal { scroll-margin-top: 16px; }
+.is-cal .is-label { margin-bottom: 10px; }
+.is-cal > p:not(.is-note) { color: var(--muted); max-width: 96ch; margin-top: 12px; }
+.is-scale-result { padding: var(--pad); border: 1px solid var(--line); border-radius: 8px; margin-top: 22px; scroll-margin-top: 24px; }
+.is-scale-result .is-robust { margin: 12px 0 0; gap: 24px 48px; }
+.is-scale-result h3 { margin-bottom: 4px; }
+.is-scale-bar { margin: 14px 0 0; }
+.is-scale-bar > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
+.is-scale-bar > div + div { background: var(--color-surface-alt); margin-top: 6px; }
+.is-scale-bar i { background: var(--color-border-strong); height: 6px; display: block; }
+.is-scale-bar:nth-of-type(2) i { background: var(--color-teal); }
+.is-scale-bar:nth-of-type(3) i { background: var(--color-blue); }
 @media (max-width: 1150px) {
   .is-switch { flex-direction: column; gap: 6px; align-items: flex-start; }
   .is-filters { gap: 16px; }
@@ -232,7 +246,7 @@
   @page {
     size: A4;
     margin: 16mm 14mm 17mm;
-    @bottom-left { content: "VolatilityLab   /   Industry study     •     2005–2024"; font: 9pt "Fira Sans", sans-serif; color: darkslategray; }
+    @bottom-left { content: "VolatilityLab   /   Industry study     •     US equities"; font: 9pt "Fira Sans", sans-serif; color: darkslategray; }
     @bottom-right { content: counter(page) "   /   " counter(pages); font: 9pt "Fira Code", monospace; color: darkslategray; }
   }
   .is-page {
@@ -263,7 +277,7 @@
   .is-table .is-jump { text-decoration: none; }
   .is-switch > div { border: none; padding: 0; }
   .is-switch button[aria-pressed="true"] { padding: 0; box-shadow: none; background: none; color: black; }
-  .is-section:has(.is-matrix), .is-section:has(.is-sim), .is-section:has(#is-planned) { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
+  .is-cal, .is-section:has(.is-matrix), .is-section:has(.is-sim), .is-section:has(#is-planned) { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
   .is-filters { flex-wrap: nowrap; gap: 8px; padding: 8px; }
   .is-switch { gap: 2px; }
   .is-switch button { min-height: 20px; }
@@ -282,6 +296,11 @@
   .is-method pre { white-space: pre-wrap; }
   .is-robust { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
   .is-robust p { font-size: 10pt; }
+  .is-cal .is-scale-result .is-robust { grid-template-columns: 43% 1fr; gap: 20px; }
+  .is-scale-result h3 { font-size: 12pt; }
+  .is-scale-bar > div:first-child { font-size: 9pt; }
+  .is-scale-bar { margin-top: 10px; }
   .is-page .is-note { font-size: 9pt; }
+  .is-cal > .is-note code { display: block; margin-top: 6px; }
   .is-footer { padding-block: 6px; margin-top: 12px; }
 }

@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, firefox, webkit } from "playwright";
+import { scaleCsv, scalePanels } from "../src/views/industry/scale.ts";
 import { csvResults, panels } from "../src/views/industry/study.ts";
 
 const file = pathToFileURL(resolve(process.argv[2] ?? "../artifacts/industry-study.html")).href;
@@ -104,10 +105,20 @@ async function inspect(width) {
   const [download] = await Promise.all([page.waitForEvent("download"), button("Export CSV").click()]);
   assert.equal(download.suggestedFilename(), "volatilitylab-industry-scores.csv");
   assert.equal(await readFile(await download.path(), "utf8"), csvResults());
+  await button("See the follow-up test ↓").click();
+  await page.locator("#is-calibration:focus").waitFor();
+  for (const { title, results: panel } of scalePanels) {
+    await button(title + " · " + panel.horizon + " days").click();
+    await page.locator("#is-scale-result:focus").waitFor();
+    assert.equal(await page.locator(".is-scale-bar strong").first().textContent(), panel.metrics.har_ridge.qlike.toFixed(4));
+    await checkWidth(page);
+  }
+  const [followUp] = await Promise.all([page.waitForEvent("download"), button("Export follow-up CSV").click()]);
+  assert.equal(await readFile(await followUp.path(), "utf8"), scaleCsv());
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   assert.deepEqual(results.violations.map((v) => [v.id, v.nodes[0]?.target, v.nodes[0]?.failureSummary]), []);
   assert.deepEqual(issues, []);
-  console.log(`${engine} ${width}px passed. Eight contrasts, keyboard, CSV, offline and automated accessibility checks.`);
+  console.log(`${engine} ${width}px passed. Both studies, keyboard, CSV, offline and automated accessibility checks.`);
   await context.close();
 }
 

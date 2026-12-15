@@ -43,3 +43,20 @@ test("CSV always exports the full family, including failures and controls", () =
   assert.equal(signed(-0.000001, 2), "0.00");
   assert.equal(signed(0.0471, 2), "+0.05");
 });
+
+test("the earlier and recent samples stay separate and the hindsight identity reconciles", async () => {
+  const { scalePanels, scaleCsv, gapBreakdown } = await import("../src/views/industry/scale.ts");
+  assert.equal(scalePanels.length, 4);
+  for (const { era, results: p } of scalePanels) {
+    assert.equal(p.contrasts.har_ridge.adjusted_p == null, era === "recent");
+    const parts = gapBreakdown(p);
+    assert.ok(Math.abs(parts.gap - parts.scale - parts.residual) < 1e-10);
+    assert.equal(parts.fullHar, p.metrics.har_ridge.qlike);
+    assert.ok(Math.abs(parts.rawGjr - p.metrics.gjr.qlike) < 1e-10);
+    assert.equal(p.industry.filter((r) => r.qlike.har_ridge > r.qlike.har_ridge_504).length, p.horizon === 5 ? 10 : 9);
+  }
+  const lines = scaleCsv().trim().split("\r\n");
+  assert.equal(lines.length, 33);
+  assert.ok(lines.some((row) => row.startsWith("earlier,5,har_ridge_504,") && row.endsWith(",0.0062")));
+  assert.ok(lines.some((row) => row.startsWith("recent,5,har_ridge_504,") && row.endsWith(",")));
+});

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useRoute } from "../../lib/useRoute";
+import { Calibration } from "./Calibration";
+import { saveScores } from "./export";
 import { IndustryMatrix, Ranking } from "./Breakdown";
 import { Estimate, Robustness, SimulationEvidence } from "./Evidence";
 import { PathChart } from "./PathChart";
@@ -22,15 +24,6 @@ function Switch<T extends string | number>({ title, options, value, change }: {
   );
 }
 
-function downloadScores() {
-  const url = URL.createObjectURL(new Blob([csvResults()], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "volatilitylab-industry-scores.csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function PrimaryTable({ update, choice }: { update: (choice: Choice) => void; choice: Choice }) {
   return (
     <section className="is-section" aria-labelledby="is-planned">
@@ -46,7 +39,7 @@ function PrimaryTable({ update, choice }: { update: (choice: Choice) => void; ch
               const active = choice.w === "value" && p.horizon === choice.h && choice.vs === vs;
               return (
                 <tr key={vs + p.horizon} className={active ? "is-highlight" : ""}>
-                  <th scope="row"><button type="button" className="is-jump" onClick={() => {
+                  <th scope="row"><button type="button" className="is-jump is-primary-jump" onClick={() => {
                     update({ w: "value", h: p.horizon === 5 ? 5 : 20, vs });
                     document.getElementById("is-filters")?.focus();
                   }}>{labels[vs]} · {p.horizon} days <span className="is-screen-only" aria-hidden="true">↗</span></button></th>
@@ -87,7 +80,7 @@ export default function IndustryStudy({ standalone = false }: { standalone?: boo
           <div className="is-actions">
             {!standalone && <a href="#/overview">Dashboard</a>}
             <button type="button" onClick={() => window.print()}>Print</button>
-            <button type="button" className="is-export" onClick={downloadScores}>
+            <button type="button" className="is-export" onClick={() => saveScores(csvResults(), "volatilitylab-industry-scores.csv")}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/>
               </svg>Export CSV
@@ -121,7 +114,10 @@ export default function IndustryStudy({ standalone = false }: { standalone?: boo
         <aside className="is-rule is-interpret">
           <b>Why the scoring rule matters.</b> HAR ridge had the smallest absolute volatility error in all four samples.
           In this sample, realised variance averaged <strong>{panel.metrics.har_ridge.variance_ratio.toFixed(2)} times</strong> its prediction.
-          Large underestimates can outweigh many small errors under QLIKE.
+          Large underestimates can outweigh many small errors under QLIKE.{" "}
+          <button type="button" className="is-screen-only is-download" onClick={() => {
+            document.getElementById("is-calibration")?.focus();
+          }}>See the follow-up test ↓</button>
         </aside>
         <p className="is-rule">
           <b>How much does one shock matter?</b> For value-weighted portfolios at 20 days,
@@ -132,6 +128,7 @@ export default function IndustryStudy({ standalone = false }: { standalone?: boo
         <Ranking panel={panel} vs={vs} />
         <PrimaryTable update={update} choice={choice} />
         <Robustness panel={panel} vs={vs} />
+        <Calibration />
         <SimulationEvidence />
         <section className="is-section is-method" aria-labelledby="is-method">
           <h2 id="is-method">Reproduce the experiment</h2>

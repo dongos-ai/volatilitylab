@@ -15,6 +15,8 @@ WORKDIR /build
 COPY design/ design/
 COPY research/industry/evidence/summary.json research/industry/evidence/summary.json
 COPY research/industry/controls.json research/industry/controls.json
+COPY research/calibration/evidence/earlier/summary.json research/calibration/evidence/earlier/summary.json
+COPY research/calibration/evidence/recent/summary.json research/calibration/evidence/recent/summary.json
 COPY web/package.json web/package-lock.json web/
 RUN npm --prefix web ci --no-audit --no-fund
 COPY web/ web/
