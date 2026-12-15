@@ -43,9 +43,10 @@ def audit_member_rows(
 ) -> None:
     """Reconstruct the targets and all nine forecasts without the model code.
 
-    The log-link scores check convex optimality. The GJR recursion verifies
-    the stored dynamics and forecasts but cannot establish a global optimum.
+    The log-link scores check convex optimality. For GJR, check necessary
+    fit conditions and the scalar recursion. Neither proves global optimality.
     """
+    from src.industry.gjr_audit import audit_gjr_fit
     from src.industry.walk import validate_ledger
 
     dates = simple.index
@@ -64,6 +65,7 @@ def audit_member_rows(
     ):
         raise ValueError("invalid convergence or persistence diagnostic")
     for name in plan.members:
+        gjr_by_close = {}
         inputs = reference_inputs(simple, name)
         r = np.log1p(simple[name].to_numpy())
         squared = r**2
@@ -95,8 +97,14 @@ def audit_member_rows(
                     raise ValueError("invalid training or forecast boundary")
                 rho = fit.gjr_alpha + fit.gjr_gamma / 2 + fit.gjr_beta
                 _check_vector(rho, fit.gjr_persistence, "GJR persistence")
-                # Initialise from scratch and run a scalar, forward recurrence.
                 first = t + 1 - plan.train
+                coefficients = (fit.gjr_omega, fit.gjr_alpha, fit.gjr_gamma, fit.gjr_beta)
+                if t not in gjr_by_close:
+                    audit_gjr_fit(r[first : t + 1], coefficients)
+                    gjr_by_close[t] = coefficients
+                elif gjr_by_close[t] != coefficients:
+                    raise ValueError("GJR coefficients differ between horizons")
+                # Initialise from scratch and run a scalar, forward recurrence.
                 v = max(float(squared[first : first + 63].mean()), 1e-8 * squared[first : t + 1].mean())
                 for i in range(first, end):
                     news = fit.gjr_alpha + (fit.gjr_gamma if r[i] < 0 else 0)

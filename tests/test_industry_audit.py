@@ -163,3 +163,29 @@ def test_forged_intercept_and_predictions_still_fail_the_training_score(regressi
     predictions.loc[: plan.refit - 1, "own"] *= np.exp(0.1)
     with pytest.raises(ValueError, match="own.*optimality"):
         audit_member_rows(data, predictions, fits, plan)
+
+
+def test_consistent_but_unfitted_gjr_ledger_fails_training_check(regression_sample):
+    """Replacing all dynamics together passes scalar replay but fails the fit conditions."""
+    data, plan, result = regression_sample
+    constant = 0.002
+    fits = result.refits.assign(
+        gjr_omega=constant,
+        gjr_alpha=0.0,
+        gjr_gamma=0.0,
+        gjr_beta=0.0,
+        gjr_persistence=0.0,
+        gjr_next_variance=constant,
+    )
+    predictions = result.predictions.assign(gjr=np.sqrt(252 * constant))
+    with pytest.raises(ValueError, match="GJR.*optimality"):
+        audit_member_rows(data, predictions, fits, plan)
+
+
+def test_gjr_fit_is_shared_between_horizons(regression_sample):
+    data, plan, result = regression_sample
+    fits = result.refits.copy()
+    ix = fits.index[fits.horizon == plan.horizons[1]][0]
+    fits.loc[ix, "gjr_omega"] = np.nextafter(fits.loc[ix, "gjr_omega"], np.inf)
+    with pytest.raises(ValueError, match="GJR.*horizons"):
+        audit_member_rows(data, result.predictions, fits, plan)
