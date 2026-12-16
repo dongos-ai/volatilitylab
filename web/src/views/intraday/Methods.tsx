@@ -1,17 +1,19 @@
 import { Table } from "./Table";
 import { Toggle, type Selection } from "./Controls";
 import { assets, controls, count, format, horizons, native, repo, results, sources, tape } from "./study";
+import timer from "../../../../research/intraday/study-timing.json" with { type: "json" };
 import depth from "../../../../research/intraday/depth/summary.json" with { type: "json" };
 
 const checks = [
   ["Research design", "protocol.md"], ["Same-shock pairing", "pairing.md"], ["Supplementary tests", "diagnostics.md"],
   ["Exposure and fees", "economics.md"], ["Quote size and delay", "quotes.md"], ["Two-venue replay", "tape.md"],
   ["Side and timing test", "depth.md"], ["Eight new markets", "replication.md"],
-  ["AVAX failure analysis", "influence.md"], ["Sampling clock", "sampling.md"], ["Second exchange", "venue.md"], ["Weekly slope", "constraint.md"], ["Market selection", "universe.md"], ["Interval audit", "intervals.md"], ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"],
+  ["AVAX failure analysis", "influence.md"], ["Sampling clock", "sampling.md"], ["Second exchange", "venue.md"], ["Weekly slope", "constraint.md"], ["Market selection", "universe.md"], ["Interval audit", "intervals.md"], ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"], ["Replaying a forecast", "forward-replay.md"],
 ] as const;
 
 export function Methods({ c, set }: Selection) {
   const { workers } = c;
+  const full = timer.summary;
   const minutes = assets.reduce((s,a) => s + results.data[a].minutes, 0);
   const data = [tape.totals, depth.totals].reduce((s,t) => s + t.trades + t.quotes, 0);
   return <>
@@ -92,6 +94,9 @@ export function Methods({ c, set }: Selection) {
           })}</tbody>
         </Table>
         <p className="vl-note">¹ NumPy and pandas reference. Medians of {native.repeats} samples at matching parallelism on {native.host.cpu}. Excludes data access and model fitting. Results depend on hardware and workload.</p>
+        <h3>How much time did C++ save overall?</h3>
+        <p>With one worker and the archives on disk, the median time fell from {format(full.reference_seconds, 2)} to {format(full.native_seconds, 2)} seconds. That’s <strong>{format(full.percent_less_time, 2)}% less time</strong> across {timer.paired_ns.length} paired runs. Both versions read data, fit models and check the results.</p>
+        <a href={sources + "native.md#the-whole-study"}>Inspect individual runs ↗</a>
       </section>
     </div>
   </>;

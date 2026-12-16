@@ -34,6 +34,33 @@ The maximum absolute difference divided by one plus the absolute reference value
 
 A counting allocator recorded peak live requests of **85,504 bytes per stream** for ring and tree storage, excluding allocator overhead, the fixed-size object, output and input arrays. Across complete streams 1,624 to 1,793 allocation calls occurred, including initial growth and replacing nodes after gaps. The complete benchmark process including data preparation and all workers reached approximately 1.27 GiB of resident memory.
 
+## The whole study
+
+**The full study took 6.97% less time with both native kernels.** Median wall time fell from 55.438 s to 51.575 s, a ratio of 1.075×. The native path finished earlier in all eight pairs. The median of the eight paired savings was 3.918 s.
+
+We timed `python -I scripts/run_intraday.py run --check` in a new process on each run. The only change to the calculation was switching on `--native`. Both paths started with the same 236 archives on disk and a fresh output directory. Each read and checked the archives, rebuilt the UTC grid, produced all six forecasts, estimated seven quantiles, wrote private panels, computed scores and account paths, and checked the results against the release. Process startup, file writes and verification count toward the totals. The initial download, compilation, later removal of temporary files, the independent solver and the extended studies are outside these times.
+
+| Pair | First path | NumPy and pandas (s) | With C++ (s) | Seconds saved |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | NumPy | 54.824 | 52.021 | +2.803 |
+| 2 | C++ | 55.698 | 51.828 | +3.870 |
+| 3 | NumPy | 55.210 | 51.449 | +3.761 |
+| 4 | C++ | 55.481 | 51.515 | +3.965 |
+| 5 | NumPy | 55.776 | 51.634 | +4.143 |
+| 6 | C++ | 55.395 | 51.143 | +4.253 |
+| 7 | NumPy | 55.357 | 51.666 | +3.690 |
+| 8 | C++ | 55.680 | 51.411 | +4.268 |
+
+The [timing record](study-timing.json) includes both excluded warm-ups, nanoseconds for each measured pair, thread limits, source hashes and host details. The order alternates across pairs to balance which implementation runs first. Both commands process one market at a time. Archive parsing, regression, inference and accounting remain common to the two paths. Optimising a few numerical operations can therefore save only part of the total wall time. A shared machine with a warm filesystem cache limits what these measurements say about other systems.
+
+To [repeat the measurement](../../scripts/benchmark_study.py) with a populated cache, run these commands from the root. The first command checks the published timings without fetching or fitting anything. The second performs 18 full study runs, including the two warm-ups, and requires the full environment and C++17.
+
+```sh
+python -I scripts/benchmark_study.py --verify
+python -I scripts/benchmark_study.py --cache data_cache/intraday --out artifacts/native/study-timing.json
+python -I scripts/benchmark_study.py --verify artifacts/native/study-timing.json
+```
+
 ## Why one tree is enough
 
 A stream receives historical realised-to-forecast variance ratios as each outcome becomes available. The cutoff logic stays in [the rolling estimator](../../src/intraday/walk.py). The engine sees one number per hour, including a missing marker when that hour cannot be scored.

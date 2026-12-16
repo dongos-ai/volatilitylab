@@ -144,8 +144,8 @@ def reference(b):
     b.begin(
         "Reproducibility",
         "What a second implementation checks",
-        "An independently coded solver reproduces all four primary decisions. Both implementations "
-        "share the same specification and data. External replication remains open.",
+        "A second solver reproduces all four primary decisions on the same data. "
+        "External replication remains open.",
         section="methods",
     )
     b.para(
@@ -161,6 +161,7 @@ def reference(b):
     )
     b.heading("Which operations got faster?")
     p = data("evidence/native.json")
+    run = data("study-timing.json")["summary"]
     b.table(
         ["Kernel, one worker", "Reference", "C++17", "Ratio"],
         [
@@ -181,7 +182,9 @@ def reference(b):
     b.para(
         "The native implementation shares an ordered tree across seven quantiles, updates rank cursors "
         "and expires observations on a ring by elapsed time. Each update costs O(log W + K) for a window "
-        "of W hours and K fixed quantiles. The full native run also passed the independent panel checks."
+        "of W hours and K fixed quantiles. Across eight pairs, median time for the full checked study "
+        f"fell from {run['reference_seconds']:.2f} to {run['native_seconds']:.2f} seconds "
+        f"({run['percent_less_time']:.2f}% less), including archive reads, model fits and scoring."
     )
     b.aside(
         "<b>What remains open.</b> The main interaction failed its planned tests. The restriction "

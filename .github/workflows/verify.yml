@@ -67,6 +67,7 @@ jobs:
         run: |
           python -m src.intraday.native test --sanitize
           python scripts/benchmark_native.py --verify
+          python -I scripts/benchmark_study.py --verify
 
   evidence:
     name: Evidence, paired controls and same-host regression

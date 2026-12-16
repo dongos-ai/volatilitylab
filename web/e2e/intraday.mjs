@@ -264,6 +264,7 @@ async function run(width) {
     assert.equal(await page.getByRole("link", { name:"Offline study ZIP" }).count(), online ? 1 : 0);
     await button("4").click();
     await visible("tbody","17.11×");
+    await visible("strong","6.97% less time");
     await audit();
     await page.goBack();
     await page.getByRole("button", {name:"1", exact:true, pressed:true}).waitFor();
