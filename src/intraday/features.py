@@ -156,4 +156,7 @@ def targets(table: pd.DataFrame, h: int, sampling: int = 1) -> pd.Series:
     if sampling not in (1, 5) or h < 1:
         raise ValueError("invalid horizon or sampling interval")
     hourly = table.rv if sampling == 1 else table.rv5
-    return (hourly.rolling(h).mean().shift(-h - PLAN["embargo_hours"]) * ANNUAL).clip(lower=FLOOR)
+    # Join on the actual maturity clock. Do not infer elapsed time by counting stored rows.
+    by_maturity = (hourly.rolling(h).mean() * ANNUAL).clip(lower=FLOOR)
+    maturity = table.index + (h + PLAN["embargo_hours"]) * HOUR
+    return by_maturity.reindex(maturity).set_axis(table.index)

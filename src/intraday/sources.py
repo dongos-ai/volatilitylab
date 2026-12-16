@@ -230,7 +230,11 @@ def unpack(payload: bytes, name: str) -> pd.DataFrame:
     scale = 1000 if first.year >= 2025 else 1
     delta = 60_000 * scale
     short = (raw.end >= raw.start) & (raw.end < raw.start + delta - 1)
-    quarantine = short & (raw.start.shift(-1) - raw.start >= 2 * delta) & (raw.start % delta == 0)
+    # Quarantine on the bar's own timestamp with no dependency on the next trade.
+    outage = pd.Timestamp("2023-03-24T12:39:00Z").value // 1_000_000
+    quarantine = short & (raw.start == outage)
+    if quarantine.sum() > 1:
+        raise ValueError("duplicate abbreviated bar")
     bars = validate_bars(raw.loc[~quarantine].copy(), scale)
     bars.attrs["quarantined"] = int(quarantine.sum())
     if bars.index[0] < first or bars.index[-1] >= first + pd.offsets.MonthBegin():

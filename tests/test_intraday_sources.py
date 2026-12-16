@@ -78,12 +78,15 @@ def test_universe_and_switch():
     assert all(x.startswith("https://") for x in urls)
 
 
-def test_shortened_minute_before_outage_is_quarantined_only_with_a_gap():
+def test_known_shortened_minute_is_quarantined_without_reading_the_next_bar():
     t = 1679661540000
     name = "BTCUSDT-1m-2023-03.zip"
     short = bar("BTC", t).replace(str(t + 59999), str(t + 41646))
     sample = bar("BTC", t - 60000) + short + bar("BTC", t + 81 * 60000)
     df = unpack(package(name, sample), name)
     assert len(df) == 2 and df.attrs["quarantined"] == 1
+    early = unpack(package(name, bar("BTC", t - 60000) + short), name)
+    assert len(early) == 1 and early.attrs["quarantined"] == 1
+    unknown = bar("BTC", t - 60000).replace(str(t - 1), str(t - 3100))
     with pytest.raises(ValueError):
-        unpack(package(name, short + bar("BTC", t + 60000)), name)
+        unpack(package(name, unknown + bar("BTC", t + 60000)), name)
