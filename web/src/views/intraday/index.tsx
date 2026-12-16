@@ -72,8 +72,10 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
     if (standalone) document.title = sections[chapter] + " · Intraday study | VolatilityLab";
   }, [chapter, standalone]);
   const base = standalone ? "./" : host;
-  const paper = standalone && location.pathname.endsWith("/VolatilityLab-Intraday.html")
-    ? "./VolatilityLab-Intraday.pdf" : base + "paper.pdf";
+  const generated = standalone && location.pathname.endsWith("/intraday-study.html");
+  const extracted = standalone && location.pathname.endsWith("/VolatilityLab-Intraday.html");
+  const paper = generated ? "./intraday-study.pdf" : extracted ? "./VolatilityLab-Intraday.pdf" : base + "paper.pdf";
+  const industry = generated ? "./industry-study.html" : standalone ? "./industry.html" : "#/industry";
   return <div className="vl-study">
     <a className="vl-skip" href="#vl-content" onClick={event => {
       const target = document.getElementById("vl-content");
@@ -125,7 +127,7 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
       <div id="vl-content" tabIndex={-1}><Chapter key={resetCount} c={c} set={set} /></div>
       <footer className="vl-foot">
         <p>Research & education only. Historical data and simulations have limitations. No orders are placed.</p>
-        <div><a href={standalone ? base + "industry.html" : "#/industry"}>Industry study</a>
+        <div><a href={industry}>Industry study</a>
           {location.protocol !== "file:" && <a href={base + "VolatilityLab-Intraday.zip"} download>Offline study ZIP</a>}
           <a href={repo}>Source code ↗</a>
           <a href="#/intraday" onClick={reset}>Reset study</a>

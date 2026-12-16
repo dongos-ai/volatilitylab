@@ -62,6 +62,15 @@ async function run(width) {
     await visible("h1", "fast reversal");
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.evaluate(() => [...document.fonts].filter(f => f.status === "loaded").length >= 4));
+    // The local build, extracted download and published site have distinct companion filenames.
+    const generated = url.endsWith("/intraday-study.html");
+    const zipped = url.endsWith("/VolatilityLab-Intraday.html");
+    const pdf = generated ? "intraday-study.pdf" : zipped ? "VolatilityLab-Intraday.pdf" : "paper.pdf";
+    const archive = generated ? "industry-study.html" : "industry.html";
+    const paperLink = await page.locator("a.vl-paper").evaluate(el => el.href);
+    const previousLink = await page.getByRole("link", {name:"Industry study", exact:true}).evaluate(el => el.href);
+    assert.equal(paperLink, new URL(pdf, url).href);
+    assert.equal(previousLink, new URL(archive, url).href);
     const slider = page.getByRole("slider");
     const lastDay = await slider.getAttribute("aria-valuenow");
     const reset = page.getByRole("link", {name:"Reset study",exact:true});

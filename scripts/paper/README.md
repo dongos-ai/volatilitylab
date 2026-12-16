@@ -5,11 +5,14 @@ Run from the repository root on Python 3.14 and Node.js 24. The browser build su
 ```sh
 python -m pip install -r scripts/paper/requirements.txt
 npm --prefix web ci --ignore-scripts
+npm --prefix web run study
 npm --prefix web run intraday
 python -m scripts.paper
 python -m scripts.paper --check docs/intraday-study.pdf
 python scripts/package_intraday.py --check docs/VolatilityLab-Intraday.zip --site artifacts/review
 ```
+
+`artifacts/intraday-study.html` links to the two local builds `intraday-study.pdf` and `industry-study.html` beside it. For distribution, use the ZIP or the site so the relative links use the published filenames. Both include the original released industry study.
 
 - The first render writes `artifacts/intraday-study.pdf`. It requires six prospective issues and twelve complete settlements by default. The optional `--draft` flag permits layout work while collecting the pilot. That render labels the cover and retains blank cells for unobserved results.
 - A fresh render must recover the full text in extraction order. The page count, bookmarks, layout bounds, metadata, font mappings, embedded glyphs, character widths, link actions and destinations, page drawing commands and extracted text are checked. PDF stream compression alone can differ across systems. This compares document structure. Review rendered pages as well.
