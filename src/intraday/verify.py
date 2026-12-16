@@ -72,13 +72,15 @@ def read_daily(path: Path) -> pd.DataFrame:
     return d
 
 
+def _nonnegative(value) -> bool:
+    return type(value) is float and 0 <= value < math.inf
+
+
 def _loss(group: dict, n: int, means: dict | None = None) -> None:
     match(group["n"], n, "sample size")
     values = group["means"]
     require(
-        n > 0
-        and set(values) == set(MODELS)
-        and all(type(v) is float and 0 <= v < math.inf for v in values.values()),
+        type(n) is int and n > 0 and set(values) == set(MODELS) and all(map(_nonnegative, values.values())),
         "mean loss",
     )
     if means is not None:
@@ -117,13 +119,14 @@ def _rates(spec: dict, n: int) -> None:
     )
     hit = [spec["hit"][q] for q in QUANTILES]
     levels = [spec["coverage"][p] for p in ("50", "80", "90")]
+    require(all(set(row) == {"rate", "width_pp"} for row in levels), "coverage fields")
     rates = [row["rate"] for row in levels]
     widths = [row["width_pp"] for row in levels]
     require(
-        hit == sorted(hit)
+        all(map(_nonnegative, [*hit, *rates, *widths, *spec["pinball"].values(), spec["pinball_pp"]]))
+        and hit == sorted(hit)
         and rates == sorted(rates)
-        and widths == sorted(widths)
-        and all(math.isfinite(x) and x >= 0 for x in [*widths, *spec["pinball"].values()]),
+        and widths == sorted(widths),
         "nested intervals",
     )
     for f in hit + rates:
@@ -157,6 +160,28 @@ def _calibration(p: dict) -> None:
         match(total, aggregate(parts), model + " pooled calibration")
 
 
+def _weekly_fit(rec: dict, refits: int) -> None:
+    require(set(rec) == {"count", "negative", "q10", "median", "q90", "max_gradient"}, "weekly fields")
+    match(rec["count"], refits, "refit count")
+    n = rec["negative"]
+    values = (rec["q10"], rec["median"], rec["q90"])
+    require(
+        type(n) is int
+        and 0 <= n <= refits
+        and all(type(x) is float and math.isfinite(x) for x in values)
+        and values[0] <= values[1] <= values[2]
+        and _nonnegative(rec["max_gradient"])
+        and rec["max_gradient"] < 1e-9,
+        "weekly fit",
+    )
+    # A linear quantile lies between order statistics floor((N-1)p) and ceil((N-1)p).
+    # If it is negative the lower neighbour must be negative. Otherwise the upper one is nonnegative.
+    for decile, value in zip((1, 5, 9), values, strict=True):
+        lower, remainder = divmod(decile * (refits - 1), 10)
+        upper = lower + int(remainder != 0)
+        require(n > lower if value < 0 else n <= upper, "coefficient signs")
+
+
 def _panel(p: dict, daily: pd.DataFrame, h: int, contrasts: dict, refits: int) -> None:
     n = len(daily) * 24 * len(ASSETS)
     _loss(p, n, daily.mean().to_dict())
@@ -173,11 +198,18 @@ def _panel(p: dict, daily: pd.DataFrame, h: int, contrasts: dict, refits: int) -
     _calibration(p)
     require(set(p["decomposition"]) == set(PLAN["primary"]), "decompositions")
     for k, gain in p["decomposition"].items():
-        require(gain["penalty"] >= 0, "convex remainder")
+        require(
+            set(gain) == {"linear", "delta", "penalty"}
+            and all(type(v) is float and math.isfinite(v) for v in gain.values())
+            and gain["penalty"] >= 0,
+            "convex remainder",
+        )
         match(gain["delta"], p["deltas"][k], "loss difference")
         match(gain["linear"] - gain["penalty"], gain["delta"], "score identity")
     lag = p["stale"]
-    require(lag["extra_hours"] == 168 and set(lag["loss"]) == set(STALE), "stale estimates")
+    require(set(lag) == {"extra_hours", "loss", "gains"}, "stale fields")
+    match(lag["extra_hours"], 168, "extra training delay")
+    require(set(lag["loss"]) == set(STALE) and all(map(_nonnegative, lag["loss"].values())), "stale loss")
     match(
         lag["gains"],
         {k: v - lag["loss"][CANDIDATE] for k, v in lag["loss"].items() if k != CANDIDATE},
@@ -185,15 +217,52 @@ def _panel(p: dict, daily: pd.DataFrame, h: int, contrasts: dict, refits: int) -
     )
     require(set(p["coefficients"]) == set(ASSETS), "coefficient markets")
     for rec in p["coefficients"].values():
-        require(
-            rec["count"] == refits
-            and 0 <= rec["negative"] <= refits
-            and rec["q10"] <= rec["median"] <= rec["q90"]
-            and 0 <= rec["max_gradient"] < 1e-6,
-            "weekly fit",
-        )
+        _weekly_fit(rec, refits)
     for key in ("mae_pp", "variance_ratio"):
-        require(set(p[key]) == set(MODELS) and all(v > 0 for v in p[key].values()), key)
+        require(set(p[key]) == set(MODELS) and all(_nonnegative(v) and v > 0 for v in p[key].values()), key)
+
+
+def _source(q: dict, dates: set[str]) -> None:
+    counts = {
+        "minutes",
+        "hours",
+        "trades",
+        "zero_trades",
+        "flat_returns",
+        "valid_hours",
+        "missing_minutes",
+        "short_minutes",
+    }
+    require(
+        set(q) == counts | {"max_abs_return_bp", "missing_by_day"}
+        and all(type(q[k]) is int and q[k] >= 0 for k in counts)
+        and _nonnegative(q["max_abs_return_bp"]),
+        "source fields",
+    )
+    gaps = q["missing_by_day"]
+    require(
+        isinstance(gaps, dict)
+        and gaps.keys() <= dates
+        and all(type(v) is int and 1 <= v <= 1440 for v in gaps.values())
+        and sum(gaps.values()) == q["missing_minutes"]
+        and q["short_minutes"] <= min(1, gaps.get("2023-03-24", 0)),
+        "source gaps",
+    )
+    # The first hour lacks a prior close. Each missing minute spoils at most two hours.
+    first = int(PLAN["first"] not in gaps)
+    least_bad = first + sum((count + 59) // 60 for count in gaps.values())
+    require(
+        q["hours"] == 24 * len(dates)
+        and q["minutes"] + q["missing_minutes"] == 60 * q["hours"]
+        and 0 < 60 * q["valid_hours"] < q["minutes"]
+        and least_bad <= q["hours"] - q["valid_hours"] <= 1 + 2 * q["missing_minutes"]
+        and q["zero_trades"] <= q["minutes"]
+        and q["trades"] >= q["minutes"] - q["zero_trades"]
+        and (q["trades"] == 0) == (q["zero_trades"] == q["minutes"])
+        and q["flat_returns"] + int(q["max_abs_return_bp"] > 0) < q["minutes"]
+        and (q["max_abs_return_bp"] > 0 or q["flat_returns"] >= 60 * q["valid_hours"]),
+        "source accounting",
+    )
 
 
 def verify_summary(summary: dict, day: pd.DataFrame) -> None:
@@ -204,16 +273,15 @@ def verify_summary(summary: dict, day: pd.DataFrame) -> None:
         "research design",
     )
     require(set(summary["data"]) == set(ASSETS) and set(summary["periods"]) == set(PERIODS), "coverage")
-    hrs = (pd.Timestamp(PLAN["last_exclusive"]) - pd.Timestamp(PLAN["first"])).days * 24
+    calendar = pd.date_range(PLAN["first"], PLAN["last_exclusive"], inclusive="left")
+    source_dates = set(calendar.strftime("%Y-%m-%d"))
+    blocked = set()
     for q in summary["data"].values():
-        require(
-            q["minutes"] + q["missing_minutes"] == 60 * hrs
-            and q["hours"] == hrs
-            and sum(q["missing_by_day"].values()) == q["missing_minutes"]
-            and 0 <= q["short_minutes"] <= q["missing_minutes"]
-            and 0 < q["valid_hours"] <= hrs,
-            "source accounting",
-        )
+        _source(q, source_dates)
+        # A gap removes a target on its own date. The 168-hour feature then
+        # loses at least one origin on each of the next seven UTC dates.
+        for d in q["missing_by_day"]:
+            blocked.update(pd.date_range(d, periods=8).strftime("%Y-%m-%d"))
     fits = pd.date_range(
         PLAN["start_test"], PLAN["last_exclusive"], freq=f"{PLAN['refit_hours']}h", inclusive="left", tz="UTC"
     )
@@ -224,6 +292,10 @@ def verify_summary(summary: dict, day: pd.DataFrame) -> None:
         require(
             s["start"] == start and s["end_exclusive"] == end and set(s["panels"]) == set(map(str, HORIZONS)),
             "period boundaries",
+        )
+        require(
+            type(s["days"]) is int and all(d in s["excluded"] for d in blocked if start <= d < end),
+            "incomplete source date counted as complete",
         )
         contrasts = inference(d, primary=period == "primary")
         for h in HORIZONS:
