@@ -11,11 +11,13 @@ research/intraday/** text eol=lf
 research/intraday/**/*.gz binary
 src/intraday/*.py text eol=lf
 src/models/variance.py text eol=lf
+src/evaluation/paired.py text eol=lf
 native/*.cpp text eol=lf
 native/*.h text eol=lf
 scripts/*.py text eol=lf
 # The portable bundle includes the project licence and the static published study.
 LICENSE text eol=lf
+web/public/favicon.svg text eol=lf
 scripts/paper/*.py text eol=lf
 docs/VolatilityLab-Intraday.zip binary
 docs/intraday-study.pdf binary

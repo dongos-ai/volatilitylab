@@ -51,6 +51,24 @@ def test_fixed_zip_and_staged_site(tmp_path):
         pack.site(folder, files, zip_bytes, preview)
 
 
+@pytest.mark.parametrize("bad", ["prefix", "suffix", "second", "store"])
+def test_no_hidden_members_or_unexpected_compression(bad):
+    files = {pack.HTML: b"html", pack.PAPER: b"report"}
+    archive = pack.package(files)
+    stored = io.BytesIO()
+    with zipfile.ZipFile(stored, "w") as z:
+        for name, body in files.items():
+            z.writestr(name, body)
+    changed = {
+        "prefix": b"not part of the release" + archive,
+        "suffix": archive + b"more than just the release",
+        "second": archive + archive,
+        "store": stored.getvalue(),
+    }[bad]
+    with pytest.raises(ValueError):
+        pack.verify(changed, files)
+
+
 def test_reject_stale_script_or_wrong_report(tmp_path):
     page = tmp_path / "sample.html"
     page.write_text("<script>invalid()</script>", encoding="utf-8")

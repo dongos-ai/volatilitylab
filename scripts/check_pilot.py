@@ -20,6 +20,13 @@ REPO = "dongos-ai/volatilitylab"
 ISSUER = "818758c064b11ec841c4c2df6cec938d4e07512e"
 STARTS = tuple(f"2026-12-16T{h:02}:00:00+00:00" for h in (6, 7, 12, 13, 18, 19))
 RECEIPTS = STUDY / "pilot.json"
+# The schedule itself links the first issue and its public workflow.
+FIRST_ISSUE = {
+    "commit": "34933ca6d5b59abc42df8e51352539927c14fc93",
+    "created": "2026-12-16T05:21:21Z",
+    "run": 49725739565,
+    "hash": "8bd2c3255229355c9cdcd6259fa1eefa5d710955b6863fad06ffbf7552ee16f4",
+}
 SCHEDULE = {
     "run": 49726017678,
     "commit": "99e7f77ddafa576ef03fffae2ba685493c198ecc",
@@ -92,6 +99,16 @@ def check(events: list[dict], proof: dict, *, online=False, final=False) -> dict
         timestamp = pd.Timestamp(row["created"])
         recorded = pd.Timestamp(event["recorded"])
         require(timestamp >= recorded.floor("s") and (last is None or timestamp >= last), "publication order")
+        if last is None:
+            require(
+                all(row[k] == v for k, v in FIRST_ISSUE.items())
+                and event["type"] == "issue"
+                and event["body"]["start"] == STARTS[0],
+                "first issue differs from the one linked in the schedule",
+            )
+            require(timestamp + pd.Timedelta(seconds=1) <= announced, "first issue after schedule")
+        else:
+            require(announced + pd.Timedelta(seconds=1) <= timestamp, "additional record before schedule")
         last = timestamp
         if event["type"] == "issue":
             b = event["body"]

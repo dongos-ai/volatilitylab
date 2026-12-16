@@ -151,6 +151,28 @@ def test_check_schedule_offline(sample, monkeypatch, field, value):
         pilot.check(*sample)
 
 
+@pytest.mark.parametrize(
+    "key,other",
+    [
+        ("commit", "a" * 40),
+        ("run", 49725739566),
+        ("created", "2026-12-16T05:59:59Z"),
+        ("created", "2026-12-16T05:21:22Z"),
+    ],
+)
+def test_schedule_names_the_exact_first_public_batch(sample, key, other):
+    events, proof = sample
+    proof["records"][0][key] = other
+    with pytest.raises(ValueError, match="first issue"):
+        pilot.check(events, proof)
+
+
+def test_publication_of_first_issue_precedes_schedule(sample, monkeypatch):
+    monkeypatch.setitem(pilot.SCHEDULE, "created", pilot.FIRST_ISSUE["created"])
+    with pytest.raises(ValueError, match="first issue"):
+        pilot.check(*sample)
+
+
 def test_final_rejects_an_incomplete_schedule_even_if_remaining_issues_have_settled(sample, monkeypatch):
     # A clean-looking prefix cannot stand in for the entire declared schedule.
     events, proof = sample

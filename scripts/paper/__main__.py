@@ -57,7 +57,16 @@ def compare(reference, rebuilt):
             ]
             fonts = sorted(v.get_object()["/BaseFont"] for v in page["/Resources"]["/Font"].values())
             pages.append(
-                (tuple(page.mediabox), page.get_contents().get_data(), page.extract_text(), links, fonts)
+                (
+                    tuple(page.mediabox),
+                    tuple(page.cropbox),
+                    page.rotation,
+                    page.user_unit,
+                    page.get_contents().get_data(),
+                    page.extract_text(),
+                    links,
+                    fonts,
+                )
             )
         return doc.metadata, headings, pages
 

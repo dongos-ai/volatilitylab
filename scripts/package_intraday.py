@@ -8,7 +8,9 @@ import hashlib
 import io
 import json
 import re
+import struct
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,10 +65,20 @@ def verify(archive: bytes, files: dict[str, bytes]):
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         if z.namelist() != list(files) or z.comment:
             raise ValueError("unexpected study ZIP inventory or metadata")
+        # The portable download contains only contiguous ordinary ASCII members.
+        # ZipFile alone accepts a self-extracting prefix, a second ZIP and trailing data.
+        end = 0
         for info in z.infolist():
             expected = files[info.filename]
+            header = info.FileHeader()
+            if info.header_offset != end or not archive.startswith(header, end):
+                raise ValueError("unexpected data before a study ZIP member")
+            start = end + len(header)
+            end = start + info.compress_size
             if (
-                info.create_system != 3
+                info.compress_type != zipfile.ZIP_DEFLATED
+                or info.flag_bits
+                or info.create_system != 3
                 or info.external_attr != 0o100644 << 16
                 or info.date_time != (1980, 1, 1, 0, 0, 0)
                 or info.comment
@@ -75,6 +87,16 @@ def verify(archive: bytes, files: dict[str, bytes]):
                 or z.read(info) != expected
             ):
                 raise ValueError(f"{info.filename} differs from its source or release metadata")
+            # A decompressor can stop before the declared end of a member.
+            inflate = zlib.decompressobj(-zlib.MAX_WBITS)
+            inflate.decompress(archive[start:end], len(expected) + 1)
+            if not inflate.eof or inflate.unused_data or inflate.unconsumed_tail:
+                raise ValueError("invalid compressed study member")
+        directory_size = sum(46 + len(name.encode("ascii")) for name in files)
+        # Fixed-size central directory records without comments or extra fields.
+        trailer = struct.pack("<4s4H2IH", b"PK\x05\x06", 0, 0, len(files), len(files), directory_size, end, 0)
+        if archive[end + directory_size :] != trailer:
+            raise ValueError("unexpected study ZIP trailer or directory")
 
 
 def site(output: Path, files: dict[str, bytes], archive: bytes, preview: Path):
