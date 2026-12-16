@@ -22,7 +22,9 @@ const packet = readExperiment();
 const browser = await engines[engine].launch();
 
 async function run(width) {
+  const touch = width === 320 && engine !== "firefox";
   const context = await browser.newContext({
+    hasTouch: touch,
     viewport: { width, height: 900 }, reducedMotion: "reduce", offline: !online, acceptDownloads: true,
   });
   const page = await context.newPage();
@@ -95,6 +97,31 @@ async function run(width) {
     await slider.press("ArrowLeft");
     assert.match(await slider.getAttribute("aria-valuetext"), /30 Dec 2025/);
     await audit();
+    // The narrow plot has fewer screen pixels than dates. The buttons reach every date,
+    // including excluded dates, without dragging or connecting a physical keyboard.
+    const previous = button("Previous point");
+    const next = button("Next point");
+    const readout = page.locator(".vl-inspect");
+    await slider.press("Home");
+    assert.equal(await previous.getAttribute("aria-disabled"), "true");
+    await next.press("Enter");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "1");
+    assert.match(await readout.textContent(), /2 Jan 2023/);
+    await previous.press("Space");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "0");
+    await previous.press("Enter");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "0");
+    await slider.press("End");
+    assert.equal(await next.getAttribute("aria-disabled"), "true");
+    const step = control => touch ? control.tap() : control.click();
+    await step(previous);
+    assert.match(await slider.getAttribute("aria-valuetext"), /30 Dec 2025/);
+    await step(next);
+    assert.match(await slider.getAttribute("aria-valuetext"), /31 Dec 2025, Excluded/);
+    assert.match(await readout.textContent(), /Excluded/);
+    const announcement = page.locator(".vl-trace [role=status]");
+    assert.equal(await announcement.textContent(), await slider.getAttribute("aria-valuetext"));
+    await step(previous);
     const ranking = page.getByRole("table", { name: "Loss ranking" });
     assert.deepEqual(await ranking.locator("thead th").allTextContents(), ["Model", "QLIKE", "Direct MAE", "Median MAE"]);
     assert.deepEqual(await ranking.locator("tbody tr").first().locator("td").allTextContents(), ["0.44470", "21.366", "17.331"]);

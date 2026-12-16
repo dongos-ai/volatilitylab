@@ -104,7 +104,7 @@ npm --prefix web run test:intraday
 (cd web && STUDY_BROWSER=firefox node e2e/intraday.mjs)
 ```
 
-The browser checks exercise the built `artifacts/intraday-study.html` at narrow and wide sizes with networking disabled. They cover keyboard navigation, URL state, readouts, exported scores and accessibility. For the PDF, prior industry companion and completed offline package, use the [release instructions](../scripts/paper/README.md).
+The browser checks exercise the built `artifacts/intraday-study.html` at narrow and wide sizes with networking disabled. They cover keyboard navigation, URL state, readouts, exported scores and accessibility. On a narrow screen, readers can tap the chart to reach a region, then use the two arrows to move through individual points, including excluded dates. The Chromium run also exercises touch input. For the PDF, prior industry companion and completed offline package, use the [release instructions](../scripts/paper/README.md).
 
 ### Industry study and portable report
 

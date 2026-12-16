@@ -28,6 +28,7 @@ export function Trace({ points, title, unit, axis, initialIndex, reference }: {
   const ref = useRef<HTMLDivElement>(null);
   const [width, resize] = useState(720);
   const [index, select] = useState<number | null>(null);
+  const [announcement, announce] = useState("");
   const id = useId().replace(/[^A-Za-z0-9]/g, "");
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -66,9 +67,27 @@ export function Trace({ points, title, unit, axis, initialIndex, reference }: {
   const steps = reference !== undefined ? (w < 390 ? 2 : 4)
     : w < 300 ? 1 : w < 390 ? 2 : w < 650 ? 3 : 5;
   const tickIndices = Array.from({ length: steps + 1 }, (_, i) => Math.round(i * (n - 1) / steps));
+  function inspect(i: number, fromButton = false) {
+    const next = Math.max(0, Math.min(n - 1, i));
+    select(next);
+    // The slider announces its own value. Avoid announcing a stream of pointer movements.
+    const target = points[next]!;
+    announce(fromButton ? target.label + ", " + target.detail : "");
+  }
+  function step(by: -1 | 1) {
+    const disabled = active + by < 0 || active + by >= n;
+    return <button type="button" aria-label={by < 0 ? "Previous point" : "Next point"}
+      aria-disabled={disabled} aria-controls={id + "plot"}
+      onClick={() => { if (!disabled) inspect(active + by, true); }}>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path d={by < 0 ? "M11.5 4 6.5 9l5 5" : "M6.5 4l5 5-5 5"} fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>;
+  }
   const locate = (clientX: number) => {
     const px = clientX - ref.current!.getBoundingClientRect().left;
-    select(Math.min(n - 1, Math.max(0, Math.round((px - left) * (n - 1) / (right - left)))));
+    inspect(Math.round((px - left) * (n - 1) / (right - left)));
   };
   function move(e: KeyboardEvent) {
     const page = Math.ceil(n / 12);
@@ -76,11 +95,11 @@ export function Trace({ points, title, unit, axis, initialIndex, reference }: {
       ArrowUp: active + 1, ArrowDown: active - 1, Home: 0, End: n - 1, PageUp: active + page, PageDown: active - page };
     if (!Object.hasOwn(next, e.key)) return;
     e.preventDefault();
-    select(Math.max(0, Math.min(n - 1, next[e.key]!)));
+    inspect(next[e.key]!);
   }
   const cy = p.value === null ? null : y(p.value);
   return <div className="vl-trace">
-    <div className="vl-plot" ref={ref} role="slider" aria-label={title} tabIndex={0}
+    <div className="vl-plot" id={id + "plot"} ref={ref} role="slider" aria-label={title} tabIndex={0}
          aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={active} aria-valuetext={p.label + ", " + p.detail}
          aria-describedby={id + "keys"} onKeyDown={move}
          onPointerDown={e => { locate(e.clientX); e.currentTarget.focus({ preventScroll: true }); }}
@@ -108,7 +127,11 @@ export function Trace({ points, title, unit, axis, initialIndex, reference }: {
         {cy !== null && <circle cx={x(active)} cy={cy} r={5} fill="var(--color-surface)" stroke="var(--color-focus)" strokeWidth="2.5" />}
       </svg>
     </div>
-    <div className="vl-inspect"><span>{p.label}</span><b>{p.detail}</b></div>
-    <p className="vl-note" id={id + "keys"}>{unit} Drag or use arrow keys to inspect.</p>
+    <div className="vl-inspect">
+      <div className="vl-step">{step(-1)}<span>{p.label}</span>{step(1)}</div>
+      <b>{p.detail}</b>
+    </div>
+    <span className="visually-hidden" role="status" aria-atomic="true">{announcement}</span>
+    <p className="vl-note" id={id + "keys"}>{unit} Drag to explore. Use the arrows to move one point.</p>
   </div>;
 }

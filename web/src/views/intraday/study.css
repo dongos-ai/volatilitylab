@@ -102,8 +102,12 @@
 .vl-plot svg { display: block; overflow: visible; }
 .vl-gridline { stroke: var(--vl-rule); }
 .vl-zero { stroke: var(--color-text-muted); stroke-dasharray: 4 3; }
-.vl-inspect { display: flex; gap: 4px 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--vl-rule); padding-top: 11px; margin-top: 6px; font: 400 .86rem/1.5 var(--font-mono); }
+.vl-inspect { display: flex; gap: 4px 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--vl-rule); padding-top: 7px; margin-top: 6px; font: 400 .86rem/1.5 var(--font-mono); }
 .vl-inspect b { font-weight: 500; color: var(--color-focus); }
+.vl-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; width: min(100%, 88px + 16ch); align-items: center; text-align: center; }
+.vl-step button { display: grid; place-items: center; height: 44px; border-radius: 6px; color: var(--color-teal); border: 1px solid var(--vl-rule); }
+.vl-step button[aria-disabled="true"] { color: var(--color-text-muted); border-color: transparent; cursor: default; }
+.vl-step button[aria-disabled="false"]:hover { background: var(--color-surface-alt); border-color: var(--color-teal); }
 .vl-study .vl-note { color: var(--color-text-muted); margin-top: 11px; font-size: .86rem; }
 .vl-study .vl-caption { max-width: 116ch; margin-top: 15px; }
 .vl-pair { gap: clamp(24px,4vw,56px); }
@@ -217,6 +221,7 @@
   .vl-tag { font-size: .73rem; }
   .vl-trace { margin-top: 6px; }
   .vl-inspect { font-size: .77rem; }
+  .vl-step { width: 100%; }
   .vl-slab { margin-top: 22px; padding-top: 22px; }
   .vl-bars { margin: 10px 0; }
   .vl-bar, .vl-depth .vl-bar { grid-template-columns: 5.7em 1fr 5.6em; font-size: .87rem; gap: 8px; }
