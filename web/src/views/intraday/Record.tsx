@@ -57,6 +57,10 @@ export function RecordView({ c, set }: Selection) {
   function exportRows() {
     saveScores(pilotCSV(data, c), "volatilitylab-record-" + c.asset + "-" + c.h + "h-" + c.model + ".csv");
   }
+  function showSchedule() {
+    document.getElementById("vl-content")?.focus({ preventScroll: true });
+    set({ section: "methods", shift: "0" });
+  }
   return <>
     <div className="vl-tools">
       <Choose label="Market" values={assets} selected={c.asset} change={asset => set({ asset })} title={k => k.replace("USDT", " / USDT")} />
@@ -97,6 +101,7 @@ export function RecordView({ c, set }: Selection) {
         <p>Each batch covers four assets and two horizons. The six-hour windows starting at 06:00, 12:00 and 18:00 UTC form one sequence. Shifting each start by an hour forms a second, overlapping sequence.</p>
         <p>GitHub recorded the <a href={repo + "/actions/runs/49726017678"}>schedule at 05:23:19 UTC</a>, after the first forecast and before the first target started.</p>
         <p>The trial tests publication order, data availability and scoring. There are too few independent observations to infer forecast skill. This is a fixed research snapshot.</p>
+        <button type="button" className="vl-action vl-schedule-link" onClick={showSchedule}>Try all 24 shifts on historical dates →</button>
       </section>
       <section className="vl-slab">
         <h2>Check the chain</h2>

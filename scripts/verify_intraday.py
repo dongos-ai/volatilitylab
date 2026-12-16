@@ -26,6 +26,7 @@ CHECKS = (
     ("Displayed quantity and one-minute delay", "quotes.py", "verify"),
     ("Matched interval scores and coverage", "interval_audit.py"),
     ("Mean variance and median volatility on the same cases", "point_loss.py"),
+    ("Six observation times versus a full UTC day", "observation_schedule.py"),
 )
 
 

@@ -59,10 +59,12 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
     assert len(outputs) == 2 and outputs[0] != outputs[1]
     assert "forward.py" not in calls
     assert calls.count("point_loss.py") == 2
+    assert calls.count("observation_schedule.py") == 2
     if extensions:
         for name in (
             "pairing",
             "audit_pairing",
+            "audit_schedule",
             "replication",
             "influence",
             "early_warning",
@@ -76,7 +78,7 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
             assert calls.count(name + ".py") == 2
         assert calls.count("depth.py") == calls.count("tape.py") == 4
     else:
-        assert len(calls) == 8
+        assert len(calls) == 10
 
 
 def test_download_failure_cannot_advance_to_estimation(tmp_path, monkeypatch):

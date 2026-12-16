@@ -24,8 +24,10 @@ def plan(cache: Path, out: Path, *, download: bool, native: Path | None, extensi
     yield "run_intraday.py", "audit", "{run}", *primary
     yield "interval_audit.py", "--panel", "{panel}"
     yield "point_loss.py", "--panel", "{panel}"
+    yield "observation_schedule.py", "--panel", "{panel}"
     if not extensions:
         return
+    yield "audit_schedule.py", *primary
     yield "pairing.py", "replay", *primary, "--check"
     yield "audit_pairing.py", *primary
     yield "replication.py", "replay", *replica, "--check", *opt

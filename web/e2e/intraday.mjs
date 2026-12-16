@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, firefox, webkit } from "playwright";
 import pairing from "../../research/intraday/pairing/summary.json" with {type:"json"};
+import observations from "../../research/intraday/schedule.json" with {type:"json"};
 import venue from "../../research/intraday/venue/summary.json" with {type:"json"};
 import { readExperiment } from "../build/intradayData.mjs";
 import {
@@ -362,6 +363,65 @@ async function run(width) {
     await open("methods");
     await page.locator("summary").filter({hasText:"Individual offline checks"}).press("Enter");
     await visible("pre","scripts/audit_intraday.py");
+    await visible("pre","scripts/point_loss.py");
+    await visible("pre","scripts/observation_schedule.py");
+    for (const doc of ["point-loss.md", "schedule.md"]) {
+      assert.equal(await page.locator(`.vl-links a[href$="/${doc}"]`).count(), 1);
+    }
+    await open("record");
+    const tryShifts = button("Try all 24 shifts on historical dates →");
+    const clock = page.getByRole("region", { name: "Can six starts represent a full day?" });
+    const verifyClock = async (period, h, shift) => {
+      const sample = observations.periods[period][h];
+      const difference = sample.sum[shift] / sample.days;
+      const gap = sample.mean + difference;
+      const hours = observations.hours.map(t => String((t + shift) % 24).padStart(2, "0")).sort();
+      await clock.getByRole("status").getByText(signed(gap, 7), { exact:true }).waitFor();
+      assert.deepEqual(await clock.locator(".vl-stat b").allTextContents(), [sample.mean, gap, difference].map(v => signed(v, 7)));
+      assert.equal((await clock.locator(".vl-callout").innerText()).includes("ranking reverses"), sample.mean * gap < 0);
+      assert.equal(await clock.locator(".vl-hours span").count(), 24);
+      assert.deepEqual(await clock.locator('[data-selected="true"]').allTextContents(), hours);
+      const label = "Selected starts in UTC. " + hours.map(t => t + ":00").join(", ");
+      assert.equal(await clock.getByRole("img").getAttribute("aria-label"), label);
+      assert.equal(await select("Shift UTC starts by").inputValue(), String(shift));
+    };
+    const checkLanding = async () => {
+      await clock.waitFor();
+      assert.ok(await page.locator("#vl-content").evaluate(el => el === document.activeElement));
+      assert.ok(await clock.evaluate(el => {
+        const top = el.getBoundingClientRect().top;
+        return top >= -1 && top < 40;
+      }), "the clock opens at the top of the viewport");
+    };
+    await tryShifts.click();
+    await checkLanding();
+    await verifyClock("primary", "6", 0);
+    await select("Shift UTC starts by").selectOption("22");
+    await open("record");
+    assert.match(page.url(), /shift=22/);
+    await button("1 hour").click();
+    await tryShifts.press("Enter");
+    await checkLanding();
+    await verifyClock("primary", "1", 0);
+    await button("−1 h, shift one hour earlier").press("Enter");
+    await verifyClock("primary", "1", 23);
+    await button("+1 h, shift one hour later").press("Space");
+    await verifyClock("primary", "1", 0);
+    for (const [period, title, h, shift, errors] of [
+      ["primary", "2023–25", "1", 1, ["0.0013141", "0.0017648", "0.0017664"]],
+      ["primary", "2023–25", "6", 2, ["0.0003663", "0.0003057", "0.0003064"]],
+      ["transport", "Jan–Nov 2026", "1", 2, ["0.0004575", "0.0004344", "0.0004292"]],
+      ["transport", "Jan–Nov 2026", "6", 5, ["0.0001611", "0.0001949", "0.0001946"]],
+    ]) {
+      await button(title).click();
+      await button(h === "1" ? "1 hour" : "6 hours").click();
+      await select("Shift UTC starts by").selectOption(String(shift));
+      await verifyClock(period, h, shift);
+      assert.deepEqual(await clock.getByRole("cell").allTextContents(), errors);
+    }
+    assert.match(page.url(), /shift=5/);
+    await page.reload();
+    await verifyClock("transport", "6", 5);
     assert.equal(await page.getByRole("link", { name:"Offline study ZIP" }).count(), online ? 1 : 0);
     await button("4").click();
     await visible("tbody","17.11×");

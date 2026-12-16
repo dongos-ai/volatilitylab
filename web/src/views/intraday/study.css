@@ -65,6 +65,9 @@
 .vl-toggle button { font-size: .93rem; font-weight: 500; display: block; min-height: 36px; border-radius: 4px; color: var(--vl-secondary); padding: 5px 15px; }
 .vl-toggle button[aria-pressed=true] { color: var(--color-on-accent); background: var(--color-teal); }
 .vl-toggle button[aria-pressed=false]:hover { background: var(--color-surface-alt); color: var(--color-text); }
+@media (forced-colors: active) {
+  .vl-toggle button[aria-pressed=true] { text-decoration: underline 2px; text-underline-offset: 4px; }
+}
 .vl-select { position: relative; padding: 0; min-width: 130px; }
 .vl-select svg { position: absolute; right: 13px; pointer-events: none; top: calc(50% - 5px); }
 .vl-study select { cursor: pointer; color: var(--color-text); background: var(--color-surface); }
@@ -182,6 +185,36 @@
   .vl-track i { height: 5px; width: 5px; }
 }
 .vl-coverage { background: var(--color-border); width: 100%; min-width: 150px; height: 10px; display: block; }
+.vl-schedule-link { font-size: .94rem; text-wrap: balance; }
+.vl-schedule { container: schedule / inline-size; }
+.vl-schedule .vl-tools { margin: 18px 0; }
+.vl-schedule .vl-tools .vl-field { margin: 0; }
+.vl-hour-shift { display: flex; align-items: flex-end; gap: 8px; }
+.vl-hour-shift .vl-action { font: 500 .88rem/1 var(--font-mono); margin-top: 0; padding: 5px 10px; }
+.vl-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 5px; }
+.vl-hours span { text-align: center; padding: 10px 0; background: var(--color-surface); color: var(--color-text-muted); font: 400 .93rem/1.3 var(--font-mono); }
+.vl-hours span[data-selected=true] { background: var(--color-teal); color: var(--color-on-accent); font-weight: 500; text-decoration: underline 2px; text-underline-offset: 4px; }
+.vl-schedule [role=status] { margin-top: 14px; }
+@container schedule (max-width: 62rem) {
+  .vl-hours { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
+@container schedule (min-width: 41rem) {
+  .vl-schedule .vl-robust { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+  .vl-schedule .vl-robust > div + div { margin-top: 0; }
+}
+@container schedule (max-width: 32rem) {
+  .vl-hours { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .vl-hour-shift, .vl-schedule .vl-tools .vl-toggle { width: 100%; }
+  .vl-hour-shift .vl-field { flex: 1; }
+  .vl-hour-shift .vl-select { width: 100%; }
+  .vl-hour-shift .vl-action { min-height: 48px; }
+}
+@container schedule (max-width: 17.25rem) {
+  .vl-hours { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .vl-hour-shift { flex-wrap: wrap; }
+  .vl-hour-shift .vl-field { flex-basis: 100%; }
+  .vl-hour-shift .vl-action { flex: 1; }
+}
 @media (max-width: 1000px) {
   .vl-wrap { width: calc(100% - 48px); }
   .vl-feature { grid-template-columns: minmax(0,1.55fr) minmax(300px,1fr); }

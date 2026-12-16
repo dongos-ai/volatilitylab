@@ -47,6 +47,7 @@ At one hour in 2023–25, 42,767 forecasts used the negative coefficient predict
 | Can a forecast guide exposure? | Four [hypothetical risk accounts](economics.md) averaged +87.02% gross over 2023–25 and −4.29% at five basis points per one-way trade. The 2026 check lost money before costs. [Quote sizes](quotes.md) limit even the amount visible at the best price. No fill or profitability claim. |
 | What was quick? | [C++17 kernels](native.md) accelerate minute features and exact rolling quantiles. Timing samples, workload, host and compiler flags are public. The [full checked study](native.md#the-whole-study) took 6.97% less time on the same machine. A [paired run](native.md#do-the-forecasts-themselves-agree) compares each forecast and quantile. |
 | Was anything recorded before its outcome? | [The pilot](pilot.md) records scheduled issues and appends outcomes separately. [A second solver](forward-replay.md) reconstructs the published forecasts and all seven quantiles. A single day tests publication and replay. It cannot validate a forecasting advantage. |
+| Would six fixed starts capture a full day? | [Shift the six hours on historical dates](schedule.md). At one hour in 2023–25, moving the start times an hour later reversed the model ranking. A 12-day cycle can balance the hours, but some schedules give large errors even on the same history. |
 | What was independently recomputed? | [A second implementation](independent-audit.md) reads the original archives, reconstructs eligibility, solves the regression by profiling the intercept and checks the final inference. This is an internal computational replication. Outside replication remains open. |
 
 ## Verify the published evidence offline
@@ -58,7 +59,7 @@ python -m pip install -c requirements-lock.txt numpy pandas
 python -I scripts/verify_intraday.py
 ```
 
-The fifteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
+The sixteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
 
 ## Refit the historical studies
 

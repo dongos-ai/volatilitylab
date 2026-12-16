@@ -34,6 +34,7 @@ def test_workflow_flags(monkeypatch, args, capsys):
         "quotes.py",
         "interval_audit.py",
         "point_loss.py",
+        "observation_schedule.py",
         "check_pilot.py",
     }
     assert all("--online" not in c and "--download" not in c for c in commands[:-1])

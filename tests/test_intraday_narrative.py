@@ -203,6 +203,37 @@ def test_warning_switches_and_calendar_sensitivity():
     assert rows("warning.md", "Market") == markets
 
 
+def test_observation_schedules_use_all_four_samples():
+    from scripts.observation_schedule import read, results
+
+    contrasts, rms = [], []
+    for period, horizons in read()["periods"].items():
+        for h, row in horizons.items():
+            key = ["2023–25" if period == "primary" else "2026", h]
+            metrics = results(row)
+            estimates = metrics["means"]
+            assert estimates.min() < 0 < estimates.max()
+            if period == "primary" and h == "6":
+                assert estimates.argmin() == 0
+            if period == "primary" and h == "1":
+                assert estimates[0] > 0 > estimates[1]
+            contrasts.append(
+                [
+                    *key,
+                    *(
+                        signed(v, 7)
+                        for v in (row["mean"], estimates[0], estimates[1], estimates.min(), estimates.max())
+                    ),
+                    f"{sum(estimates > 0)}/24",
+                ]
+            )
+            errors = [metrics[k] for k in ("fixed", "independent", "balanced")]
+            assert min(errors) > abs(row["mean"])
+            rms.append([*key, *(f"{error:.7f}" for error in errors)])
+    assert rows("schedule.md", "Period") == contrasts
+    assert rows("schedule.md", "Period | Horizon") == rms
+
+
 @pytest.mark.parametrize("file", sorted(STUDY.glob("*.md")), ids=lambda p: p.name)
 def test_local_links_in_study_notes(file):
     for link in re.findall(r"\]\(([^()]+)\)", file.read_text(encoding="utf-8")):

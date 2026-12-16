@@ -93,6 +93,7 @@ Open `#/intraday` in the dashboard or the portable site. The [same React view](.
 | `#/intraday?section=venue&grid=15&observed=Y` | Score on fifteen-minute Bybit prices after the AVAX shock |
 | `#/intraday?section=universe&cohort=endpoint` | Select only series available at the endpoint |
 | `#/intraday?section=record&asset=ETHUSDT&h=6` | Inspect six-hour ETH forecasts, settlement times and public receipts |
+| `#/intraday?section=methods&shift=1` | Move the six observation times one hour later on historical dates and compare the loss gap with a full day |
 
 [The build plugin](../web/build/intradayData.mjs) reads the published files, checks data digests and forecast-chain continuity, and prepares the daily series. The browser reads these values locally. The standalone entry uses SVG, embedded fonts and a content policy that prevents network connections. CSV exports use the displayed settings. The browser only needs a connection when a visitor follows an external link.
 

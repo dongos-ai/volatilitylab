@@ -47,6 +47,7 @@ export const assets = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"] as const;
 export const references = ["controls", "jump", "har", "rotated", "trailing"] as const;
 export const models = ["trailing", "har", "jump", "controls", "rotated", "reversal"] as const;
 export const horizons = ["1", "6"] as const;
+export const shifts = Array.from({ length: 24 }, (_, i) => String(i));
 export const probabilities = ["q05", "q10", "q25", "q50", "q75", "q90", "q95"] as const;
 export const fees = ["0", "1", "5", "10", "25"] as const;
 export type Model = typeof models[number];
@@ -101,6 +102,7 @@ export function selection(q: Record<string, string>) {
     section: pick(q.section, keys(sections), "forecasts"),
     period: pick(q.period, keys(periods), "primary"),
     h: pick(q.h, horizons, q.section === "holdout" ? "6" : "1"),
+    shift: pick(q.shift, shifts, "0"),
     vs: pick(q.vs, references, "controls"),
     model: pick(q.model, models, "reversal"),
     state: pick(q.state, keys(regimes), "all"),
@@ -135,6 +137,43 @@ export function selection(q: Record<string, string>) {
 }
 export type Choice = ReturnType<typeof selection>;
 export type Change = (options: Partial<Choice>) => void;
+
+interface ScheduleMoments {
+  days: number; mean: number;
+  sum: number[]; squares: number[]; block_squares: number[];
+}
+
+/** Only the hours sampled for scoring change. No pilot outcomes enter these historical moments. */
+export function scheduleComparison(sample: ScheduleMoments, starts: readonly number[], shift: string) {
+  const { days, mean, sum, squares, block_squares } = sample;
+  const offset = shifts.indexOf(shift);
+  if (offset < 0 || !Number.isInteger(days) || days <= 0 || !Number.isFinite(mean) ||
+      starts.length !== scheduledStarts.length || starts.some((t, i) => t !== scheduledStarts[i]) ||
+      [sum, squares, block_squares].some(v => v.length !== 24 || !v.every(Number.isFinite))) {
+    throw new Error("Invalid historical schedule");
+  }
+  // The twelve shifts of either parity sample each clock hour exactly three times.
+  for (const parity of [0, 1]) {
+    const total = sum.reduce((a, v, i) => i % 2 === parity ? a + v : a, 0);
+    if (Math.abs(total) > 1e-11) throw new Error("Unbalanced schedule moments");
+  }
+  const hours = starts.map(t => (t + offset) % 24).sort((a, b) => a - b);
+  const gaps = sum.map(total => mean + total / days);
+  const rms = (v: number[]) => Math.sqrt(v.reduce((a, b) => a + b, 0) / v.length) / days;
+  // In one block each shift is drawn without replacement from 12 of the same parity.
+  const balanced = squares.map((v, i) => {
+    const block = block_squares[i]!;
+    if (v < 0 || block < 0 || block > 12 * v + 1e-11 || sum[i]! ** 2 > days * v + 1e-11) {
+      throw new Error("Inconsistent schedule moments");
+    }
+    return Math.max(0, 12 * v - block) / 11;
+  });
+  return {
+    hours, selected: gaps[offset]!, change: sum[offset]! / days,
+    low: Math.min(...gaps), high: Math.max(...gaps), positive: gaps.filter(v => v > 0).length,
+    fixed: rms(sum.map(v => v * v)), independent: rms(squares), balanced: rms(balanced),
+  };
+}
 
 export function pairingExample(ordering: Choice["ordering"]) {
   const high = ordering === "matched" ? 80 : 20;
