@@ -1,0 +1,85 @@
+{
+  "study": "flow-reversal-v1",
+  "assets": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT"
+  ],
+  "first": "2022-01-01",
+  "last_exclusive": "2026-12-01",
+  "start_test": "2023-01-01",
+  "transport": "2026-01-01",
+  "horizons": [
+    1,
+    6
+  ],
+  "embargo_hours": 1,
+  "refit_hours": 168,
+  "training_hours": 4320,
+  "min_train": 2880,
+  "calibration_hours": 1440,
+  "min_calibration": 960,
+  "quantiles": [
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9,
+    0.95
+  ],
+  "alpha": 0.01,
+  "annual_hours": 8760,
+  "variance_floor": 1e-8,
+  "models": [
+    "trailing",
+    "har",
+    "jump",
+    "controls",
+    "rotated",
+    "reversal"
+  ],
+  "primary": [
+    "controls",
+    "jump"
+  ],
+  "primary_block": 14,
+  "blocks": [
+    14,
+    3,
+    7,
+    28,
+    56
+  ],
+  "draws": 9999,
+  "seed": 197407,
+  "target_vol": 0.3,
+  "one_way_bps": [
+    0,
+    1,
+    5,
+    10,
+    25
+  ],
+  "tick_months": [
+    1,
+    4,
+    7,
+    10
+  ],
+  "tick_years": [
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "tick_assets": [
+    "BTC",
+    "ETH"
+  ],
+  "venues": [
+    "binance",
+    "kraken"
+  ]
+}
