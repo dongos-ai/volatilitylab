@@ -25,6 +25,7 @@ def test_workflow_flags(monkeypatch, args, capsys):
         "replication.py",
         "influence.py",
         "sampling.py",
+        "venue.py",
         "constraint.py",
         "universe.py",
         "depth.py",

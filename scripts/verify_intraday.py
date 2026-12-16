@@ -17,6 +17,7 @@ CHECKS = (
     ("Extension to eight assets and the earlier clock failure", "replication.py", "verify"),
     ("Influence of the AVAX shock and omitted labels", "influence.py", "verify"),
     ("Sampling offsets and measurement sensitivity", "sampling.py", "verify"),
+    ("AVAX on two spot venues and eight loss substitutions", "venue.py", "verify"),
     ("Constrained weekly coefficient on six markets", "constraint.py", "verify"),
     ("Fixed market ranking and endpoint selection", "universe.py", "verify"),
     ("Quote depth and timing on two venues", "depth.py", "verify"),
