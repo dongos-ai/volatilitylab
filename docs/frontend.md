@@ -96,7 +96,7 @@ Open `#/intraday` in the dashboard or the portable site. The [same React view](.
 | `#/intraday?section=record&asset=ETHUSDT&h=6` | Inspect six-hour ETH forecasts, settlement times and public receipts |
 | `#/intraday?section=methods&shift=1` | Move the six observation times one hour later on historical dates and compare the loss gap with a full day |
 
-[The build plugin](../web/build/intradayData.mjs) reads the published files, checks data digests and forecast-chain continuity, and prepares the daily series. The browser reads these values locally. The standalone entry uses SVG, embedded fonts and a content policy that prevents network connections. CSV exports use the displayed settings. The browser only needs a connection when a visitor follows an external link.
+[The build plugin](../web/build/intradayData.mjs) reads the published files, checks data digests and forecast-chain continuity, and prepares the daily series. The browser reads these values locally. The standalone entry uses SVG, embedded fonts and a content policy that prevents network connections. CSV exports use the displayed settings. The browser only needs a connection when a visitor follows an external link. If JavaScript is disabled or the script cannot load, the portable intraday file still displays the main conclusion, all four planned comparisons, and links to the paper and supporting evidence. React replaces that summary once it mounts.
 
 ```sh
 npm --prefix web ci --ignore-scripts

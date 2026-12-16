@@ -22,6 +22,36 @@ assert.ok(Object.hasOwn(engines, engine));
 const packet = readExperiment();
 const browser = await engines[engine].launch();
 
+async function checkReadingCopy() {
+  const context = await browser.newContext({ javaScriptEnabled: false, offline: !online });
+  try {
+    const page = await context.newPage();
+    const unexpected = [];
+    page.on("request", request => {
+      if (/^https?:/.test(request.url()) && (!online || request.resourceType() !== "document")) unexpected.push(request.url());
+    });
+    await page.goto(url);
+    const copy = page.locator("#reading-copy");
+    assert.equal(await copy.count(), 1, "the research summary needs to work without scripting");
+    assert.match(await copy.locator("h1").textContent(), /fast reversal/);
+    const panels = results.periods.primary.panels;
+    assert.deepEqual(await copy.locator("tbody td").allTextContents(),
+      ["controls", "jump"].flatMap(model => ["1","6"].map(h => signed(panels[h].contrasts[model].pct) + "%")));
+    assert.equal(await copy.locator('a[href$="/paper.pdf"]').count(), 1);
+    assert.equal(await copy.locator('a[href$="/research/intraday/README.md"]').count(), 1);
+    assert.match(await copy.innerText(), /VolatilityLab-Intraday\.pdf/);
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 760 });
+      assert.ok(await copy.evaluate(el => el.scrollWidth <= innerWidth &&
+        [...el.querySelectorAll("table, th, td")].every(cell => cell.getBoundingClientRect().right <= innerWidth)));
+    }
+    assert.deepEqual(unexpected, []);
+    console.log(engine, "static results match the four comparisons without JavaScript");
+  } finally {
+    await context.close();
+  }
+}
+
 async function run(width) {
   const touch = width === 320 && engine !== "firefox";
   const context = await browser.newContext({
@@ -62,7 +92,8 @@ async function run(width) {
   };
   try {
     await page.goto(url);
-    await visible("h1", "fast reversal");
+    await visible(".vl-study .vl-nav + .vl-intro h1", "fast reversal");
+    assert.equal(await page.locator("#reading-copy").count(), 0);
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.evaluate(() => [...document.fonts].filter(f => f.status === "loaded").length >= 4));
     // The local build, extracted download and published site have distinct companion filenames.
@@ -454,6 +485,7 @@ async function run(width) {
 }
 
 try {
+  await checkReadingCopy();
   for (const width of [320, 1440]) await run(width);
 } finally {
   await browser.close();
