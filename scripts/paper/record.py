@@ -181,8 +181,8 @@ def reference(b):
     )
     b.para(
         "The native implementation shares an ordered tree across seven quantiles, updates rank cursors "
-        "and expires observations on a ring by elapsed time. Each update costs O(log W + K) for a window "
-        "of W hours and K fixed quantiles. Across eight pairs, median time for the full checked study "
+        "and expires observations on a ring by elapsed time. For these seven quantiles and a window of W "
+        "hours, updates take O(log W) amortised time and O(W) space. Across eight pairs, median study time "
         f"fell from {run['reference_seconds']:.2f} to {run['native_seconds']:.2f} seconds "
         f"({run['percent_less_time']:.2f}% less), including archive reads, model fits and scoring."
     )
