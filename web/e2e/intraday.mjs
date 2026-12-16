@@ -63,8 +63,22 @@ async function run(width) {
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.evaluate(() => [...document.fonts].filter(f => f.status === "loaded").length >= 4));
     const slider = page.getByRole("slider");
+    const lastDay = await slider.getAttribute("aria-valuenow");
+    const reset = page.getByRole("link", {name:"Reset study",exact:true});
+    const checkReset = async () => {
+      await visible(".vl-big","+0.185%");
+      assert.equal(new URL(page.url()).hash, "#/intraday");
+      assert.equal(await page.evaluate(() => window.scrollY), 0, "reset leaves the study at the top");
+      assert.ok(await page.locator("h1").evaluate(el => el === document.activeElement), "reset focuses the question");
+      assert.equal(await slider.getAttribute("aria-valuenow"), lastDay, "reset clears date inspection");
+    };
     await slider.press("Home");
     assert.match(await slider.getAttribute("aria-valuetext"), /1 Jan 2023/);
+    // An unchanged route still has transient chart state to clear.
+    await reset.focus();
+    await reset.press("Enter");
+    await checkReset();
+    await slider.press("Home");
     await slider.press("ArrowRight");
     assert.match(await slider.getAttribute("aria-valuetext"), /2 Jan 2023/);
     await slider.press("End");
@@ -258,6 +272,31 @@ async function run(width) {
       assert.ok((await tr.innerText()).includes(r.actual ? pct(Math.sqrt(r.actual.variance)) : "Pending"));
       if (r.receipt) assert.ok(await tr.locator('a[href*="actions/runs/' + r.receipt.run + '"]').count());
     }
+    if (width === 320) {
+      // Moving to the next row can put a focused link entirely behind the sticky first column.
+      const region = page.getByRole("region", { name: "Publications and outcomes, horizontally scrollable" });
+      for (const narrow of [500, width]) {
+        await page.setViewportSize({ width:narrow, height:900 });
+        await region.focus();
+        const links = region.getByRole("link");
+        const n = Math.min(6, await links.count());
+        assert.ok(n >= 4);
+        // macOS WebKit uses Option-Tab to include links in its focus order.
+        const forward = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+        for (const key of [forward, "Shift+" + forward]) {
+          const order = Array.from({length:n}, (_,i) => i);
+          for (const i of key === forward ? order : order.reverse().slice(1)) {
+            await page.keyboard.press(key);
+            assert.ok(await links.nth(i).evaluate(a => {
+              const cell = a.getBoundingClientRect();
+              const left = a.closest("tr").firstElementChild.getBoundingClientRect().right;
+              const right = a.closest(".vl-table").getBoundingClientRect().right;
+              return a === document.activeElement && cell.left >= left && cell.right <= right;
+            }), `${narrow}px: ${key} obscured link ${i}`);
+          }
+        }
+      }
+    }
     const lines = (await csv()).trim().split("\n");
     assert.equal(lines.length, expected.length + 1);
     assert.ok(lines.at(-1).endsWith(expected.at(-1).issue.hash));
@@ -279,8 +318,11 @@ async function run(width) {
     await page.goBack();
     await page.getByRole("button", {name:"1", exact:true, pressed:true}).waitFor();
     assert.equal(await button("1").getAttribute("aria-pressed"), "true");
-    await page.getByRole("link", {name:"Reset study",exact:true}).click();
-    await visible(".vl-big","+0.185%");
+    await reset.click();
+    await checkReset();
+    await slider.press("Home");
+    await page.locator(".vl-wordmark").click();
+    await checkReset();
     assert.deepEqual(issues,[]);
     console.log(engine, width, "passed all sections, history, keyboard, downloads, layout and accessibility");
   } catch (error) {

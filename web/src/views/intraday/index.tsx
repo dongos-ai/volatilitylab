@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useRoute } from "../../lib/useRoute";
 import { buildHash } from "../../lib/routes";
 import { Constraint } from "./Constraint";
@@ -48,6 +48,20 @@ function parameters(c: Choice) {
 
 export default function IntradayStudy({ standalone = false }: { standalone?: boolean }) {
   const [route, navigate] = useRoute();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [resetCount, setResetCount] = useState(0);
+  function reset(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate("intraday");
+    // An unchanged hash still needs to clear chart inspection and other local state.
+    setResetCount(n => n + 1);
+  }
+  useLayoutEffect(() => {
+    if (resetCount === 0) return;
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [resetCount]);
   const c = useMemo(() => selection(route.params), [route.params]);
   const chapter = c.section;
   const Chapter = chapters[chapter];
@@ -72,7 +86,7 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
     }}>Skip to results</a>
     <header className="vl-top">
       <div className="vl-wrap vl-between">
-        <a className="vl-wordmark" href={standalone ? "#/intraday" : "#/overview"}>
+        <a className="vl-wordmark" href={standalone ? "#/intraday" : "#/overview"} onClick={standalone ? reset : undefined}>
           <svg width="35" height="30" viewBox="0 0 32 30" aria-hidden="true">
             <polyline points="1,16 7,11 11,21 16,4 21,25 25,12 31,16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -105,16 +119,16 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
       </nav>
       <section className="vl-intro">
         <div className="vl-kicker"><i aria-hidden="true" />{kicker}<span>·</span>{chapter === "record" ? "16 Dec 2026" : chapter === "venue" ? "Oct 2025" : chapter === "holdout" ? "2020–2026" : "2023–2026"}</div>
-        <h1>{question}</h1>
+        <h1 ref={heading} tabIndex={-1}>{question}</h1>
         <p>{takeaway}</p>
       </section>
-      <div id="vl-content" tabIndex={-1}><Chapter c={c} set={set} /></div>
+      <div id="vl-content" tabIndex={-1}><Chapter key={resetCount} c={c} set={set} /></div>
       <footer className="vl-foot">
         <p>Research & education only. Historical data and simulations have limitations. No orders are placed.</p>
         <div><a href={standalone ? base + "industry.html" : "#/industry"}>Industry study</a>
           {location.protocol !== "file:" && <a href={base + "VolatilityLab-Intraday.zip"} download>Offline study ZIP</a>}
           <a href={repo}>Source code ↗</a>
-          <a href="#/intraday">Reset study</a>
+          <a href="#/intraday" onClick={reset}>Reset study</a>
         </div>
       </footer>
     </main>
