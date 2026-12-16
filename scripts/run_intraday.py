@@ -25,6 +25,7 @@ def independent(panel: Path, cache: Path) -> None:
     subprocess.run(
         [
             sys.executable,
+            "-I",
             str(ROOT / "scripts" / "audit_intraday.py"),
             "--panel",
             str(panel),

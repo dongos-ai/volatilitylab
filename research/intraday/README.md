@@ -1,0 +1,87 @@
+# Does a fast reversal predict calmer trading?
+
+A sudden move into a thin order book can reverse within minutes. If that reversal reveals temporary pressure, does it improve the next volatility forecast? We compared a model that pairs each shock with its own five-minute unwind against one that already sees pressure, reversal, activity and shock size separately.
+
+**The additional term did not establish a reliable improvement.** The most informative result was the failure of two models in the same week. A handful of overlapping labels changed a coefficient enough to make both models understate subsequent risk. A comparison of their average losses had disguised this as a large gain.
+
+[Original design](protocol.md) · [Daily scores](evidence/daily.csv.gz) · [Numerical results](evidence/summary.json) · [Reproduce from source](#refit-the-historical-studies) · [Timing trial](pilot.md)
+
+## The four planned comparisons
+
+BTC, ETH, SOL and XRP spot, each against USDT on Binance. A forecast at cutoff T uses only completed inputs before T. The target starts an hour later. All models share the same 1,079 complete UTC days in 2023–25. Each horizon has 103,584 market-hour cases.
+
+Lower QLIKE means a better variance forecast. The gap is benchmark loss minus Reversal loss. The gain divides the gap by the benchmark mean. Positive favours Reversal. Controls isolates the joint term. Jump omits several other predictors as well.
+
+| Horizon | Benchmark | Benchmark loss | Reversal loss | Gain | Gap | 95% interval for gap | Holm p |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 hour | Controls | 0.447932 | 0.447103 | +0.1852% | +0.000830 | [−0.001237, +0.002669] | 1.0000 |
+| 1 hour | Jump | 0.446131 | 0.447103 | −0.2179% | −0.000972 | [−0.004087, +0.002144] | 1.0000 |
+| 6 hours | Controls | 0.352747 | 0.352812 | −0.0184% | −0.000065 | [−0.000342, +0.000201] | 1.0000 |
+| 6 hours | Jump | 0.353715 | 0.352812 | +0.2554% | +0.000903 | [−0.000985, +0.002347] | 1.0000 |
+
+The intervals are pointwise. Each of 9,999 paired bootstrap draws uses blocks of 14 dates, preserving the common calendar, intraday dependence and cross-section. Holm adjusts the four test decisions. An inconclusive result does not imply an effect of exactly zero.
+
+Only XRP improved over Controls at one hour. Removing 2023 reverses the pooled sign. January–November 2026 supplies another 333 days and 31,968 cases per horizon. Gains against Controls were +0.0081% and −0.0551% at one and six hours respectively. This later sample shares rolling training history with the first. Together the two periods give **271,104 matched cases per model**, with many overlapping outcomes.
+
+## Trace the failure
+
+1. **Challenge the original result.** The [simulation, placebo and stability checks](diagnostics.md) distinguish an estimator that can recover a planted effect from a feature that helps in actual data. On [eight additional markets](replication.md), a six-hour gain of 1.32% appeared. Four separate earlier-period decisions remain unresolved because four bars end before they start. The [exploratory rerun](clock-sensitivity.md) leaves those decisions open.
+2. **Find the influential observations.** [One AVAX week](influence.md) supplied 98.79% of the eight-market signed gain. Six overlapping labels contributed 76.84% of the sum of training outcomes. The coefficient on weekly variance changed from positive to strongly negative. Removing just those labels lowered Controls loss from 117.052 to 0.259. A matched omission a week earlier left it at 114.605. None of those deletions changes the published forecasts.
+3. **Check what the clock measured.** [A trade-level replay](sampling.md) found that less than 1% of minute offsets gave a larger variance reading in the shock hour than the usual UTC grid. [A second exchange](venue.md) also showed severe errors on a five-minute clock. Changing to fifteen minutes reversed which exchange looked worse. These measurements share a single event.
+4. **Try a repair and specify how it can fail.** On [six more markets](constraint.md) before the shock, requiring a nonnegative weekly slope improved Controls on all six but lost to HAR on every one. That fails the stated success rule. [Twelve further pairs](universe.md) selected by prior volume include two series that stop early. Conditioning on endpoint availability changes the weights on dates, even when no scored date disappears.
+
+## What the other evidence can support
+
+| Question | Evidence and limit |
+| --- | --- |
+| Does pressure measure liquidity? | [Absolute depth](tape.md) had little association. [Opposing depth relative to the other side](depth.md) was lower just before stronger pressure events than the timing placebo suggested. These two studies read 229,694,185 trade and best-quote messages from Binance and Kraken. Shared events and a limited date sample prevent a causal conclusion. |
+| Are the ranges useful? | Seven empirical quantiles use matured errors only. [A matched-history check](intervals.md) finds little change in unconditional coverage. The simpler HAR had lower 80% interval scores in 2023–25. |
+| Can a forecast guide exposure? | Four [hypothetical risk accounts](economics.md) averaged +87.02% gross over 2023–25 and −4.29% at five basis points per one-way trade. The 2026 check lost money before costs. [Quote sizes](quotes.md) limit even the amount visible at the best price. No fill or profitability claim. |
+| What was quick? | [C++17 kernels](native.md) accelerate minute features and exact rolling quantiles. Timing samples, workload, host and compiler flags are public. The ratios apply only to those operations. |
+| Was anything recorded before its outcome? | [The pilot](pilot.md) records scheduled issues and appends outcomes separately. A single day tests publication and replay. It cannot validate a forecasting advantage. |
+| What was independently recomputed? | [A second implementation](independent-audit.md) reads the original archives, reconstructs eligibility, solves the regression by profiling the intercept and checks the final inference. This is an internal computational replication. Outside replication remains open. |
+
+## Verify the published evidence offline
+
+From the repository root with Python 3.14, use an environment containing only the two numerical dependencies and their transitive requirements.
+
+```sh
+python -m pip install -c requirements-lock.txt numpy pandas
+python -I scripts/verify_intraday.py
+```
+
+The twelve checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
+
+## Refit the historical studies
+
+Use a fresh environment with the full lock file. The [reproduction command](../../scripts/reproduce_intraday.py) runs each check in an isolated Python process, passes exactly one newly created panel to the audits and stops at the first discrepancy.
+
+```sh
+python -m pip install -r requirements-lock.txt
+python -I scripts/reproduce_intraday.py --download
+```
+
+The base run checks about 448 MB of compressed Binance minutes, fits the six forecasts and seven quantiles, reconstructs the simulated accounts, compares the public aggregates, refits with the second solver and audits the intervals. The full historical sequence uses about 6 GB of cached inputs. Allow additional room for private panels. The commands below show the plan, run it with explicit download permission, then replay the populated cache without network access.
+
+```sh
+python -I scripts/reproduce_intraday.py --extensions --download --plan
+python -I scripts/reproduce_intraday.py --extensions --download
+python -I scripts/reproduce_intraday.py --extensions
+```
+
+The [minute archives](minutes.json) and [selected dates](ticks.json) are pinned. The broader market, trade and quote studies specify their own inputs alongside their results. Check the providers’ access terms before downloading. Missing or revised inputs can prevent exact replication. A partial download can be resumed by rerunning the command. A checksum mismatch requires inspecting the affected file. The code never silently replaces the reference.
+
+Use `--cache DIR` for the parent of the study-specific caches, `--out DIR` for private runs, or `--native PATH` after [building the optional C++ library](native.md). Default local paths are `data_cache/` and `artifacts/intraday/`. Leave raw prices, trade and quote files, panels and live caches outside the public tree. No command in the historical run issues a prospective forecast.
+
+## Source map
+
+| Start here | What to look for |
+| --- | --- |
+| [Study settings](design.json) and [hypothesis](https://github.com/dongos-ai/volatilitylab/commit/404724229d0e9836625a56c956f8b333f4fedad0) | Fixed variables, training window, label embargo, placebo, block size and decision family |
+| [Minute features](../../src/intraday/features.py) and [weekly estimation](../../src/intraday/walk.py) | Exclusive cutoffs, explicit gaps, label maturity and seven rolling quantiles |
+| [Log-link model](../../src/models/variance.py) and [independent solver](../../scripts/audit_intraday.py) | Damped Newton steps, coefficient scaling, unpenalised intercept and profiled Hessian |
+| [Paired evaluation](../../src/intraday/evaluate.py) and [public audit](../../src/intraday/verify.py) | Balanced samples, circular resampling, confidence intervals and sensitivity |
+| [Forward issuer](../../src/intraday/live.py), [record format](../../src/intraday/record.py) and [receipt verification](../../scripts/check_pilot.py) | Forecast fingerprints, append-only events and external timestamps |
+| [Explorer](../../web/src/views/intraday/) and [paper build](../../scripts/paper/README.md) | Portable study, downloadable comparisons and figure reconstruction |
+
+The [earlier industry panel](../industry/README.md) and [calibration experiment](../calibration/README.md) concern US portfolio returns on a different trading calendar.

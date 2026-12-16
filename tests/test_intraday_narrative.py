@@ -1,0 +1,135 @@
+"""Keep reader-facing claims tied to the public evidence, including signs and denominators."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import pytest
+
+from src.intraday import ROOT, STUDY
+
+
+def evidence(folder: str) -> dict:
+    return json.loads((STUDY / folder / "summary.json").read_text(encoding="utf-8"))
+
+
+def signed(value, digits=4):
+    return f"{value:+.{digits}f}".replace("-", "−")
+
+
+def rows(file, heading):
+    text = (STUDY / file).read_text(encoding="utf-8")
+    table = text.split("| " + heading + " |", maxsplit=1)[1].split("\n\n", 1)[0]
+    return [
+        [cell.strip().replace("**", "") for cell in line.strip("|").split("|")]
+        for line in table.splitlines()[2:]
+    ]
+
+
+def test_four_planned_comparisons_and_transport():
+    periods = evidence("evidence")["periods"]
+    guide = (STUDY / "README.md").read_text(encoding="utf-8")
+    expected = []
+    transport = []
+    n = 0
+    for key, period in periods.items():
+        assert f"{period['days']:,}" in guide
+        for h, panel in period["panels"].items():
+            n += panel["n"]
+            assert f"{panel['n']:,}" in guide
+            ref = panel["means"]
+            for name in ("controls", "jump"):
+                comparison = panel["contrasts"][name]
+                delta = ref[name] - ref["reversal"]
+                assert delta == pytest.approx(comparison["delta"], abs=1e-14)
+                gain = signed(100 * delta / ref[name]) + "%"
+                if key == "transport":
+                    if name == "controls":
+                        transport.append(gain)
+                    continue
+                interval = next(b for b in comparison["blocks"] if b["days"] == 14)
+                expected.append(
+                    [
+                        h + (" hour" if h == "1" else " hours"),
+                        name.title(),
+                        f"{ref[name]:.6f}",
+                        f"{ref['reversal']:.6f}",
+                        gain,
+                        signed(delta, 6),
+                        f"[{signed(interval['lo'], 6)}, {signed(interval['hi'], 6)}]",
+                        f"{comparison['adjusted_p']:.4f}",
+                    ]
+                )
+    assert rows("README.md", "Horizon") == expected
+    assert " and ".join(transport) in guide
+    assert f"{n:,} matched cases per model" in guide
+
+
+def test_influential_week_and_refits():
+    data = evidence("influence")
+    text = (STUDY / "README.md").read_text(encoding="utf-8")
+    assert f"{data['cohort']['week_share_pct']:.2f}%" in text
+    assert f"{data['fit']['event_label_share_pct']:.2f}%" in text
+    controls = data["models"]["controls"]
+    assert f"from {controls['baseline']['loss']:.3f} to {controls['event_removed']['loss']:.3f}" in text
+    assert f"at {controls['placebo']['loss']:.3f}" in text
+
+
+def test_venue_clock_comparison():
+    grids = evidence("venue")["grids"]
+    expected = []
+    for spacing in ("1", "5", "15"):
+        raw = grids[spacing]
+        data = raw["last"]
+        for key, exchange in (("B", "Binance"), ("Y", "Bybit")):
+            series = raw["B"] if key == "B" else data["Y"]
+            row = [spacing + " min", exchange, f"{series['event_rv']:.6f}"]
+            if data["n_complete"]:
+                panel = data["periods"]["full"]
+                row.extend(
+                    [
+                        f"{data['event_shares'][key]:.2%}",
+                        f"{data['fits'][key]['slope_168']:.4f}".replace("-", "−"),
+                        f"{panel['losses'][key * 3]:.4f}",
+                        f"{panel['trailing'][key]:.4f}",
+                    ]
+                )
+            else:
+                row.extend(["—"] * 4)
+            expected.append(row)
+    assert rows("venue.md", "Return spacing") == expected
+
+
+def test_market_selection_keeps_denominators():
+    stats = evidence("universe")
+    contrasts = ("reversal_vs_controls", "rotated_vs_controls", "restricted_vs_controls", "restricted_vs_har")
+    expected = []
+    for key, name in (
+        ("all", "All 12"),
+        ("endpoint", "Ten at endpoint"),
+        ("other", "BUSD and MATIC"),
+        ("omit_event", "All 12 except 10–18 Oct 2025"),
+    ):
+        panel = stats[key]
+        expected.append(
+            [
+                name,
+                *(f"{panel[k]:,}" for k in ("dates", "rows", "cases")),
+                *(signed(panel["contrasts"][k]["pct"]) + "%" for k in contrasts),
+            ]
+        )
+    assert rows("universe.md", "Sample") == expected
+
+
+@pytest.mark.parametrize("file", sorted(STUDY.glob("*.md")), ids=lambda p: p.name)
+def test_local_links_in_study_notes(file):
+    for link in re.findall(r"\]\(([^()]+)\)", file.read_text(encoding="utf-8")):
+        if link.startswith(("https://", "http://")):
+            continue
+        path, _, section = link.partition("#")
+        target = (file.parent / path).resolve() if path else file
+        assert target.exists() and target.is_relative_to(ROOT), link
+        if section:
+            headings = re.findall(r"^#+ (.*)$", target.read_text(encoding="utf-8"), flags=re.MULTILINE)
+            assert section in [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings], link

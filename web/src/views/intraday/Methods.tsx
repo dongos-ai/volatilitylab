@@ -40,10 +40,9 @@ export function Methods({ c, set }: Selection) {
         <p>To refit the main study from 236 provider archives, use a fresh full environment. The download is explicit. Keep the inputs and per-forecast tables private.</p>
         <pre><code>{[
           "python -m pip install -r requirements-lock.txt",
-          "python scripts/run_intraday.py download",
-          "python scripts/run_intraday.py run --check",
-          "python -I scripts/audit_intraday.py --cache data_cache/intraday",
+          "python -I scripts/reproduce_intraday.py --download",
         ].join("\n")}</code></pre>
+        <p>See the <a href={sources + "README.md#refit-the-historical-studies"}>replication guide</a> for the full sequence, including the trade and quote studies. Add <code>--extensions --plan</code> to inspect it without fetching data.</p>
         <p className="vl-note">The separate solver refit 8,560 regressions and matched every primary decision. This is an internal implementation check. No external review is implied.</p>
       </section>
       <section className="vl-slab">
