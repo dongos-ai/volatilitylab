@@ -1,10 +1,10 @@
 # Methodology
 
-This document explains what VolatilityLab measures and how it avoids fooling
-itself. It describes the code as implemented; function-level contracts are in
-[architecture.md](architecture.md) and every feature formula is in [features.md](features.md).
-VolatilityLab is a research and education tool. Nothing here is investment advice, and the data
-are end-of-day observations, not live prices.
+This page explains the **end-of-day stock and ETF dashboard**. See the
+[architecture](architecture.md) for function contracts and the [feature reference](features.md)
+for formulas. The other studies have separate protocols for [hourly crypto forecasts](../research/intraday/protocol.md),
+[US industries](../research/industry/protocol.md) and [error calibration](../research/calibration/design.md).
+All results are for research and education.
 
 ## 1. Research question
 

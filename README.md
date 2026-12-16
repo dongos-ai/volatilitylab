@@ -1,10 +1,46 @@
 # VolatilityLab
 
-**Volatility forecasts, market regimes and risk-sizing research for any stock or ETF, with the evidence and caveats next to every number.**
+**Reproducible volatility forecasts and risk experiments across crypto spot markets, US industries, stocks and ETFs.**
 
-[Five-page report](docs/industry-study.pdf) · [Download study ZIP](https://github.com/dongos-ai/volatilitylab/raw/refs/heads/main/docs/VolatilityLab-Study.zip) · [Reproduce results](#reproduce-results) · [Run the dashboard](#quick-start)
+[Study and evidence](research/intraday/README.md) · [Refit the models](research/intraday/README.md#refit-the-historical-studies) · [Industry study](#can-the-other-nine-industries-improve-a-volatility-forecast) · [Ticker dashboard](#quick-start)
+
+## Does a fast reversal predict calmer trading?
+
+Suppose a burst of selling pushes the price down, then the move reverses within five minutes. Does that reversal help distinguish temporary pressure from persistent risk?
+
+**We found no reliable forecast gain.** On four spot markets in 2023–25, adding a term that pairs pressure with its own reversal reduced one-hour variance loss by 0.185% and increased six-hour loss by 0.018%. All four planned intervals included zero. We left one full hour between the final input and the start of each target.
+
+[![VolatilityLab explorer with paired loss differences, uncertainty and the original one-hour comparison](docs/intraday-study.png)](research/intraday/README.md)
+
+### Two ways a small average can mislead
+
+- **The sign contradicted the hypothesis.** We expected greater reversal to predict lower volatility. Forecasts with that fitted sign contributed −0.0644 percentage points to the one-hour gain. The others contributed +0.2496 points. A [follow-up](research/intraday/pairing.md) separated the effect of matching the same shock from a product of hourly averages. The extra information increased pooled loss in both periods at both horizons.
+- **One bad week made a model look better.** On eight additional markets, one AVAX week supplied 98.79% of the six-hour improvement. Six overlapping training labels pushed a weekly slope sharply negative. Both models then understated risk. [Refitting without those labels](research/intraday/influence.md) cut one model’s loss from 117.052 to 0.259. The historical forecasts remain intact. [A second exchange](research/intraday/venue.md) showed a similar failure, and [a proposed fix](research/intraday/constraint.md) lost to a simpler benchmark on all six new markets.
+
+### Check the evidence
+
+The [main panel](research/intraday/protocol.md) contains 271,104 matched cases per model through November 2026. Overlapping horizons and common dates make the observations dependent. A [second implementation](research/intraday/independent-audit.md) rebuilds inputs from the archives and solves the regressions separately. This is an internal replication.
+
+From the checkout root in a fresh Python 3.14 environment, check the published aggregates, model comparisons, account balances and forecast records offline.
+
+```bash
+python -m pip install -c requirements-lock.txt numpy pandas
+python -I scripts/verify_intraday.py --interim
+```
+
+Use the [replication guide](research/intraday/README.md#refit-the-historical-studies) to refit from the provider archives. The [prospective timing trial](research/intraday/pilot.md) tests whether forecasts can be posted before their outcomes and scored later. Its six scheduled starts share one day.
+
+| Follow the evidence | Inspect |
+| --- | --- |
+| [Transaction costs](research/intraday/economics.md) and [quote sizes](research/intraday/quotes.md) | Four hypothetical accounts averaged +87.02% gross and −4.29% at five basis points per one-way trade in 2023–25. Displayed size cannot establish execution. |
+| [Trade and quote replay](research/intraday/depth.md) | Pre-event depth, side, staleness and timing controls on Binance and Kraken. |
+| [Forecast intervals](research/intraday/intervals.md) | Seven empirical quantiles, matched calibration histories and scores that penalise wide intervals. |
+| [Selection bias](research/intraday/universe.md) | Twelve markets chosen by earlier trading volume, including two that end early. |
+| [C++17 benchmarks](research/intraday/native.md) | Minute features and rolling quantiles compared with NumPy and pandas, with raw timings and workload limits. |
 
 ## Can the other nine industries improve a volatility forecast?
+
+[Five-page report](docs/industry-study.pdf) · [Download study ZIP](https://github.com/dongos-ai/volatilitylab/raw/refs/heads/main/docs/VolatilityLab-Study.zip) · [Reproduce results](#reproduce-results) · [Run the dashboard](#quick-start)
 
 For each of ten US industries, the study compares a model that sees its own returns with one that also sees the other nine. Both make forecasts at the same close. A separate GJR-GARCH model sets a harder benchmark. The experiment covers 2005–2024 and uses the [December 2024 Kenneth R. French Data Library archive](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library_202412_archive.html).
 
@@ -29,7 +65,7 @@ Lower is better for both errors. **Correcting HAR cut five-day variance loss by 
 
 ## Reproduce results
 
-The repository includes daily cross-industry loss averages, summaries, checksums and synthetic controls. It excludes the source archive, raw returns and individual forecast histories. From a fresh Python 3.14 environment, the following commands check the published inference without fitting models or fetching financial data.
+For the industry studies, the repository includes daily cross-industry loss averages, summaries, checksums and synthetic controls. It excludes the source archive, raw returns and individual forecast histories. From a fresh Python 3.14 environment, the following commands check the published inference without fitting models or fetching financial data.
 
 ```bash
 python -m pip install -c requirements-lock.txt numpy pandas
@@ -60,7 +96,7 @@ npm --prefix web run build
 python -m src.api
 ```
 
-Open [the local app](http://127.0.0.1:8000) and choose **Industry study** or select **Synthetic demo data (offline)** and press **Analyse**. Market mode retrieves end-of-day prices on request. A failed retrieval never silently substitutes simulated data. See [deployment](docs/deployment.md) for Docker and development mode.
+Open [the local app](http://127.0.0.1:8000) and choose **Intraday study** or **Industry study**. To try a stock example, select **Synthetic demo data (offline)** and press **Analyse**. Market mode retrieves end-of-day prices on request. A failed retrieval never silently substitutes simulated data. See [deployment](docs/deployment.md) for Docker and development mode.
 
 ![Synthetic example of the ticker dashboard, showing the forecast interval and four historical volatility windows](docs/volatility-landscape.png)
 

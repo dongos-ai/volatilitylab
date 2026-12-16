@@ -20,6 +20,11 @@ Research and education only. Not investment advice. End-of-day data, not live pr
 
 ## How to interpret the additional evidence
 
+The [intraday experiment](../research/intraday/README.md) fits spot-market variance from minute bars.
+Its six models, seven predictive quantiles and hourly target definitions stand apart from the
+daily ticker predictions. The research route displays fixed results. It never trains a model
+for a user-supplied symbol. Its pilot checks publication timing on one date.
+
 The [industry study](../research/industry/README.md) fixes nine daily-return estimators on
 ten US portfolios. Its Own specification shares the `har_qlike` estimator with this app.
 The industry study uses a fixed penalty and 2,520 rolling labels. The ticker app can tune on

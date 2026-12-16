@@ -4,6 +4,9 @@ React 19 + TypeScript (strict) + Vite 8. FastAPI serves the built `web/dist`; in
 Vite proxies `/api` to the backend. Everything works offline at runtime: fonts, plotly.js and
 three.js are bundled, nothing is fetched from a CDN.
 
+The [intraday view](views/intraday/index.tsx) and [industry view](views/industry/index.tsx)
+also ship as portable HTML. See [study routes and browser checks](../../docs/frontend.md#intraday-study).
+
 ## Run it
 
 ```bash
@@ -15,6 +18,8 @@ npm run dev            # http://127.0.0.1:5173, proxies /api -> AQRT_API_URL (de
 npm run typecheck      # tsc --noEmit (TypeScript 7)
 npm test               # node --test on the pure libs (format, markdown, routes, validation, view mode,
                        # presets, progress steps, watchlist helpers, money, ticker search, tiers)
+npm run intraday       # build the portable study in ../artifacts
+npm run test:intraday  # exercise it offline with Playwright
 npm run build          # typecheck + vite build -> web/dist
 ```
 

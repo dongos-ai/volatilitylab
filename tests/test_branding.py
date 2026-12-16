@@ -25,8 +25,8 @@ from src.visualization.theme import TEMPLATE_NAME
 ROOT = Path(__file__).resolve().parent.parent
 NAME = "VolatilityLab"
 OLD_NAME = re.compile(r"AI Quant|Quant Research Terminal", re.IGNORECASE)
-TAGLINE = ("Volatility forecasts, market regimes and risk-sizing research for any stock or ETF, with the "
-           "evidence and caveats next to every number.")
+TAGLINE = ("Reproducible volatility forecasts and risk experiments across crypto spot markets, "
+           "US industries, stocks and ETFs.")
 #: Private notes that are git-ignored (never published) and keep their original wording.
 PRIVATE = {ROOT / "docs" / "ui-redesign-prompt.md"}
 
@@ -63,6 +63,8 @@ def test_readme_title_tagline_and_working_demo() -> None:
     lines = readme.splitlines()
     assert lines[0] == f"# {NAME}"
     assert lines[2] == f"**{TAGLINE}**"
+    assert TAGLINE in (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert "docs/intraday-study.png" in readme and "python -I scripts/verify_intraday.py" in readme
     assert "python -m src.api" in readme and "Synthetic demo data (offline)" in readme
     for asset in ("docs/volatility-landscape.png", "docs/synthetic-report.md"):
         assert f"({asset})" in readme

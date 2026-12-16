@@ -1,7 +1,10 @@
 # Market data
 
-How prices enter VolatilityLab, how they are adjusted, checked and cached, and what the data
-cannot tell you. Code: `src/data/`. Contracts: section 3 of [architecture.md](architecture.md).
+The sections below describe the daily ticker data in [the data layer](../src/data/).
+For research archives, see the [minute bars](../research/intraday/minutes.json),
+[trade and quote sources](../research/intraday/tape.md), [second exchange](../research/intraday/venue.md),
+[additional markets](../research/intraday/universe-sources.md) and
+[US industry portfolios](../research/industry/protocol.md). The study views work from published summaries.
 
 ## Provider
 
