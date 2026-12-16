@@ -65,4 +65,6 @@ python scripts/replication.py replay --cache data_cache/replication --download -
 python -m pytest -q tests/test_intraday_replication*.py
 ```
 
+The eight-market sample also has a [second raw implementation](warning.md#reproduce-the-diagnostic). Run `python -I scripts/audit_warning.py --cache data_cache/replication --refit` to reconstruct the common calendar and check all six daily model losses at both horizons. This extra check covers the eight assets only. It leaves the earlier clock problem open.
+
 The [summary](replication/summary.json) records the design, source hashes, exclusions, all six models and decisions. Each [daily row](replication/daily.csv.gz) averages 24 target starts for one market and horizon. Excluded rows retain their keys and have blank losses. Only the raw replay can check inputs against the [616 provider hashes](replication/minutes.json). It uses no forecast files from the original study. Omit `--download` to require an existing cache. Use `--out` with a new directory to save another aggregate packet.

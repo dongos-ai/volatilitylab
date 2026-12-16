@@ -15,6 +15,7 @@ def packet(episodes):
     paths = [
         "scripts/early_warning.py",
         "scripts/audit_warning.py",
+        "scripts/audit_intraday.py",
         "src/intraday/early_warning.py",
         "src/intraday/influence.py",
         "src/intraday/replication_sources.py",
@@ -26,6 +27,7 @@ def packet(episodes):
         "research/intraday/design.json",
         "research/intraday/replication/daily.csv.gz",
         "research/intraday/replication/minutes.json",
+        "research/intraday/replication/summary.json",
     ]
     return {**summarize(episodes), "sha256": {p: digest(ROOT / p) for p in paths}}
 

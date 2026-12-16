@@ -45,6 +45,8 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
             (outputs[-1] / "panel").mkdir(parents=True)
         if name == "run_intraday.py" and command[3] == "audit":
             assert command[4] == str(outputs[-1])
+        if name == "audit_warning.py":
+            assert "--refit" in command
         if "--panel" in command:
             assert command[command.index("--panel") + 1] == str(outputs[-1] / "panel")
         return SimpleNamespace(returncode=0)

@@ -69,12 +69,15 @@ These rules may be useful for identifying forecasts worth inspecting. This episo
 
 The [offline check](../../scripts/early_warning.py) reconstructs counts, runs, signed loss arithmetic and denominators from the public warning spans and archived daily scores. Each pair `[a,b)` gives consecutive integer target hours relative to 00:00 UTC on 1 January 2023. Saved losses, incurred losses and win counts use four disjoint groups. They cover the pre-October period, the suspect week, the rest of 2025 from October and the 2026 sample.
 
-Use the [historical replay](README.md#refit-the-historical-studies) with `--extensions` to populate the private cache. Both commands with `--cache` read the 472 pinned monthly archives without network access.
+Use the [historical replay](README.md#refit-the-historical-studies) with `--extensions` to populate the private cache. The commands with `--cache` read the 472 pinned monthly archives without network access.
 
 ```sh
 python -I scripts/early_warning.py
 python -I scripts/early_warning.py --cache data_cache/replication
 python -I scripts/audit_warning.py --cache data_cache/replication
+python -I scripts/audit_warning.py --cache data_cache/replication --refit
 ```
 
-The first raw calculation rebuilds the model inputs, refits the regressions, compares all 68,208 six-hour market-day model losses with their recorded means and checks the fallback arithmetic. The [separate audit](../../scripts/audit_warning.py) uses minute closes, integer hour offsets and explicit maturity windows. It reproduced availability and both warning indicators at every scheduled start. This second command tests warning timing independently of the regression. It cannot establish how a future intervention would perform.
+The first raw calculation rebuilds the model inputs, refits the regressions, compares all 68,208 six-hour market-day model losses with their recorded means and checks the fallback arithmetic. The [separate audit](../../scripts/audit_warning.py) uses minute closes, integer hour offsets and explicit maturity windows. It reproduced availability and both warning indicators at every scheduled start without fitting a model.
+
+Add `--refit` for a second pass through the archives using the [profiled solver](independent-audit.md). It rebuilds both horizons, including the quantile histories required to determine eligible dates. On the release host the 17,120 fits produced the same 1,421 dates, 136,416 matching daily losses, and the same 64 win counts. The largest absolute differences were about 1.97 × 10⁻⁷ for daily losses and 1.33 × 10⁻⁷ across 128 sums of savings and costs. The check allows 10⁻⁸ plus 10⁻⁸ times the absolute reference value for each loss or sum. The two calculations share a specification and source data. Agreement cannot establish how a future intervention would perform.
