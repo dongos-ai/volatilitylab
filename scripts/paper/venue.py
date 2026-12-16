@@ -47,7 +47,7 @@ def venue(b):
         "direction we used only prices. Both venues supplied the same 4,320 training cutoffs and 168 subsequent "
         "six-hour targets. Each venue used its own prices at every step of the refit on 12 October 2025. [1, 10]"
     )
-    b.caption("Table 6    Same-exchange forecasts for the week after the shock")
+    b.caption("Table 7    Same-exchange forecasts for the week after the shock")
     rows = []
     for step in ("5", "15"):
         g = grids[step]

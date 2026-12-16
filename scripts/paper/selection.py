@@ -22,7 +22,7 @@ from .layout import (
 
 
 def coverage(b, result):
-    b.caption("Table 8    Coverage and six-hour loss reduction for Reversal against Controls")
+    b.caption("Table 9    Coverage and six-hour loss reduction for Reversal against Controls")
     with gzip.open(STUDY / "universe/daily.csv.gz", "rt") as raw:
         rows = list(csv.DictReader(raw))
     y = b.y

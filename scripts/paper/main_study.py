@@ -26,6 +26,10 @@ def opening(b, panels):
         "against Controls. Only XRP improved. At six hours the effect changed sign. The broader comparison "
         "against Jump includes five other terms. All four primary intervals contain zero."
     )
+    b.para(
+        "<b>Mechanism.</b> The one-hour gain came from weeks when the fitted sign opposed the hypothesis. "
+        "In a follow-up, discarding information about which shock reversed improved the average in both periods."
+    )
     charts.forest(b, panels)
     b.heading("What the average concealed")
     b.para(
@@ -83,7 +87,7 @@ def design(b):
         "Mean volume uses all 60 minutes. Flat hours contribute zero. Set pressure to zero at zero volume. "
         "The term is bounded between zero and one. Adjacent shocks can share response minutes."
     )
-    b.heading("The comparison isolates an interaction")
+    b.heading("What the joint term adds")
     b.para(
         "<b>HAR</b>, a heterogeneous autoregression, uses log mean variance over 1, 6, 24 and 168 hours plus calendar cycles. <b>Jump</b> adds "
         "downside share, signed normalised return and the positive share above bipower variation. [2, 3] "
@@ -95,8 +99,9 @@ def design(b):
         "with pressure. <b>Trailing</b> uses the previous day’s variance. No response uses target prices."
     )
     b.para(
-        "The pressure term is a price and volume proxy. The same reversal could follow a temporary "
-        "liquidity shortage or conflicting news. Later tests use displayed quotes to examine that distinction."
+        "R contains both a nonlinear function of the three marginal summaries and a covariance "
+        "within each hour. A follow-up separates their contributions. Prices and volumes alone cannot "
+        "distinguish a liquidity shortage from news."
     )
     b.link("Exact terms, zero conventions and calendar features", "protocol.md")
     b.end()
@@ -177,8 +182,8 @@ def scores(b, panels, later):
     omitted = 100 * other["deltas"]["controls"] / other["means"]["controls"]
     b.aside(
         f"<b>Drop XRP.</b> At one hour the gain falls to {signed(omitted)}% on the identical calendar. "
-        "The weekly interaction coefficient is negative in just 52 of 157 XRP refits. The market supplying "
-        "the gain has the predicted sign in only a minority of refits."
+        "The coefficient was negative in 52 of 157 XRP refits dated in 2023-2025. Across markets, "
+        "forecasts with that predicted sign actually lost to Controls."
     )
 
     def gain(row):

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import data from "virtual:intraday-data";
 import { saveScores } from "../industry/export";
 import { Choose, Download, HorizonChoice, PeriodChoice, Toggle, type Selection } from "./Controls";
+import { Pairing } from "./Pairing";
 import { Trace } from "./Trace";
 import {
   assets, count, dailyCSV, dateLabel, format, help, history, labels, models, monthLabel, references, results,
@@ -113,6 +114,7 @@ export function Forecasts({ c, set }: Selection) {
         <p className="vl-note">MAE is the mean absolute error in annualised volatility, in percentage points.</p>
       </section>
     </div>
+    <Pairing c={c} set={set} />
     <section className="vl-slab">
       <div className="vl-between"><h2>What changes the answer?</h2><a href={sources + "diagnostics.md"}>Test definitions ↗</a></div>
       <p><strong>{benchmark}.</strong> {help[c.vs]} <strong>Reversal.</strong> {help.reversal}</p>

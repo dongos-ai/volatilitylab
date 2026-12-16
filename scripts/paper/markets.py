@@ -95,7 +95,7 @@ def intervals(b):
         "Reversal. In 2023-2025 this changes unconditional 80% coverage by less than 0.06 percentage "
         "points at each horizon. In 2026 the samples already match."
     )
-    b.caption("Table 9    Central 80% intervals for six-hour annualised volatility")
+    b.caption("Table 10    Central 80% intervals for six-hour annualised volatility")
     rows = []
     for period, state, desc in [
         ("primary", "all", "2023-25"),
@@ -264,7 +264,7 @@ def sizes(b):
         "Ignoring additional fees, q base units leave marked wealth C + q(M - X). Solving for q gives"
     )
     b.formula("q = C (w - u) / (M + w (X - M)).    Fits if |q| <= displayed units.")
-    b.caption("Table 10    Fraction of adjustments that fit at the decision time")
+    b.caption("Table 11    Fraction of adjustments that fit at the decision time")
     rows = []
     for name, v in [*((k[:-4], v) for k, v in q["markets"].items()), ("All four", a)]:
         rows.append(

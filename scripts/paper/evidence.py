@@ -2,6 +2,7 @@
 
 from . import charts
 from .layout import BLUE, RUST, L, data, signed
+from .pairing import pairing
 from .sampling import measurement
 from .venue import venue
 
@@ -98,7 +99,7 @@ def extensions(b):
         "The 1,421 complete dates supply 272,832 cases per horizon. These are additional surviving markets "
         "on the same venue and mostly the same dates."
     )
-    b.caption("Table 3    Reversal's loss reduction against Controls")
+    b.caption("Table 4    Reversal's loss reduction against Controls")
     b.table(
         ["Horizon", "All eight", "Without AVAX", "Rotated placebo"],
         [
@@ -179,7 +180,7 @@ def avax(b):
         "1.214 in training. It ranged from 3.149 to 4.308 over the next 142 cutoffs. When the shock left "
         "the weekly window, predicted variance rose 55.5 times without a new fit."
     )
-    b.caption("Table 4    Controls refit at 00:00 UTC, 12 October. Lower loss is better.")
+    b.caption("Table 5    Controls refit at 00:00 UTC, 12 October. Lower loss is better.")
     rows = []
     for k, label in [
         ("baseline", "Full fit"),
@@ -245,7 +246,7 @@ def constraint(b):
         "must vanish. The restriction changed 17,328 of 143,280 scored forecasts. On 609 of 995 dates "
         "the two Controls forecasts were identical across all markets."
     )
-    b.caption("Table 7    Six-hour loss reduction of restricted Controls, January 2023 to September 2025")
+    b.caption("Table 8    Six-hour loss reduction of restricted Controls, January 2023 to September 2025")
     rows = []
     for market, result in p["by_market"].items():
         k = result["kkt"]
@@ -290,6 +291,7 @@ def constraint(b):
 
 def followups(b):
     inference(b)
+    pairing(b)
     extensions(b)
     avax(b)
     measurement(b)

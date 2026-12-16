@@ -120,6 +120,7 @@ export function selection(q: Record<string, string>) {
     stage: pick(q.stage, ["primary", "stress"] as const, "primary"),
     against: pick(q.against, ["controls", "har"] as const, "controls"),
     workers: pick(q.workers, ["1", "2", "4"] as const, "1"),
+    ordering: pick(q.ordering, ["matched", "swapped"] as const, "matched"),
     breakdown: pick(q.breakdown, ["each", "omit"] as const, "each"),
     book: pick(q.book, ["primary", "post", "disjoint"] as const, "primary"),
     omit: pick(q.omit, keys(followup.cohorts.assets.panels["1"].exclude_market_pct), "AVAXUSDT"),
@@ -132,6 +133,14 @@ export function selection(q: Record<string, string>) {
 }
 export type Choice = ReturnType<typeof selection>;
 export type Change = (options: Partial<Choice>) => void;
+
+export function pairingExample(ordering: Choice["ordering"]) {
+  const high = ordering === "matched" ? 80 : 20;
+  const low = 100 - high;
+  const product = 0.6 * ((0.9 + 0.1) / 2) * ((high + low) / 200);
+  const joint = 0.3 * (0.9 * high + 0.1 * low) / 100;
+  return { high, low, joint, product };
+}
 
 export function format(x: number, d = 2) {
   return x.toFixed(d).replace("-", "−");

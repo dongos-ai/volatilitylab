@@ -74,7 +74,7 @@ def measurement(b):
         "the rolling log means or both. Recompute the scaling and fit using every row. Keep all other inputs, "
         "including the jump measure, and all 168 evaluation outcomes fixed."
     )
-    b.caption("Table 5    Mean six-hour QLIKE for the week after the refit")
+    b.caption("Table 6    Mean six-hour QLIKE for the week after the refit")
     rows = []
     for key, label in (
         ("ordinary", "No change"),

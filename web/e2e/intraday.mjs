@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, firefox, webkit } from "playwright";
+import pairing from "../../research/intraday/pairing/summary.json" with {type:"json"};
 import venue from "../../research/intraday/venue/summary.json" with {type:"json"};
 import { readExperiment } from "../build/intradayData.mjs";
 import {
@@ -71,6 +72,25 @@ async function run(width) {
     await slider.press("ArrowLeft");
     assert.match(await slider.getAttribute("aria-valuetext"), /30 Dec 2025/);
     await audit();
+    const pairingScores = page.getByRole("table", { name: "Loss reduction after separating the two terms" });
+    await visible(".vl-stat", "+0.072");
+    await button("Swap unwinds").click();
+    await visible(".vl-stat", "−0.072");
+    await visible(".vl-stat", "0.078");
+    assert.equal(await page.locator(".vl-match").getAttribute("aria-label"), "Pressure 0.9 pairs with 20% unwind. Pressure 0.1 pairs with 80% unwind.");
+    await page.reload();
+    await visible(".vl-stat", "−0.072");
+    for (const [period, title] of [["primary", "2023–25"], ["transport", "Jan–Nov 2026"]]) {
+      await button(title).click();
+      for (const h of ["1", "6"]) {
+        await button(h === "1" ? "1 hour" : "6 hours").click();
+        const m = pairing.periods[period][h];
+        const all = [m,...Object.values(m.markets)];
+        const values = all.flatMap(r => [r.product_vs_reversal,r.split_vs_product].map(v => signed(v,4)+"%"));
+        assert.deepEqual(await pairingScores.locator("td").allTextContents(), values);
+      }
+    }
+    await button("Original").click();
     await button("Omit one").click();
     await visible(".vl-bar","Excl. XRP");
     await button("Jan–Nov 2026").click();

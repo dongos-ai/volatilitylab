@@ -4,7 +4,7 @@ import { assets, controls, count, format, horizons, native, repo, results, sourc
 import depth from "../../../../research/intraday/depth/summary.json" with { type: "json" };
 
 const checks = [
-  ["Research design", "protocol.md"], ["Supplementary tests", "diagnostics.md"],
+  ["Research design", "protocol.md"], ["Same-shock pairing", "pairing.md"], ["Supplementary tests", "diagnostics.md"],
   ["Exposure and fees", "economics.md"], ["Quote size and delay", "quotes.md"], ["Two-venue replay", "tape.md"],
   ["Side and timing test", "depth.md"], ["Eight new markets", "replication.md"],
   ["AVAX failure analysis", "influence.md"], ["Sampling clock", "sampling.md"], ["Second exchange", "venue.md"], ["Weekly slope", "constraint.md"], ["Market selection", "universe.md"], ["Interval audit", "intervals.md"], ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"],
@@ -18,13 +18,14 @@ export function Methods({ c, set }: Selection) {
     <div className="vl-pair">
       <section className="vl-slab">
         <div className="vl-between"><h2>Reproduce the findings</h2><a href={repo}>Repository ↗</a></div>
-        <p>From a checkout with Python 3.14, run all twelve checks with NumPy and pandas. The default uses only the files in the repository.</p>
+        <p>From a checkout with Python 3.14, run all thirteen checks with NumPy and pandas. The default uses only the files in the repository.</p>
         <pre><code>{"python -m pip install -c requirements-lock.txt numpy pandas\npython -I scripts/verify_intraday.py"}</code></pre>
         <p>For an independent check of the publication times, add <code>--online</code>. It requests GitHub metadata and compares the published files byte for byte.</p>
         <details><summary>Individual offline checks</summary>
         <pre><code>{[
           "python scripts/run_intraday.py verify",
           "python -I scripts/audit_intraday.py",
+          "python -I scripts/pairing.py verify",
           "python scripts/replication.py verify",
           "python scripts/depth.py verify",
           "python scripts/quotes.py verify",

@@ -28,7 +28,7 @@ def render(draft=False):
     book.pdf.save()
     stream.seek(0)
     reader = PdfReader(stream)
-    if len(reader.pages) != 16 or len(reader.outline) != book.page:
+    if len(reader.pages) != 17 or len(reader.outline) != book.page:
         raise ValueError("incomplete paper or bookmarks")
     transcript = "".join("".join(book.transcript).split())
     actual = "".join("".join(page.extract_text() for page in reader.pages).split())
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     content = render(args.draft)
     if args.check:
         compare(args.check.read_bytes(), content)
-        print("Matched all 16 pages, bookmarks and links.")
+        print("Matched all 17 pages, bookmarks and links.")
     else:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_bytes(content)

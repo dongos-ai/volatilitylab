@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { readExperiment } from "../build/intradayData.mjs";
 import { parseHash, buildHash, isRunView, RUN_VIEWS } from "../src/lib/routes.ts";
 import {
-  account, assets, dailyCSV, dateLabel, fees, monthLabel, history, horizons, keys, models, periods, pilot, references, results, restrictedPath,
+  account, pairingExample, assets, dailyCSV, dateLabel, fees, monthLabel, history, horizons, keys, models, periods, pilot, references, results, restrictedPath,
   selection, cohorts, contrasts, universePath,
 } from "../src/views/intraday/study.ts";
 
@@ -29,6 +29,17 @@ test("intraday study has an independent shareable route with finite, validated c
   assert.equal(selection({ spacing: "300" }).spacing, "300");
   assert.deepEqual(selection({ trained: "__proto__", prices: "A", observed: "Q", grid: "30", block: "constructor", tie: "t" }), selection({}));
   assert.equal(selection({section:"venue", prices:"Y", observed:"Y", grid:"15"}).grid, "15");
+});
+
+test("swapping the unwind keeps both marginals fixed and reverses covariance", () => {
+  const a = pairingExample("matched");
+  const b = pairingExample("swapped");
+  assert.equal(a.high, b.low);
+  assert.equal(a.product, b.product);
+  assert.ok(Math.abs(a.joint - .222) < 1e-14);
+  assert.ok(Math.abs(b.joint - .078) < 1e-14);
+  assert.ok(Math.abs((a.joint - a.product) + (b.joint - b.product)) < 1e-14);
+  assert.equal(selection({ordering:"constructor"}).ordering, "matched");
 });
 
 test("every forecast control reproduces the paired mean, excluded dates and CSV columns", () => {

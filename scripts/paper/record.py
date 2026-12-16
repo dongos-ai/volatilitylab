@@ -82,7 +82,7 @@ def pilot(b, draft):
         "went public at 05:23:19, after the first issue and before its target began. The forecasting code "
         "was already frozen. All times below are UTC."
     )
-    b.caption("Table 11    Publication before each target start on 16 December 2026")
+    b.caption("Table 12    Publication before each target start on 16 December 2026")
     b.table(
         ["Start", "Cutoff", "Recorded", "GitHub", "Lead at least", "Scored"],
         rows,
