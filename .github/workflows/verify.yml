@@ -52,6 +52,7 @@ jobs:
           python -I scripts/audit_intraday.py
           python scripts/replication.py verify
           python scripts/constraint.py verify
+          python -I scripts/interval_audit.py
           python scripts/depth.py verify
           python -I scripts/influence.py verify
           python scripts/forward.py verify

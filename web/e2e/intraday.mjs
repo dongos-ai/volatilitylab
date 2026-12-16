@@ -114,6 +114,8 @@ async function run(width) {
     await select("Model").selectOption("jump");
     const dist = results.periods.transport.panels["6"].by_state.high.jump;
     await visible(".vl-figures",pct(dist.coverage["90"].rate));
+    await visible("tbody", "77.09%");
+    await visible(".vl-slab", "The two historical samples are identical");
     await audit();
     await open("costs");
     await select("Model").selectOption("reversal");

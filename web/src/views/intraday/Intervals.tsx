@@ -1,3 +1,4 @@
+import { IntervalAudit } from "./IntervalAudit";
 import { Table } from "./Table";
 import { Choose, Figures, HorizonChoice, ModelChoice, PeriodChoice, Toggle, type Selection } from "./Controls";
 import { count, format, keys, labels, pct, probabilities, regimes, results, signed, sources } from "./study";
@@ -78,5 +79,6 @@ export function Intervals({ c, set }: Selection) {
       </Table>
       <p>High volatility means the last day’s variance exceeded its recent 75th percentile at the forecast cutoff. Overlapping horizons and changing market conditions limit what these empirical rates can guarantee.</p>
     </section>
+    <IntervalAudit c={c} />
   </>;
 }
