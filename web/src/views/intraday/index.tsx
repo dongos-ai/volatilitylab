@@ -5,6 +5,7 @@ import { Constraint } from "./Constraint";
 import { Costs } from "./Costs";
 import { Forecasts } from "./Forecasts";
 import { Holdout } from "./Holdout";
+import { Venue } from "./Venue";
 import { Universe } from "./Universe";
 import { Intervals } from "./Intervals";
 import { Methods } from "./Methods";
@@ -14,7 +15,7 @@ import { host, keys, repo, sections, selection, type Change, type Choice, type S
 import "./study.css";
 
 const chapters = {
-  forecasts: Forecasts, liquidity: OrderBook, holdout: Holdout, constraint: Constraint, universe: Universe, intervals: Intervals, costs: Costs,
+  forecasts: Forecasts, liquidity: OrderBook, holdout: Holdout, venue: Venue, constraint: Constraint, universe: Universe, intervals: Intervals, costs: Costs,
   record: RecordView, methods: Methods,
 };
 const headings: Record<Section, [string, string, string]> = {
@@ -24,6 +25,8 @@ const headings: Record<Section, [string, string, string]> = {
     "On two venues, stronger pressure coincided with less relative depth on the side prices moved toward. Compare the quote just before a move with the quote five minutes earlier."],
   holdout: ["Held-out markets", "How much can one week explain?",
     "One week on a single asset accounts for almost the entire six-hour gain on eight new markets. Remove one market at a time to see why the average is fragile."],
+  venue: ["AVAX / USDT", "Does the AVAX error recur on Bybit?",
+    "Across the week, a trailing average beat the fitted HAR model on both exchanges. Change the source of the training history, forecast inputs or scoring prices to see what explains the difference."],
   constraint: ["Six new markets", "Can one constraint prevent a repeat?",
     "After the AVAX failure, we required the coefficient on weekly variance to stay nonnegative. In the pre-shock test this helped against Controls on all six markets. The simpler HAR still won on every one."],
   universe: ["Market selection", "What changes if a series ends early?",
@@ -101,7 +104,7 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
         </label>
       </nav>
       <section className="vl-intro">
-        <div className="vl-kicker"><i aria-hidden="true" />{kicker}<span>·</span>{chapter === "record" ? "16 Dec 2026" : chapter === "holdout" ? "2020–2026" : "2023–2026"}</div>
+        <div className="vl-kicker"><i aria-hidden="true" />{kicker}<span>·</span>{chapter === "record" ? "16 Dec 2026" : chapter === "venue" ? "Oct 2025" : chapter === "holdout" ? "2020–2026" : "2023–2026"}</div>
         <h1>{question}</h1>
         <p>{takeaway}</p>
       </section>

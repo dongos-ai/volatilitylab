@@ -25,9 +25,13 @@ export const help = {
   reversal: "Controls plus one term that pairs each shock’s pressure with its own five-minute unwind.",
 };
 export const sections = {
-  forecasts: "Forecasts", liquidity: "Order book", holdout: "Stress test", constraint: "Weekly slope", universe: "Selection", intervals: "Intervals", costs: "Trading costs",
+  forecasts: "Forecasts", liquidity: "Order book", holdout: "Stress test", venue: "Exchanges", constraint: "Weekly slope", universe: "Selection", intervals: "Intervals", costs: "Trading costs",
   record: "Forward record", methods: "Replication",
 };
+export const exchanges = { B: "Binance", Y: "Bybit" };
+export const clocks = ["1","5","15"] as const;
+export const blocks = { full:"Full week", exposed:"First 142", after:"Final 26" };
+export const ties = { last:"Last in file", first:"First in file" };
 export const cohorts = { all: "All 12", endpoint: "At end", other: "Ended early" };
 export const contrasts = {
   reversal_vs_controls: ["Reversal", "Controls", 3, 2],
@@ -105,6 +109,12 @@ export function selection(q: Record<string, string>) {
     asset: pick(q.asset, assets, "BTCUSDT"),
     dates: pick(q.dates, ["all", "primary", "transport"] as const, "all"),
     capital: pick(q.capital, ["10000", "100000", "1000000"] as const, "100000"),
+    grid: pick(q.grid, clocks, "5"),
+    block: pick(q.block, keys(blocks), "full"),
+    tie: pick(q.tie, keys(ties), "last"),
+    trained: pick(q.trained, keys(exchanges), "B"),
+    prices: pick(q.prices, keys(exchanges), "B"),
+    observed: pick(q.observed, keys(exchanges), "B"),
     cohort: pick(q.cohort, keys(cohorts), "all"),
     contrast: pick(q.contrast, keys(contrasts), "reversal_vs_controls"),
     stage: pick(q.stage, ["primary", "stress"] as const, "primary"),

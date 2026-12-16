@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, firefox, webkit } from "playwright";
+import venue from "../../research/intraday/venue/summary.json" with {type:"json"};
 import { readExperiment } from "../build/intradayData.mjs";
 import {
   account, dailyCSV, history, labels, pct, pilot, references, results, sections, selection, signed,
@@ -119,6 +120,42 @@ async function run(width) {
     await skip.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "vl-content");
     assert.equal(page.url(), selected, "skip link changed the shared study URL");
+    await audit();
+    await open("venue");
+    await visible(".vl-big","103.543");
+    await audit();
+    await button("1 min").click();
+    await visible("h2","One-minute comparison unresolved");
+    assert.equal(await button("Export CSV").count(), 0);
+    await audit();
+    await button("View the five-minute comparison →").click();
+    await page.getByRole("button", { name:/Binance fit, Bybit inputs/ }).click();
+    await visible(".vl-big","47.744");
+    await button("Bybit").click();
+    await visible(".vl-big","48.310");
+    await page.getByRole("button", { name:/Bybit fit, Bybit inputs/ }).press("Enter");
+    await visible(".vl-big","32.051");
+    await visible(".vl-callout","0.2978");
+    for (const grid of ["5","15"]) {
+      await button(grid + " min").click();
+      for (const tie of ["last","first"]) {
+        await select("Final timestamp tie on Bybit").selectOption(tie);
+        for (const [k,caption] of [["full","Full week"],["exposed","First 142"],["after","Final 26"]]) {
+          await button(caption).click();
+          const section = venue.grids[grid][tie].periods[k];
+          for (const [code,label] of [["B","Binance"],["Y","Bybit"]]) {
+            await button(label).click();
+            const values = ["BB","BY","YB","YY"].map(key => section.losses[key+code].toFixed(3));
+            await visible(".vl-big", values[3]);
+            assert.deepEqual(await page.locator(".vl-matrix button").allTextContents(),values);
+          }
+        }
+      }
+    }
+    const cells = (await csv()).trim().split("\n");
+    assert.equal(cells.length, 9);
+    assert.ok(cells[8].startsWith("15,first,after,26,Bybit,Bybit,Bybit,"));
+    assert.equal(+cells[8].split(",")[7], venue.grids["15"].first.periods.after.losses.YYY);
     await audit();
     await open("constraint");
     await visible(".vl-big", "+0.143%");

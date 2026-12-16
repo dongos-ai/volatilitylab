@@ -43,7 +43,7 @@
 .vl-study .vl-action { cursor: pointer; margin-top: 20px; min-height: 44px; font-weight: 500; }
 .vl-study .vl-action:hover, .vl-study .vl-paper:hover { background: color-mix(in srgb, var(--color-teal) 18%, transparent); text-decoration: none; }
 .vl-nav { border-bottom: 1px solid var(--vl-rule); }
-.vl-tabrow { display: flex; gap: clamp(16px, 2.5vw, 38px); }
+.vl-tabrow { display: flex; justify-content: space-between; gap: 12px; }
 .vl-tabrow a { display: flex; align-items: center; min-height: 52px; font-size: .95rem; color: var(--vl-secondary); padding: 4px 0 2px; border-bottom: 2px solid transparent; }
 .vl-tabrow a[aria-current] { border-color: var(--color-teal); color: var(--color-focus); font-weight: 500; }
 .vl-tabrow a:hover { color: var(--color-text); text-decoration: none; }
@@ -155,9 +155,6 @@
 .vl-foot p { margin: 0; color: var(--color-text-muted); }
 .vl-foot > div { gap: 18px; flex-wrap: wrap; }
 .vl-coverage { background: var(--color-border); width: 100%; min-width: 150px; height: 10px; display: block; }
-@media (max-width: 1110px) {
-  .vl-tabrow { justify-content: space-between; gap: 12px; }
-}
 @media (max-width: 1000px) {
   .vl-wrap { width: calc(100% - 48px); }
   .vl-feature { grid-template-columns: minmax(0,1.55fr) minmax(300px,1fr); }
@@ -220,3 +217,19 @@
 .vl-daily > div > span { background: var(--color-amber); min-width: 1px; }
 .vl-daily > div::after { display: none; }
 .vl-daily { grid-template-columns: 4em 1fr 5em; }
+
+.vl-big.vl-absolute { color: var(--color-text); }
+.vl-matrix { width: 100%; table-layout: fixed; margin: 18px -4px 0; border-spacing: 5px; }
+.vl-matrix th { color: var(--vl-secondary); font-size: .95rem; line-height: 1.25; padding: 5px 0; font-weight: 500; }
+.vl-matrix th:first-child { width: 22%; text-align: left; }
+.vl-matrix button { width: 100%; min-height: 80px; font: 500 clamp(1rem,1.95vw,1.6rem) var(--font-mono); border: 1px solid var(--color-border-strong); border-radius: 6px; padding: 12px; }
+.vl-matrix button span { display: block; height: 4px; margin-top: 9px; background: var(--color-border); }
+.vl-matrix button i { display: block; background: var(--color-amber); height: 100%; }
+.vl-matrix button[aria-pressed="true"] { color: var(--color-focus); border-color: var(--color-teal); background: color-mix(in srgb, var(--color-teal) 9%, transparent); }
+.vl-matrix button:hover { border-color: var(--color-focus); }
+@media (max-width: 520px) {
+  .vl-matrix { width: calc(100% + 8px); border-spacing: 3px; }
+  .vl-matrix th { font-size: .82rem; }
+  .vl-matrix th:first-child { width: 26%; }
+  .vl-matrix button { min-height: 64px; font-size: clamp(.86rem,4vw,1.05rem); padding: 7px 3px; }
+}
