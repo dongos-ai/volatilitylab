@@ -26,6 +26,7 @@ def test_workflow_flags(monkeypatch, args, capsys):
         "influence.py",
         "sampling.py",
         "constraint.py",
+        "universe.py",
         "depth.py",
         "quotes.py",
         "interval_audit.py",

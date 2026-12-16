@@ -18,6 +18,7 @@ CHECKS = (
     ("Influence of the AVAX shock and omitted labels", "influence.py", "verify"),
     ("Sampling offsets and measurement sensitivity", "sampling.py", "verify"),
     ("Constrained weekly coefficient on six markets", "constraint.py", "verify"),
+    ("Fixed market ranking and endpoint selection", "universe.py", "verify"),
     ("Quote depth and timing on two venues", "depth.py", "verify"),
     ("Displayed quantity and one-minute delay", "quotes.py", "verify"),
     ("Matched interval scores and coverage", "interval_audit.py"),
