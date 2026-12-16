@@ -120,11 +120,14 @@ def _trial(seed: int, h: int) -> dict:
     }
     for label, effect in (("null", 0), ("signal", strength)):
         y = np.exp(baseline + effect * overlap) * noise
+        # The last training average uses noise through train + h - 2.
+        # Also report the same fits without the first h - 1 shared-noise test rows.
         losses = []
         for z in (x[:, :-1], x):
             fit = VarianceFit.train(z[:train], y[:train], PLAN["alpha"])
-            losses.append(float(scores(y[train:], fit.variance(z[train:])).mean()))
-        row[label + "_gain"] = losses[0] - losses[1]
+            losses.append(scores(y[train:], fit.variance(z[train:])))
+        for suffix, first in (("_gain", 0), ("_purged_gain", h - 1)):
+            row[label + suffix] = float(losses[0][first:].mean() - losses[1][first:].mean())
         row[label + "_coef"] = float(fit.slopes[-1] / fit.scale[-1])
     return row
 
@@ -149,7 +152,14 @@ def check_simulation(saved: dict, n: int = TRIALS) -> dict:
     if len(observed["trials"]) != len(expected["trials"]):
         raise ValueError("missing paired control")
     for a, b in zip(observed["trials"], expected["trials"], strict=True):
-        for name in ("signal_coef", "signal_gain", "null_coef", "null_gain"):
+        for name in (
+            "signal_coef",
+            "signal_gain",
+            "null_coef",
+            "null_gain",
+            "null_purged_gain",
+            "signal_purged_gain",
+        ):
             if not np.isclose(a.pop(name), b.pop(name), rtol=1e-7, atol=1e-10):
                 raise ValueError("simulation mismatch")
         # Hash integer micro-units to tolerate last-bit variation in input arithmetic.

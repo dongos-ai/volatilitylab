@@ -41,9 +41,15 @@ def controls(save: Path | None) -> None:
     for h in HORIZONS:
         trials = [r for r in saved["trials"] if r["h"] == h]
         print(f"{h}h, {len(trials)} paired trials")
-        for name in ("null", "signal"):
-            gains = [r[name + "_gain"] for r in trials]
-            print(f"  {name:<7} {sum(g > 0 for g in gains)} wins   mean gain {sum(gains) / len(gains):+.6f}")
+        for suffix, gap in (("_gain", 0), ("_purged_gain", h - 1)):
+            if not gap and suffix == "_purged_gain":
+                continue
+            print(f"  {saved['test'] - gap} test hours with {gap} leading hours removed")
+            for name in ("null", "signal"):
+                gains = [r[name + suffix] for r in trials]
+                print(
+                    f"    {name:<7} {sum(g > 0 for g in gains)} wins   mean gain {sum(gains) / len(gains):+.8f}"
+                )
     if save:
         path = private(save)
         path.parent.mkdir(parents=True, exist_ok=True)

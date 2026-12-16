@@ -35,12 +35,36 @@ def test_extra_week_is_an_exact_refit(h):
     assert pd.isna(actual.iloc[0]["old_reversal"])
 
 
+def test_purged_simulation_excludes_exactly_five_shared_innovations(monkeypatch):
+    from src.intraday import diagnostics
+
+    captured = []
+    original = diagnostics.scores
+
+    def record(y, predictions):
+        losses = original(y, predictions)
+        captured.append(losses)
+        return losses
+
+    monkeypatch.setattr(diagnostics, "scores", record)
+    row = diagnostics._trial(42001, 6)
+    for label, i in (("null", 0), ("signal", 2)):
+        diff = captured[i] - captured[i + 1]
+        assert len(diff) == 1440
+        assert row[label + "_gain"] == pytest.approx(diff.mean(), abs=1e-14)
+        assert row[label + "_purged_gain"] == pytest.approx(diff[5:].mean(), abs=1e-14)
+        assert abs(diff[5:].mean() - diff[4:].mean()) > 1e-12
+
+
 def test_signal_and_null_are_controlled():
     data = simulation(3)
     check_simulation(data, 3)
     for r in data["trials"]:
         assert r["strength"] < 0
         assert r["signal_coef"] < r["null_coef"]
+        if r["h"] == 1:
+            for label in ("null", "signal"):
+                assert r[label + "_purged_gain"] == r[label + "_gain"]
     data["trials"][0]["signal_coef"] = 20
     with pytest.raises(ValueError):
         check_simulation(data, 3)
