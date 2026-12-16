@@ -1,3 +1,4 @@
+import { Sampling } from "./Sampling";
 import { Influence } from "./Influence";
 import { Table } from "./Table";
 import followup from "../../../../research/intraday/replication/summary.json" with { type: "json" };
@@ -51,6 +52,7 @@ export function Holdout({ c, set }: Selection) {
       </section>
     </div>
     <Influence c={c} set={set} />
+    <Sampling c={c} set={set} />
     <button className="vl-action" type="button" onClick={() => { set({ section: "constraint" }); window.scrollTo(0,0); }}>See the weekly slope test on six new markets →</button>
     <section className="vl-slab">
       <div className="vl-between"><h2>Could the gain reach 1%?</h2><a href={sources + "replication.md"}>Full extension ↗</a></div>

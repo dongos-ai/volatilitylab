@@ -55,7 +55,15 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
   const paper = standalone && location.pathname.endsWith("/VolatilityLab-Intraday.html")
     ? "./VolatilityLab-Intraday.pdf" : base + "paper.pdf";
   return <div className="vl-study">
-    <a className="vl-skip" href="#vl-content">Skip to results</a>
+    <a className="vl-skip" href="#vl-content" onClick={event => {
+      const target = document.getElementById("vl-content");
+      if (target) {
+        // Keep the shareable route when moving focus within this study.
+        event.preventDefault();
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      }
+    }}>Skip to results</a>
     <header className="vl-top">
       <div className="vl-wrap vl-between">
         <a className="vl-wordmark" href={standalone ? "#/intraday" : "#/overview"}>

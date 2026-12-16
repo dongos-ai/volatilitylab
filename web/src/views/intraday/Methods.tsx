@@ -7,7 +7,7 @@ const checks = [
   ["Research design", "protocol.md"], ["Supplementary tests", "diagnostics.md"],
   ["Exposure and fees", "economics.md"], ["Quote size and delay", "quotes.md"], ["Two-venue replay", "tape.md"],
   ["Side and timing test", "depth.md"], ["Eight new markets", "replication.md"],
-  ["AVAX failure analysis", "influence.md"], ["Weekly slope", "constraint.md"], ["Interval audit", "intervals.md"], ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"],
+  ["AVAX failure analysis", "influence.md"], ["Sampling clock", "sampling.md"], ["Weekly slope", "constraint.md"], ["Interval audit", "intervals.md"], ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"],
 ] as const;
 
 export function Methods({ c, set }: Selection) {
@@ -27,6 +27,7 @@ export function Methods({ c, set }: Selection) {
           "python scripts/depth.py verify",
           "python scripts/quotes.py verify",
           "python -I scripts/influence.py verify",
+          "python -I scripts/sampling.py verify",
           "python scripts/constraint.py verify",
           "python -I scripts/interval_audit.py",
           "python scripts/forward.py verify",

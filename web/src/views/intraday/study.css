@@ -23,6 +23,7 @@
 }
 .vl-between, .vl-foot { justify-content: space-between; flex-wrap: wrap; }
 .vl-skip { position: fixed; transform: translateY(-200%); top: 12px; left: 16px; z-index: 20; padding: 10px; background: var(--color-bg); }
+.vl-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 .vl-skip:focus { transform: none; }
 .vl-top { min-height: 70px; background: var(--vl-card); border-bottom: 1px solid var(--color-border); }
 .vl-wordmark { gap: 11px; color: var(--color-text); font-size: 1.25rem; font-weight: 600; letter-spacing: -.04em; }

@@ -25,6 +25,8 @@ test("intraday study has an independent shareable route with finite, validated c
   assert.equal(view.h, "6");
   assert.deepEqual(selection({ section: "__proto__", age: "toString", cost: "0.0001", h: "0", vs: "invalid", state: "constructor", model: "", asset: "???" }), selection({}));
   assert.equal(selection({ cost: "10", band: "on" }).band, "off");
+  assert.deepEqual(selection({ spacing: "30", refit: "constructor", capital: "1", dates: "every" }), selection({}));
+  assert.equal(selection({ spacing: "300" }).spacing, "300");
 });
 
 test("every forecast control reproduces the paired mean, excluded dates and CSV columns", () => {

@@ -97,6 +97,8 @@ export function selection(q: Record<string, string>) {
     book: pick(q.book, ["primary", "post", "disjoint"] as const, "primary"),
     omit: pick(q.omit, keys(followup.cohorts.assets.panels["1"].exclude_market_pct), "AVAXUSDT"),
     experiment: pick(q.experiment, ["baseline", "event_removed", "placebo"] as const, "baseline"),
+    spacing: pick(q.spacing, ["60", "300"] as const, "60"),
+    refit: pick(q.refit, ["controls", "reversal", "har", "restricted"] as const, "controls"),
     caseModel: pick(q.caseModel, ["controls", "reversal"] as const, "controls"),
     level: pick(q.level, ["50", "80", "90"] as const, "80"),
   } as const;

@@ -59,6 +59,7 @@ export function RecordView({ c, set }: Selection) {
       <section className="vl-slab">
         <h2>Six start times, shared outcomes</h2>
         <p>Each batch covers four assets and two horizons. The six-hour windows starting at 06:00, 12:00 and 18:00 UTC form one sequence. Shifting each start by an hour forms a second, overlapping sequence.</p>
+        <p>GitHub recorded the <a href={repo + "/actions/runs/49726017678"}>schedule at 05:23:19 UTC</a>, after the first forecast and before the first target started.</p>
         <p>The trial tests publication order, data availability and scoring. There are too few independent observations to infer forecast skill. This is a fixed research snapshot.</p>
       </section>
       <section className="vl-slab">

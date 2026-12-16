@@ -21,8 +21,9 @@ function scale(points: Point[]) {
 }
 
 /** Keyboard, mouse and touch inspection. A gap ends a path even though its running total is retained. */
-export function Trace({ points, title, unit, axis }: {
+export function Trace({ points, title, unit, axis, initialIndex, reference }: {
   points: Point[]; title: string; unit: string; axis: (i: number) => string;
+  initialIndex?: number; reference?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, resize] = useState(720);
@@ -38,7 +39,7 @@ export function Trace({ points, title, unit, axis }: {
   const n = points.length;
   const last = points.map(p => p.value !== null).lastIndexOf(true);
   if (last < 0 || n < 2) return <p>No complete observations. Choose a different sample.</p>;
-  const active = Math.min(n - 1, index ?? last);
+  const active = Math.min(n - 1, index ?? initialIndex ?? last);
   const p = points[active]!;
   const w = Math.max(180, width);
   const height = w < 450 ? 207 : 246;
@@ -62,7 +63,8 @@ export function Trace({ points, title, unit, axis }: {
     if (current && current.b + 1 === i) { current.d += "L" + pos; current.b = i; }
     else segments.push({ a: i, b: i, d: "M" + pos });
   }
-  const steps = w < 300 ? 1 : w < 390 ? 2 : w < 650 ? 3 : 5;
+  const steps = reference !== undefined ? (w < 390 ? 2 : 4)
+    : w < 300 ? 1 : w < 390 ? 2 : w < 650 ? 3 : 5;
   const tickIndices = Array.from({ length: steps + 1 }, (_, i) => Math.round(i * (n - 1) / steps));
   const locate = (clientX: number) => {
     const px = clientX - ref.current!.getBoundingClientRect().left;
@@ -100,6 +102,8 @@ export function Trace({ points, title, unit, axis }: {
           <path d={d + "L" + x(b) + " " + y(0) + "L" + x(a) + " " + y(0) + "Z"} fill={"url(#" + id + "wash)"} />
           <path d={d} fill="none" stroke="var(--color-teal)" strokeWidth={n > 100 ? 1.8 : 2.4} strokeLinejoin="round" />
         </g>)}
+        {reference !== undefined && <line x1={left} x2={right} y1={y(reference)} y2={y(reference)}
+          stroke="var(--color-amber)" strokeWidth="1.5" strokeDasharray="6 4" />}
         <line x1={x(active)} x2={x(active)} y1={10} y2={lower} stroke="var(--color-text-muted)" strokeDasharray="3 3" />
         {cy !== null && <circle cx={x(active)} cy={cy} r={5} fill="var(--color-surface)" stroke="var(--color-focus)" strokeWidth="2.5" />}
       </svg>
