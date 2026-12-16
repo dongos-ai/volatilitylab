@@ -16,6 +16,9 @@
 .vl-study button { color: inherit; background: none; border: 0; padding: 0; }
 .vl-study a { text-decoration: none; }
 .vl-study a:hover { text-decoration: underline; }
+.vl-study details { margin: 16px 0; }
+.vl-study summary { cursor: pointer; color: var(--color-focus); padding: 10px 0; }
+.vl-study summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .vl-study :is(a, button, select, [tabindex]):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .vl-wrap { width: min(1216px, 100% - clamp(32px, 9vw, 128px)); margin-inline: auto; }
 .vl-between, .vl-top, .vl-wordmark, .vl-actions, .vl-paper, .vl-tools, .vl-foot, .vl-quiet, .vl-foot > div {

@@ -175,6 +175,9 @@ async function run(width) {
     assert.ok(lines.at(-1).endsWith(expected.at(-1).issue.hash));
     await audit();
     await open("methods");
+    await page.locator("summary").filter({hasText:"Individual offline checks"}).press("Enter");
+    await visible("pre","scripts/audit_intraday.py");
+    assert.equal(await page.getByRole("link", { name:"Offline study ZIP" }).count(), online ? 1 : 0);
     await button("4").click();
     await visible("tbody","17.11×");
     await audit();

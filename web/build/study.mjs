@@ -34,6 +34,16 @@ const packages = ["react", "react-dom", "scheduler", "@fontsource/fira-sans", "@
 const notices = (await Promise.all(packages.map(async (name) =>
   name + "\n" + await readFile(resolve(root, "node_modules", name, "LICENSE"), "utf8")
 ))).join("\n\n");
+const head = intraday ? `
+<meta name="description" content="Explore one- and six-hour volatility forecasts, the AVAX shock, displayed liquidity, costs and a public forecast record.">
+<meta name="theme-color" content="#121417">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Does a fast reversal predict calmer trading? | VolatilityLab">
+<meta property="og:description" content="Inspect the evidence behind a failed forecast, from minute returns to an entire week of errors.">
+<meta property="og:image" content="https://dongos-ai.github.io/volatilitylab/preview.png">
+<meta property="og:image:alt" content="The cumulative loss comparison and a confidence interval crossing zero.">
+<link rel="icon" href="data:image/svg+xml;base64,${(await readFile(resolve(root, "public/favicon.svg"))).toString("base64")}">` : "";
+const license = intraday ? "VolatilityLab\n" + await readFile(resolve(root, "../LICENSE"), "utf8") + "\n" : "";
 const script = chunks[0].code.replace(/<\/script/gi, "<\\/script");
 const scriptHash = createHash("sha256").update(script).digest("base64");
 const html = `<!doctype html>
@@ -41,12 +51,12 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>${title} | VolatilityLab</title>
+<title>${title} | VolatilityLab</title>${head}
 <style>${css[0].source}</style>
 </head><body><div id="root"></div>
 <noscript>Open this study in a browser with JavaScript enabled. No internet connection is required.</noscript>
 <script>${script}</script>
-<template id="third-party-licenses">${notices.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</template>
+<template id="third-party-licenses">${(license + notices).replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</template>
 </body></html>
 `;
 await mkdir(dirname(out), { recursive: true });

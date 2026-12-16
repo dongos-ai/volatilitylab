@@ -106,6 +106,7 @@ export default function IntradayStudy({ standalone = false }: { standalone?: boo
       <footer className="vl-foot">
         <p>Research & education only. Historical data and simulations have limitations. No orders are placed.</p>
         <div><a href={standalone ? base + "industry.html" : "#/industry"}>Industry study</a>
+          {location.protocol !== "file:" && <a href={base + "VolatilityLab-Intraday.zip"} download>Offline study ZIP</a>}
           <a href={repo}>Source code ↗</a>
           <a href="#/intraday">Reset study</a>
         </div>

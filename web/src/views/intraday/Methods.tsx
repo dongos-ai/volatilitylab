@@ -18,9 +18,11 @@ export function Methods({ c, set }: Selection) {
     <div className="vl-pair">
       <section className="vl-slab">
         <div className="vl-between"><h2>Reproduce the findings</h2><a href={repo}>Repository ↗</a></div>
-        <p>From a checkout with Python 3.14, these checks use only the released aggregates, NumPy and pandas. The second implementation shares no application code with the estimator.</p>
+        <p>From a checkout with Python 3.14, run all ten checks with NumPy and pandas. The default uses only the files in the repository.</p>
+        <pre><code>{"python -m pip install -c requirements-lock.txt numpy pandas\npython -I scripts/verify_intraday.py"}</code></pre>
+        <p>For an independent check of the publication times, add <code>--online</code>. It requests GitHub metadata and compares the published files byte for byte.</p>
+        <details><summary>Individual offline checks</summary>
         <pre><code>{[
-          "python -m pip install -c requirements-lock.txt numpy pandas",
           "python scripts/run_intraday.py verify",
           "python -I scripts/audit_intraday.py",
           "python scripts/replication.py verify",
@@ -31,8 +33,9 @@ export function Methods({ c, set }: Selection) {
           "python scripts/constraint.py verify",
           "python -I scripts/interval_audit.py",
           "python scripts/forward.py verify",
-          "python scripts/check_pilot.py",
+          "python scripts/check_pilot.py --final",
         ].join("\n")}</code></pre>
+        </details>
         <p>To refit the main study from 236 provider archives, use a fresh full environment. The download is explicit. Keep the inputs and per-forecast tables private.</p>
         <pre><code>{[
           "python -m pip install -r requirements-lock.txt",
