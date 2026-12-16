@@ -36,6 +36,38 @@ def sample():
     return events, {"head": events[-1]["hash"], "records": rows}
 
 
+@pytest.mark.parametrize("operation", ["issue", "score"])
+@pytest.mark.parametrize(
+    "argument",
+    [
+        [],
+        ["--ledger", str(pilot.STUDY / "forward")],
+        ["--ledger", str(pilot.STUDY / "forward" / ".." / "other")],
+    ],
+)
+def test_write_attempts_in_published_research_tree_fail_before_fetch(operation, argument, monkeypatch):
+    monkeypatch.setattr(forward.live, "now", lambda: pytest.fail("unexpected clock request"))
+    with pytest.raises(SystemExit) as err:
+        forward.main([operation, *argument])
+    assert err.value.code == 2
+
+
+def test_separate_prospective_records_can_still_be_scored(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(forward.live, "update", lambda folder, cache: asked.append(folder) or 0)
+    assert forward.main(["score", "--ledger", str(tmp_path)]) == 0
+    assert asked == [tmp_path.resolve()]
+
+
+def test_reproduce_rejects_incompatible_code_or_public_cache_before_fetch(monkeypatch):
+    monkeypatch.setattr(forward, "code_hash", lambda: "0" * 64)
+    monkeypatch.setattr(forward.live, "reproduce", lambda *args: pytest.fail("unexpected data request"))
+    with pytest.raises(SystemExit):
+        forward.main(["reproduce", "--cache", str(pilot.STUDY)])
+    with pytest.raises(ValueError, match="estimator differs"):
+        forward.main(["reproduce"])
+
+
 def test_check_receipts_offline(sample, monkeypatch):
     monkeypatch.setattr(pilot, "retrieve", lambda _: pytest.fail("network in offline check"))
     report = pilot.check(*sample)

@@ -4,7 +4,7 @@ A sudden move into a thin order book can reverse within minutes. If that reversa
 
 **The additional term did not establish a reliable improvement.** The most informative result was the failure of two models in the same week. A handful of overlapping labels changed a coefficient enough to make both models understate subsequent risk. A comparison of their average losses had disguised this as a large gain.
 
-[Original design](protocol.md) · [Daily scores](evidence/daily.csv.gz) · [Numerical results](evidence/summary.json) · [Reproduce from source](#refit-the-historical-studies) · [Timing trial](pilot.md)
+[Original design](protocol.md) · [Daily scores](evidence/daily.csv.gz) · [Numerical results](evidence/summary.json) · [Reproduce from source](#refit-the-historical-studies) · [Timing trial](pilot.md) · [Verify a forecast](forward-replay.md)
 
 ## The four planned comparisons
 
@@ -44,7 +44,7 @@ At one hour in 2023–25, 42,767 forecasts used the negative coefficient predict
 | Are the ranges useful? | Seven empirical quantiles use matured errors only. [A matched-history check](intervals.md) finds little change in unconditional coverage. The simpler HAR had lower 80% interval scores in 2023–25. |
 | Can a forecast guide exposure? | Four [hypothetical risk accounts](economics.md) averaged +87.02% gross over 2023–25 and −4.29% at five basis points per one-way trade. The 2026 check lost money before costs. [Quote sizes](quotes.md) limit even the amount visible at the best price. No fill or profitability claim. |
 | What was quick? | [C++17 kernels](native.md) accelerate minute features and exact rolling quantiles. Timing samples, workload, host and compiler flags are public. The ratios apply only to those operations. |
-| Was anything recorded before its outcome? | [The pilot](pilot.md) records scheduled issues and appends outcomes separately. A single day tests publication and replay. It cannot validate a forecasting advantage. |
+| Was anything recorded before its outcome? | [The pilot](pilot.md) records scheduled issues and appends outcomes separately. [A second solver](forward-replay.md) reconstructs the published forecasts and all seven quantiles. A single day tests publication and replay. It cannot validate a forecasting advantage. |
 | What was independently recomputed? | [A second implementation](independent-audit.md) reads the original archives, reconstructs eligibility, solves the regression by profiling the intercept and checks the final inference. This is an internal computational replication. Outside replication remains open. |
 
 ## Verify the published evidence offline
