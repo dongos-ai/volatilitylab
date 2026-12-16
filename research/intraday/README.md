@@ -42,6 +42,7 @@ At one hour in 2023–25, 42,767 forecasts used the negative coefficient predict
 | Question | Evidence and limit |
 | --- | --- |
 | Does pressure measure liquidity? | [Absolute depth](tape.md) had little association. [Opposing depth relative to the other side](depth.md) was lower just before stronger pressure events than the timing placebo suggested. These two studies read 229,694,185 trade and best-quote messages from Binance and Kraken. Shared events and a limited date sample prevent a causal conclusion. |
+| Which point forecast belongs in a report? | [Score one BTC forecast with standard Python](point-loss.md). In all 24 historical comparisons, the median reduced absolute volatility error. Using that median squared for variance raised mean QLIKE, despite winning more than half the time. |
 | Are the ranges useful? | Seven empirical quantiles use matured errors only. [A matched-history check](intervals.md) finds little change in unconditional coverage. The simpler HAR had lower 80% interval scores in 2023–25. |
 | Can a forecast guide exposure? | Four [hypothetical risk accounts](economics.md) averaged +87.02% gross over 2023–25 and −4.29% at five basis points per one-way trade. The 2026 check lost money before costs. [Quote sizes](quotes.md) limit even the amount visible at the best price. No fill or profitability claim. |
 | What was quick? | [C++17 kernels](native.md) accelerate minute features and exact rolling quantiles. Timing samples, workload, host and compiler flags are public. The [full checked study](native.md#the-whole-study) took 6.97% less time on the same machine. A [paired run](native.md#do-the-forecasts-themselves-agree) compares each forecast and quantile. |
@@ -57,7 +58,7 @@ python -m pip install -c requirements-lock.txt numpy pandas
 python -I scripts/verify_intraday.py
 ```
 
-The fourteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
+The fifteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
 
 ## Refit the historical studies
 
@@ -68,7 +69,7 @@ python -m pip install -r requirements-lock.txt
 python -I scripts/reproduce_intraday.py --download
 ```
 
-The base run checks about 448 MB of compressed Binance minutes, fits the six forecasts and seven quantiles, reconstructs the simulated accounts, compares the public aggregates, refits with the second solver and audits the intervals. The full historical sequence uses about 6 GB of cached inputs. Allow additional room for private panels. The commands below show the plan, run it with explicit download permission, then replay the populated cache without network access.
+The base run checks about 448 MB of compressed Binance minutes, fits the six forecasts and seven quantiles, reconstructs the simulated accounts, compares the public aggregates, refits with the second solver and audits the intervals and both point forecasts. The full historical sequence uses about 6 GB of cached inputs. Allow additional room for private panels. The commands below show the plan, run it with explicit download permission, then replay the populated cache without network access.
 
 ```sh
 python -I scripts/reproduce_intraday.py --extensions --download --plan

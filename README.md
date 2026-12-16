@@ -23,6 +23,8 @@ Could the inputs have warned us? [Switching forecasts when a warning fired](rese
 
 The [main panel](research/intraday/protocol.md) contains 271,104 matched cases per model through November 2026. Overlapping horizons and common dates make the observations dependent. A [second implementation](research/intraday/independent-audit.md) rebuilds inputs from the archives and solves the regressions separately. This is an internal replication.
 
+[Check one BTC forecast with standard Python](research/intraday/point-loss.md#check-the-first-forecast-yourself). For this hour, Reversal came closer to realised volatility using the square root of forecast variance. Controls came closer using the median.
+
 From the checkout root in a fresh Python 3.14 environment, check the published aggregates, model comparisons, account balances and forecast records offline.
 
 ```bash

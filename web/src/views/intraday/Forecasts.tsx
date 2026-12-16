@@ -102,16 +102,24 @@ export function Forecasts({ c, set }: Selection) {
       <Markets c={c} set={set} />
       <section className="vl-slab">
         <h2>Six forecasts, same targets</h2>
-        <p>{count(p.n)} market-hours per model. Select a row to change the comparison.</p>
+        <p>{count(p.n)} market-hours per model, ranked by QLIKE. Select a model to compare with Reversal.</p>
         <Table title="Loss ranking">
-          <thead><tr><th>Model</th><th>QLIKE</th><th>Vol. MAE</th></tr></thead>
+          <thead><tr><th>Model</th><th>QLIKE</th>
+            <th style={{ whiteSpace: "normal" }}>Direct MAE</th>
+            <th style={{ whiteSpace: "normal" }}>Median MAE</th>
+          </tr></thead>
           <tbody>{rank.map(m => <tr key={m} className={m === c.vs ? "vl-chosen" : ""}>
             <th>{m === "reversal" ? <b>Reversal</b> :
               <button type="button" onClick={() => set({ vs: m })} aria-pressed={c.vs === m}>{labels[m]}</button>}</th>
-            <td>{format(p.means[m], 5)}</td><td>{format(p.mae_pp[m])} pp</td>
+            <td>{format(p.means[m], 5)}</td><td>{format(p.mae_pp[m], 3)}</td>
+            {/* At the median, pinball loss is half the absolute error, already in percentage points. */}
+            <td>{format(2 * p.distributions[m].pinball.q50, 3)}</td>
           </tr>)}</tbody>
         </Table>
-        <p className="vl-note">MAE is the mean absolute error in annualised volatility, in percentage points.</p>
+        <p className="vl-note">MAE is mean absolute error in annualised volatility, measured in percentage points.
+          {" "}<b>Direct</b> takes the square root of forecast variance. <b>Median</b> predicts the 50th percentile of volatility.
+          Rare jumps can raise average variance while barely shifting the median.
+          {" "}<a href={sources + "point-loss.md"} style={{ whiteSpace: "nowrap" }}>Descriptive comparison ↗</a></p>
       </section>
     </div>
     <Pairing c={c} set={set} />

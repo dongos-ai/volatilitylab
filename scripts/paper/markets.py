@@ -1,6 +1,23 @@
 """Cross-venue quote measurements, distribution scores and the costs of changing exposure."""
 
-from .layout import BOLD, DIM, GRID, INK, MONO, RUST, TEAL, L, R, W, data, rate, signed
+import csv
+
+from .layout import (
+    BOLD,
+    DIM,
+    GRID,
+    INK,
+    MONO,
+    RUST,
+    STUDY,
+    TEAL,
+    L,
+    R,
+    W,
+    data,
+    rate,
+    signed,
+)
 
 
 def pressure(b):
@@ -140,7 +157,21 @@ def intervals(b):
         "In each of 9,999 shared 14-day block draws, divide each resampled total by its resampled state "
         "count. The basic intervals are pointwise. Overlap and shifts prevent conditional coverage guarantees."
     )
-    b.link("Matched histories, state breakdown and paired intervals", "intervals.md")
+    with (STUDY / "point-loss.csv").open(encoding="utf-8", newline="") as f:
+        (row,) = (
+            r for r in csv.DictReader(f)
+            if (r["period"], r["horizon"], r["model"]) == ("primary", "1", "reversal")
+        )
+    b.heading("Why a majority of wins can be misleading")
+    b.para(
+        "In a follow-up on one-hour Reversal forecasts in 2023-2025, using the median cut mean "
+        f"absolute volatility error from {float(row['mae_root_pp']):.3f} to {float(row['mae_median_pp']):.3f} points. "
+        f"Its square beat the direct variance forecast in {rate(int(row['wins']) / int(row['n']), 2)} of cases, "
+        f"yet mean QLIKE rose from {float(row['qlike_direct']):.3f} to {float(row['qlike_median']):.3f}. "
+        "The losses outweighed the wins."
+    )
+    b.link("Matched histories and paired intervals", "intervals.md")
+    b.link("Work through one forecast", "point-loss.md", L + 223)
     b.end()
 
 

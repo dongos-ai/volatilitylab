@@ -25,6 +25,7 @@ CHECKS = (
     ("Quote depth and timing on two venues", "depth.py", "verify"),
     ("Displayed quantity and one-minute delay", "quotes.py", "verify"),
     ("Matched interval scores and coverage", "interval_audit.py"),
+    ("Mean variance and median volatility on the same cases", "point_loss.py"),
 )
 
 

@@ -2,6 +2,8 @@
 
 The [trial schedule](pilot.md) distinguishes three questions. Did the committed forecast exist before the price move? Can the original input values be recovered? Does a second implementation give the same answer? Each question needs a different check.
 
+To check the scoring arithmetic in isolation, [work through the first BTC forecast](point-loss.md#check-the-first-forecast-yourself) with standard Python. The steps below cover the full record.
+
 ## 1. Verify the event order
 
 From the checkout root with the numerical environment in the [study guide](README.md#verify-the-published-evidence-offline), run

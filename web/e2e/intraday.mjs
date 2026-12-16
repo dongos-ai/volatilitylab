@@ -95,6 +95,14 @@ async function run(width) {
     await slider.press("ArrowLeft");
     assert.match(await slider.getAttribute("aria-valuetext"), /30 Dec 2025/);
     await audit();
+    const ranking = page.getByRole("table", { name: "Loss ranking" });
+    assert.deepEqual(await ranking.locator("thead th").allTextContents(), ["Model", "QLIKE", "Direct MAE", "Median MAE"]);
+    assert.deepEqual(await ranking.locator("tbody tr").first().locator("td").allTextContents(), ["0.44470", "21.366", "17.331"]);
+    assert.equal(await page.locator('a[href$="/point-loss.md"]').count(), 1);
+    await ranking.getByRole("button", { name: "Jump" }).click();
+    await visible(".vl-readout", "Relative loss reduction vs Jump");
+    await ranking.getByRole("button", { name: "Controls" }).click();
+    await visible(".vl-readout", "Relative loss reduction vs Controls");
     const pairingScores = page.getByRole("table", { name: "Loss reduction after separating the two terms" });
     await visible(".vl-stat", "+0.072");
     await button("Swap unwinds").click();
@@ -107,6 +115,14 @@ async function run(width) {
       await button(title).click();
       for (const h of ["1", "6"]) {
         await button(h === "1" ? "1 hour" : "6 hours").click();
+        const panel = results.periods[period].panels[h];
+        const ranked = Object.keys(panel.means).sort((a, b) => panel.means[a] - panel.means[b]);
+        assert.equal(ranked.length, 6);
+        const cells = ranked.flatMap(k => [
+          labels[k], panel.means[k].toFixed(5), panel.mae_pp[k].toFixed(3),
+          (panel.distributions[k].pinball.q50 / 0.5).toFixed(3),
+        ]);
+        assert.deepEqual(await ranking.locator("tbody :is(th, td)").allTextContents(), cells, period + " " + h + "h");
         const m = pairing.periods[period][h];
         const all = [m,...Object.values(m.markets)];
         const values = all.flatMap(r => [r.product_vs_reversal,r.split_vs_product].map(v => signed(v,4)+"%"));
