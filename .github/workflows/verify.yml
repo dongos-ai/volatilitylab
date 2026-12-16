@@ -56,6 +56,7 @@ jobs:
           python scripts/depth.py verify
           python scripts/quotes.py verify
           python -I scripts/influence.py verify
+          python -I scripts/sampling.py verify
           python scripts/forward.py verify
       - name: Exercise the C++17 stream engine and audit recorded timings
         env:
