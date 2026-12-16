@@ -1,7 +1,9 @@
 """An offline download must use the same contents as the static site and include no local metadata."""
 
+import base64
 import hashlib
 import io
+import json
 import zipfile
 
 import pytest
@@ -74,3 +76,27 @@ def test_reject_stale_script_or_wrong_report(tmp_path):
     page.write_text("<script>invalid()</script>", encoding="utf-8")
     with pytest.raises(ValueError, match="content policy"):
         pack.documents(page, tmp_path / "paper.pdf")
+
+
+def test_require_paper_from_the_same_publication_checkpoint(tmp_path):
+    head = json.loads((pack.ROOT / "research/intraday/pilot.json").read_bytes())["head"]
+    script = b"console.log(0)"
+    sha = base64.b64encode(hashlib.sha256(script).digest()).decode()
+    html = tmp_path / "page.html"
+    html.write_text(
+        f"""<meta content="script-src 'sha256-{sha}'; connect-src 'none'">
+        <script>{script.decode()}</script>VolatilityLab-Intraday.pdf
+        industry.html third-party-licenses {head}""",
+        encoding="utf-8",
+    )
+    pdf = tmp_path / "page.pdf"
+
+    # Only exercise the packager's release marker here. The paper job checks actual PDF structure.
+    def write(marker):
+        pdf.write_bytes(b"%PDF-1.4\n/Title (Does a fast reversal predict calmer trading?)\n" + marker)
+
+    write(b"/Keywords (VolatilityLab record " + b"0" * 64 + b")")
+    with pytest.raises(ValueError, match="checkpoint"):
+        pack.documents(html, pdf)
+    write(b"/Keywords (VolatilityLab record " + head.encode("ascii") + b")")
+    assert pack.documents(html, pdf)[pack.PAPER] == pdf.read_bytes()

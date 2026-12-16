@@ -41,6 +41,9 @@ def documents(html: Path, pdf: Path) -> dict[str, bytes]:
     paper = pdf.read_bytes()
     if not paper.startswith(b"%PDF-") or b"Does a fast reversal predict calmer trading?" not in paper:
         raise ValueError("expected the intraday paper")
+    # A common title alone cannot distinguish reports generated at different pilot dates.
+    if b"/Keywords (VolatilityLab record " + head + b")" not in paper:
+        raise ValueError("paper and explorer must use the same forecast checkpoint")
     return {
         HTML: web,
         PAPER: paper,
