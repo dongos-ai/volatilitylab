@@ -62,6 +62,8 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
             "audit_pairing",
             "replication",
             "influence",
+            "early_warning",
+            "audit_warning",
             "sampling",
             "constraint",
             "venue",

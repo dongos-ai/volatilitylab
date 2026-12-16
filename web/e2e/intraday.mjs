@@ -118,6 +118,16 @@ async function run(width) {
     await visible(".vl-callout","0.280");
     await button("Omit placebo").click();
     await visible(".vl-callout","135.553");
+    await visible(".vl-callout","17.109%");
+    await visible(".vl-callout","0.220%");
+    await button("Levels").click();
+    await visible(".vl-callout","16.569%");
+    await visible("tbody","3,801 / 7,659");
+    await visible("p","0 of the final 26");
+    assert.match(page.url(),/warning=levels/);
+    await button("Gap").click();
+    await visible("tbody","666 / 1,188");
+    await visible("p","2 of 8 improved");
     await visible(".vl-callout","117.052 to 45.089");
     await visible("p","0.79%");
     await button("5 minutes").click();

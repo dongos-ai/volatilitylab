@@ -58,6 +58,7 @@ jobs:
           python scripts/depth.py verify
           python scripts/quotes.py verify
           python -I scripts/influence.py verify
+          python -I scripts/early_warning.py
           python -I scripts/sampling.py verify
           python -I scripts/venue.py verify
           python scripts/forward.py verify

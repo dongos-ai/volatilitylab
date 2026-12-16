@@ -158,6 +158,51 @@ def test_post_hoc_pairing_gains_and_sign_contributions():
         assert change[1:] == [signed(p[name]) + "%" for p in panels]
 
 
+def test_warning_switches_and_calendar_sensitivity():
+    report = evidence("warning")
+    panels = (
+        ("all", "all"),
+        ("without_week", "omit week"),
+        ("without_avax", "omit AVAX"),
+        ("before", "before"),
+        ("later", "later"),
+    )
+    changes, baselines = [], []
+    for key, label in panels:
+        period = report["periods"][key]
+        baselines.append(
+            [
+                label[0].upper() + label[1:],
+                f"{period['n']:,}",
+                *(f"{period[k]:.6f}" for k in ("controls", "har", "trailing")),
+            ]
+        )
+    for rule in ("gap", "levels"):
+        for key, label in panels:
+            r = report["periods"][key][rule]
+            changes.append(
+                [
+                    f"{rule.title()}, {label}",
+                    *(f"{r[k]:,}" for k in ("alerts", "runs", "wins")),
+                    *(f"{r[k]:,.2f}" for k in ("saved", "cost")),
+                    f"{r['switched']:.6f}",
+                    signed(r["gain_pct"]) + "%",
+                ]
+            )
+    markets = [
+        [asset.removesuffix("USDT")]
+        + [
+            signed(report[sample][asset][rule]["gain_pct"]) + "%"
+            for sample in ("markets", "markets_without_week")
+            for rule in ("gap", "levels")
+        ]
+        for asset in sorted(report["markets"])
+    ]
+    assert rows("warning.md", "Rule and sample") == changes
+    assert rows("warning.md", "Sample") == baselines
+    assert rows("warning.md", "Market") == markets
+
+
 @pytest.mark.parametrize("file", sorted(STUDY.glob("*.md")), ids=lambda p: p.name)
 def test_local_links_in_study_notes(file):
     for link in re.findall(r"\]\(([^()]+)\)", file.read_text(encoding="utf-8")):

@@ -31,6 +31,7 @@ export const sections = {
 export const exchanges = { B: "Binance", Y: "Bybit" };
 export const clocks = ["1","5","15"] as const;
 export const blocks = { full:"Full week", exposed:"First 142", after:"Final 26" };
+export const warningRules = { gap: "Gap", levels: "Levels" };
 export const ties = { last:"Last in file", first:"First in file" };
 export const cohorts = { all: "All 12", endpoint: "At end", other: "Ended early" };
 export const contrasts = {
@@ -125,6 +126,7 @@ export function selection(q: Record<string, string>) {
     book: pick(q.book, ["primary", "post", "disjoint"] as const, "primary"),
     omit: pick(q.omit, keys(followup.cohorts.assets.panels["1"].exclude_market_pct), "AVAXUSDT"),
     experiment: pick(q.experiment, ["baseline", "event_removed", "placebo"] as const, "baseline"),
+    warning: pick(q.warning, keys(warningRules), "gap"),
     spacing: pick(q.spacing, ["60", "300"] as const, "60"),
     refit: pick(q.refit, ["controls", "reversal", "har", "restricted"] as const, "controls"),
     caseModel: pick(q.caseModel, ["controls", "reversal"] as const, "controls"),

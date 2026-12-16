@@ -219,3 +219,14 @@ test("selection paths give equal weight to each eligible market-day and preserve
   bad.days[0]!.endpoint[3]! += 1;
   assert.throws(() => universePath(bad, selection({})), /path disagrees/);
 });
+
+test("the six-hour warning rule is shareable and independent of the market and horizon controls", () => {
+  const params = { section: "holdout", h: "1", omit: "TRXUSDT" };
+  const initial = selection(params);
+  assert.equal(initial.warning, "gap");
+  for (const warning of ["gap", "levels"] as const) {
+    const route = parseHash(buildHash("intraday", { ...params, warning }));
+    assert.deepEqual(selection(route.params), { ...initial, warning });
+  }
+  assert.deepEqual(selection({ ...params, warning: "__proto__" }), initial);
+});

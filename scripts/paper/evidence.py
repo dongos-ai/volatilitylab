@@ -170,14 +170,13 @@ def avax(b):
     )
     charts.window(b, evidence["cohort"]["daily"], [("controls", BLUE), ("reversal", RUST)])
     b.para(
-        "The AVAX hour starting 21:00 UTC on 10 October enters six targets, starting at 16:00 through "
-        "21:00. All had matured before the 12 October refit. Six of 4,320 observations supplied 76.84% "
-        "of summed training variance. That share describes labels. The objective also depends on fitted values."
+        "The 21:00 UTC shock on 10 October entered six targets starting at 16:00 through 21:00. By the "
+        "12 October refit all six labels were mature and supplied 76.84% of summed training variance."
     )
     b.para(
         "The Controls slope on log weekly variance changed from +0.1595 to -1.1580 in original units. "
-        "The shock had already left the daily window. Weekly minus daily log variance had never exceeded "
-        "1.214 in training. It ranged from 3.149 to 4.308 over the next 142 cutoffs. When the shock left "
+        "The shock had already left the daily window. The training maximum for weekly minus daily log "
+        "variance was 1.214. It ranged from 3.149 to 4.308 over the next 142 cutoffs. When the shock left "
         "the weekly window, predicted variance rose 55.5 times without a new fit."
     )
     b.caption("Table 5    Controls refit at 00:00 UTC, 12 October. Lower loss is better.")
@@ -207,16 +206,24 @@ def avax(b):
     )
     b.heading("A check against individual trades")
     b.para(
-        "All 1,440 candles reconcile with 1,222,436 trades. A single timestamp groups 3,391 trades across "
-        "953 levels. The next trade was 35.97% lower, 108.901 milliseconds later. The archive supports "
-        "an extreme sequence of transactions. It cannot establish a single initiating order or an executable price."
+        "We rebuilt 1,440 bars from 1,222,436 trades. At a single timestamp 3,391 trades span 953 prices. "
+        "The next trade was 35.97% lower, 108.901 ms later. A shared timestamp cannot identify a parent order."
     )
     b.para(
-        "The price at a single minute boundary matters. Combining its two adjacent log returns reduces "
-        "the hourly sum of squares by 37.63%. Minute volume-weighted prices instead of closes leave "
-        "58.11% of the original variation. Both archives come from the same venue."
+        "Merging the two returns at that minute boundary reduces the hourly sum of squares by 37.63%. "
+        "Using volume-weighted minute prices leaves 58.11% of the original variation."
+    )
+    alerts = data("warning/summary.json")["periods"]
+    full, omit = (alerts[k]["gap"] for k in ("all", "without_week"))
+    b.para(
+        "<b>Could we have warned earlier?</b> The log variance gap exceeded its training maximum "
+        "two hours before the refit. Switching from Controls to Trailing on such alerts across all eight "
+        f"markets cut loss by {full['gain_pct']:.2f}%. Excluding 12-18 October, loss rose "
+        f"{-omit['gain_pct']:.2f}% despite {omit['wins']:,} wins in {omit['scored']:,} alerts. "
+        "We chose this rule after seeing the failure."
     )
     b.link("Refit experiment and trade reconciliation", "influence.md")
+    b.link("Warning times and losses", "warning.md", L + 229)
     b.end()
 
 

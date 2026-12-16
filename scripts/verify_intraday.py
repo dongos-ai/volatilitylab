@@ -17,6 +17,7 @@ CHECKS = (
     ("Same-shock covariance, coefficient signs and refit scores", "pairing.py", "verify"),
     ("Extension to eight assets and the earlier clock failure", "replication.py", "verify"),
     ("Influence of the AVAX shock and omitted labels", "influence.py", "verify"),
+    ("Extrapolation warnings, episodes and fallback losses", "early_warning.py"),
     ("Sampling offsets and measurement sensitivity", "sampling.py", "verify"),
     ("AVAX on two spot venues and eight loss substitutions", "venue.py", "verify"),
     ("Constrained weekly coefficient on six markets", "constraint.py", "verify"),

@@ -17,6 +17,8 @@ Suppose a burst of selling pushes the price down, then the move reverses within 
 - **The sign contradicted the hypothesis.** We expected greater reversal to predict lower volatility. Forecasts with that fitted sign contributed −0.0644 percentage points to the one-hour gain. The others contributed +0.2496 points. A [follow-up](research/intraday/pairing.md) separated the effect of matching the same shock from a product of hourly averages. The extra information increased pooled loss in both periods at both horizons.
 - **One bad week made a model look better.** On eight additional markets, one AVAX week supplied 98.79% of the six-hour improvement. Six overlapping training labels pushed a weekly slope sharply negative. Both models then understated risk. [Refitting without those labels](research/intraday/influence.md) cut one model’s loss from 117.052 to 0.259. The historical forecasts remain intact. [A second exchange](research/intraday/venue.md) showed a similar failure, and [a proposed fix](research/intraday/constraint.md) lost to a simpler benchmark on all six new markets.
 
+Could the inputs have warned us? [Switching forecasts when a warning fired](research/intraday/warning.md) reduced loss in all eight markets. After removing the same week across markets, only two improved. We designed this diagnostic after seeing the shock.
+
 ### Check the evidence
 
 The [main panel](research/intraday/protocol.md) contains 271,104 matched cases per model through November 2026. Overlapping horizons and common dates make the observations dependent. A [second implementation](research/intraday/independent-audit.md) rebuilds inputs from the archives and solves the regressions separately. This is an internal replication.
