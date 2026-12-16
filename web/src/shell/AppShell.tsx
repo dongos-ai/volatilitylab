@@ -208,8 +208,8 @@ export function AppShell() {
     const name = route.id;
     const Study = name === "industry" ? IndustryStudy : IntradayStudy;
     return (
-      <ErrorBoundary resetKey={name} fallback={(error) => (
-        <ErrorPanel error={error} title={`The ${name} study could not be shown`} onRetry={() => window.location.reload()} retryLabel="Reload study">
+      <ErrorBoundary resetKey={name} fallback={(error, reset) => (
+        <ErrorPanel error={error} title={`The ${name} study could not be shown`} onRetry={reset}>
           <a href="#/overview">Return to the dashboard</a>
         </ErrorPanel>
       )}>
