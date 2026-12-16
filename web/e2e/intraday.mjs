@@ -9,7 +9,7 @@ import pairing from "../../research/intraday/pairing/summary.json" with {type:"j
 import venue from "../../research/intraday/venue/summary.json" with {type:"json"};
 import { readExperiment } from "../build/intradayData.mjs";
 import {
-  account, dailyCSV, history, labels, pct, pilot, references, results, sections, selection, signed,
+  account, dailyCSV, history, labels, pct, pilot, pilotCSV, references, results, sections, selection, signed,
 } from "../src/views/intraday/study.ts";
 
 const input = process.argv[2] ?? "../artifacts/intraday-study.html";
@@ -251,6 +251,12 @@ async function run(width) {
     const lines = (await csv()).trim().split("\n");
     assert.equal(lines.length, expected.length + 1);
     assert.ok(lines.at(-1).endsWith(expected.at(-1).issue.hash));
+    await visible(".vl-window", "38m 38s");
+    assert.equal(await page.locator(".vl-window[role=img]").count(), 6);
+    await button("6 hours").click();
+    await visible("p","share five");
+    const [file] = await Promise.all([page.waitForEvent("download"), button("Export all forecasts").click()]);
+    assert.equal(await readFile(await file.path(),"utf8"),pilotCSV(packet,selection({}),true));
     await audit();
     await open("methods");
     await page.locator("summary").filter({hasText:"Individual offline checks"}).press("Enter");

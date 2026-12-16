@@ -63,10 +63,10 @@ interface Forecast {
   horizon: number; symbol: Asset; state: string; fit: string;
   models: Record<Model, { variance: number; quantiles: number[] }>;
 }
-interface Outcome { symbol: Asset; variance: number; qlike: Losses }
+interface Outcome { symbol: Asset; variance: number; qlike: Losses; input_sha256: string }
 interface Issue extends EventHeader {
   type: "issue";
-  body: { start: string; cutoff: string; forecasts: Forecast[]; commit: string };
+  body: { start: string; cutoff: string; forecasts: Forecast[]; commit: string; inputs: Record<Asset, string> };
 }
 interface Score extends EventHeader {
   type: "score";
@@ -231,8 +231,48 @@ export function pilot(packet: BrowserEvidence, { asset, h, model }: Choice) {
     const actual = score?.body.results.find(r => r.symbol === asset);
     const pred = f.models[model];
     const receipt = packet.receipts.find(row => row.hash === issue.hash);
-    return { issue, score, receipt, actual, f, point: Math.sqrt(pred.variance), quantiles: pred.quantiles };
+    const scoreReceipt = score && packet.receipts.find(row => row.hash === score.hash);
+    const lead = receipt ? (Date.parse(issue.body.start) - Date.parse(receipt.created)) / 1000 - 1 : null;
+    return { issue, score, receipt, scoreReceipt, lead, actual, f, point: Math.sqrt(pred.variance), quantiles: pred.quantiles };
   });
+}
+
+export const scheduledStarts = [6, 7, 12, 13, 18, 19] as const;
+
+export function publicationWindows(packet: BrowserEvidence, c: Choice) {
+  const rows = pilot(packet, c);
+  const hour = 3_600_000;
+  const midnight = Date.UTC(2026, 11, 16);
+  return scheduledStarts.map(start => {
+    const expected = midnight + start * hour;
+    const r = rows.find(row => Date.parse(row.issue.body.start) === expected);
+    const published = r?.receipt ? (Date.parse(r.receipt.created) - midnight) / hour : null;
+    return { start, end: start + Number(c.h), published, row: r };
+  });
+}
+
+export function pilotCSV(packet: BrowserEvidence, c: Choice, all = false) {
+  const header = [
+    "issued_at", "published_at", "lead_seconds_at_least", "data_cutoff", "refit", "target_start", "target_end",
+    "horizon_hours", "symbol", "model", "variance", ...probabilities.map(q => "vol_" + q),
+    "outcome_variance", "qlike", "scored_at", "score_published_at", "issue_commit", "score_commit",
+    "forecast_input_sha256", "outcome_input_sha256", "score_hash", "record_hash",
+  ];
+  const lines = [header.join(",")];
+  for (const asset of all ? assets : [c.asset])
+    for (const h of all ? horizons : [c.h])
+      for (const model of all ? models : [c.model])
+        for (const r of pilot(packet, { ...c, asset, h, model })) {
+          const b = r.issue.body;
+          const end = new Date(Date.parse(b.start) + Number(h) * 3_600_000).toISOString();
+          lines.push([
+            r.issue.recorded, r.receipt?.created, r.lead, b.cutoff, r.f.fit, b.start, end,
+            h, asset, model, r.f.models[model].variance, ...r.quantiles, r.actual?.variance,
+            r.actual?.qlike[model], r.score?.recorded, r.scoreReceipt?.created, r.receipt?.commit,
+            r.scoreReceipt?.commit, b.inputs[asset], r.actual?.input_sha256, r.score?.hash, r.issue.hash,
+          ].join(","));
+        }
+  return lines.join("\n") + "\n";
 }
 
 /** Each market-day contributes once. A time step with no observations has no plotted value. */

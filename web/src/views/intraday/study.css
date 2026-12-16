@@ -162,6 +162,21 @@
 .vl-foot { margin-top: 42px; padding: 26px 0 40px; border-top: 1px solid var(--vl-rule); font-size: .88rem; }
 .vl-foot p { margin: 0; color: var(--color-text-muted); }
 .vl-foot > div { gap: 18px; flex-wrap: wrap; }
+.vl-windows { max-width: 940px; margin: 24px 0 0; }
+.vl-window { display: grid; grid-template-columns: 4em minmax(0,1fr) 7em; align-items: center; gap: 16px; height: 30px; font: 400 .86rem/1.45 var(--font-mono); }
+.vl-window > span:last-child { text-align: right; }
+.vl-window.vl-cap { font-size: .76rem; grid-template-columns: 4.53em minmax(0,1fr) 7.92em; }
+.vl-hour-axis { display: flex; justify-content: space-between; margin-inline: -.6em; }
+.vl-hour-axis i { font-style: normal; }
+.vl-track { position: relative; height: 100%; background: linear-gradient(to right, var(--vl-rule) 1px, transparent 1px) 0 0 / 25% 100%; box-shadow: 1px 0 var(--vl-rule); }
+.vl-track b, .vl-track i { position: absolute; top: 50%; }
+.vl-track b { height: 12px; transform: translateY(-50%); border-radius: 2px; background: var(--color-teal); }
+.vl-track b[data-scheduled=true] { background: transparent; border: 1px dashed var(--color-text-muted); }
+.vl-track i { height: 7px; width: 7px; border-radius: 50%; transform: translate(-50%,-50%); background: var(--color-amber); }
+@media (max-width: 460px) {
+  .vl-window, .vl-window.vl-cap { grid-template-columns: 41px minmax(0,1fr) 72px; gap: 10px; font-size: .76rem; }
+  .vl-track i { height: 5px; width: 5px; }
+}
 .vl-coverage { background: var(--color-border); width: 100%; min-width: 150px; height: 10px; display: block; }
 @media (max-width: 1000px) {
   .vl-wrap { width: calc(100% - 48px); }

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { readExperiment } from "../build/intradayData.mjs";
 import { parseHash, buildHash, isRunView, RUN_VIEWS } from "../src/lib/routes.ts";
 import {
-  account, pairingExample, assets, dailyCSV, dateLabel, fees, monthLabel, history, horizons, keys, models, periods, pilot, references, results, restrictedPath,
+  account, pairingExample, pilotCSV, probabilities, publicationWindows, assets, dailyCSV, dateLabel, fees, monthLabel, history, horizons, keys, models, periods, pilot, references, results, restrictedPath,
   selection, cohorts, contrasts, universePath,
 } from "../src/views/intraday/study.ts";
 
@@ -118,11 +118,44 @@ test("each forward outcome joins the correct issue across all instruments and ho
   }
 });
 
+test("pilot exports retain publication times, all quantiles and blank outcomes", () => {
+  const choices = selection({ h:"6", model:"jump", asset:"ETHUSDT" });
+  const windows = publicationWindows(data, choices);
+  assert.deepEqual(windows.map(w => w.end), [12,13,18,19,24,25]);
+  assert.equal(windows[0]!.row!.lead, 2318);
+  assert.equal(windows[1]!.row!.lead, 2775);
+  const partial = { ...data, ledger:data.ledger.slice(0,2), receipts:data.receipts.slice(0,1) };
+  const [title, first, second] = pilotCSV(partial, choices).trim().split("\n");
+  const columns = title!.split(",");
+  const fields = (csv: string) => Object.fromEntries(csv.split(",").map((v,i) => [columns[i],v]));
+  const row = fields(first!);
+  assert.equal(row["published_at"], data.receipts[0]!.created);
+  assert.equal(row["target_end"], "2026-12-16T12:00:00.000Z");
+  assert.equal(row["lead_seconds_at_least"], "2318");
+  assert.equal(row["horizon_hours"], "6");
+  assert.equal(row["symbol"], choices.asset);
+  assert.equal(fields(second!)["published_at"], "");
+  for (const col of ["outcome_variance","score_published_at","qlike","scored_at","score_hash","outcome_input_sha256"]) {
+    assert.equal(row[col], "");
+  }
+  assert.deepEqual(probabilities.map(k => Number(row["vol_" + k])), windows[0]!.row!.quantiles);
+  const all = pilotCSV(data, choices, true).trim().split("\n").slice(1);
+  assert.equal(all.length, pilot(data, choices).length * assets.length * horizons.length * models.length);
+  const rows = all.map(fields);
+  assert.equal(new Set(rows.map(x => [x.record_hash,x.symbol,x.horizon_hours,x.model].join("|"))).size,rows.length);
+  const settled = rows.filter(x => x.outcome_variance);
+  assert.equal(settled.length, data.ledger.filter(x => x.type === "score").length * assets.length * models.length);
+  for (const r of settled) {
+    const ratio = Number(r.outcome_variance) / Number(r.variance);
+    assert.ok(Math.abs(Number(r.qlike) - (ratio - 1 - Math.log(ratio))) < 1e-12);
+  }
+});
+
 test("building the portable view refuses altered scores, ledger gaps and resequenced receipts", () => {
   const root = mkdtempSync(join(tmpdir(), "volatilitylab-test-"));
   const source = fileURLToPath(new URL("../../research/intraday/", import.meta.url));
   try {
-    for (const dir of ["evidence", "forward", "constraint", "universe"]) cpSync(join(source, dir), join(root, dir), { recursive: true });
+    for (const dir of ["evidence", "forward", "constraint", "universe", "pilot.json"]) cpSync(join(source, dir), join(root, dir), { recursive: true });
     const manifest = join(root,"evidence/SHA256SUMS");
     const original = readFileSync(manifest);
     writeFileSync(manifest, original.toString().slice(4));
@@ -139,9 +172,18 @@ test("building the portable view refuses altered scores, ledger gaps and reseque
     assert.throws(() => readExperiment(root), /universe digest/);
     writeFileSync(screen, scores);
     const receipt = join(root,"pilot.json");
-    writeFileSync(receipt, JSON.stringify({ records: [{ seq: 2, run: 12, hash: data.ledger[0]!.hash }] }));
+    const receipts = JSON.parse(readFileSync(receipt, "utf8"));
+    for (const change of [{ seq: 2 }, { run: 0 }, { commit: "invalid" }, { hash: "a".repeat(64) },
+      { created:"2026-12-16T05:20:00Z" }, { created:"2026-12-16T06:00:00Z" }, { created:"invalid" }]) {
+      const mod = structuredClone(receipts);
+      Object.assign(mod.records[0], change);
+      writeFileSync(receipt, JSON.stringify(mod));
+      assert.throws(() => readExperiment(root), /receipts/);
+    }
+    writeFileSync(receipt, JSON.stringify({ ...receipts, head: "0".repeat(64) }));
     assert.throws(() => readExperiment(root), /receipts/);
     rmSync(receipt);
+    assert.throws(() => readExperiment(root), /receipts/);
     const path = join(root,"forward/000001.json");
     const content = readFileSync(path,"utf8");
     writeFileSync(path,content.replace("BTCUSDT","ETHUSDT"));

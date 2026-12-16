@@ -2,10 +2,48 @@ import { Table } from "./Table";
 import data from "virtual:intraday-data";
 import { saveScores } from "../industry/export";
 import { Choose, Download, Figures, HorizonChoice, ModelChoice, type Selection } from "./Controls";
-import { assets, count, format, labels, pct, pilot, repo, sources } from "./study";
+import { assets, count, format, labels, pct, pilot, pilotCSV, publicationWindows, repo, sources } from "./study";
 
 const time = (utc: string) => utc.substring(11,19);
 const stamp = (utc: string) => utc.substring(8,10) + " Dec " + time(utc);
+
+function Windows({ c }: Pick<Selection, "c">) {
+  const windows = publicationWindows(data, c);
+  // The timeline spans 05:00 on the 16th through 01:00 the next day.
+  const x = (h: number) => (h - 5) * 5 + "%";
+  return <section className="vl-slab">
+    <div className="vl-between">
+      <h2>When were the forecasts public?</h2>
+      <Download label="Export all forecasts" action={() => saveScores(pilotCSV(data, c, true), "volatilitylab-pilot.csv")} />
+    </div>
+    <p>A dot marks publication on GitHub. The bar spans the target. {c.h === "6" ?
+      "Adjacent starts one hour apart share five of the six hours." :
+      "The one-hour targets are disjoint. Switch to six hours to see the overlap."}</p>
+    <div className="vl-windows">
+      <div className="vl-window vl-cap" aria-hidden="true">
+        <span>Start</span><span className="vl-hour-axis"><i>05</i><i>10</i><i>15</i><i>20</i><i>01</i></span><span>Lead ≥</span>
+      </div>
+      {windows.map(({ start, end, row, published }) => {
+        const lead = row?.lead;
+        const value = lead == null ? (row ? "Unverified" : "Planned") :
+          Math.floor(lead / 60) + "m " + String(lead % 60).padStart(2, "0") + "s";
+        const hour = String(start).padStart(2, "0") + ":00";
+        const until = String(end % 24).padStart(2, "0") + ":00" + (end >= 24 ? " next day" : "");
+        return <div className="vl-window" key={hour} role="img"
+          aria-label={hour + " to " + until + " UTC. " + (published === null ? value : "Published at least " + value + " before the start.")}>
+          <span>{hour}</span>
+          <div className="vl-track">
+            {published !== null && <i style={{ left: x(published) }} />}
+            <b data-scheduled={!row} style={{ left: x(start), width: (end - start) * 5 + "%" }} />
+          </div>
+          <span>{value}</span>
+        </div>;
+      })}
+    </div>
+    <p className="vl-note">16 December 2026, 05:00 UTC through 01:00 the next day. Lead times allow a full second for timestamp precision. Each bar covers all markets and models. {windows.some(w => !w.row) && "Dashed bars mark scheduled starts without a forecast."}</p>
+    <p className="vl-note">Exports include all seven volatility quantiles in annualised decimal units, variance, losses, public times, commits and input hashes. Missing outcomes stay blank.</p>
+  </section>;
+}
 
 export function RecordView({ c, set }: Selection) {
   const rows = pilot(data, c);
@@ -17,10 +55,7 @@ export function RecordView({ c, set }: Selection) {
   const tip = data.ledger.at(-1);
   const date = tip ? stamp(tip.recorded) : "";
   function exportRows() {
-    const header = "issued_at,target_start,horizon_hours,symbol,model,variance,vol_q10,vol_q90,outcome_variance,qlike,scored_at,record_hash";
-    const all = rows.map(r => [r.issue.recorded, r.issue.body.start, c.h, c.asset, c.model, r.f.models[c.model].variance,
-      r.quantiles[1], r.quantiles[5], r.actual?.variance, r.actual?.qlike[c.model], r.score?.recorded, r.issue.hash].join(","));
-    saveScores([header, ...all, ""].join("\n"), "volatilitylab-record-" + c.asset + "-" + c.h + "h-" + c.model + ".csv");
+    saveScores(pilotCSV(data, c), "volatilitylab-record-" + c.asset + "-" + c.h + "h-" + c.model + ".csv");
   }
   return <>
     <div className="vl-tools">
@@ -47,7 +82,7 @@ export function RecordView({ c, set }: Selection) {
             <td>{time(b.cutoff).slice(0,5)}</td><td>{file ? <a href={file}>{time(r.issue.recorded)}</a> : time(r.issue.recorded)}</td>
             <td>{r.receipt ? <a aria-label={"Check " + time(r.receipt.created) + " UTC on GitHub"} href={repo + "/actions/runs/" + r.receipt.run}>{time(r.receipt.created)}</a> : "Unverified"}</td>
             <td>{pct(r.point)}</td><td>{pct(r.quantiles[1]!)} – {pct(r.quantiles[5]!)}</td>
-            <td>{r.actual ? <a href={sources + "forward/" + String(r.score!.seq).padStart(6, "0") + ".json"}>{pct(Math.sqrt(r.actual.variance))}</a> : "Pending"}</td>
+            <td>{r.actual ? <a href={(r.scoreReceipt ? repo + "/blob/" + r.scoreReceipt.commit + "/research/intraday/" : sources) + "forward/" + String(r.score!.seq).padStart(6, "0") + ".json"}>{pct(Math.sqrt(r.actual.variance))}</a> : "Pending"}</td>
             <td>{r.actual ? format(r.actual.qlike[c.model], 5) : "—"}</td>
           </tr>;
         })}</tbody>
@@ -55,6 +90,7 @@ export function RecordView({ c, set }: Selection) {
       <p className="vl-note">All times are UTC. Forecasts show the square root of {labels[c.model]}’s variance estimate as annualised volatility. The interval is empirical. A pending score has no numeric value.</p>
       {!completed.length && <p className="vl-callout">No outcomes yet at this horizon. Inspect a published forecast or switch horizons.</p>}
     </section>
+    <Windows c={c} />
     <div className="vl-pair">
       <section className="vl-slab">
         <h2>Six start times, shared outcomes</h2>

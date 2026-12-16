@@ -74,9 +74,24 @@ export function readExperiment(root = study, watch = () => {}) {
     prev = event.hash;
     return event;
   });
-  const receipt = existsSync(resolve(root, "pilot.json")) ? JSON.parse(read("pilot.json")) : { records: [] };
-  if (receipt.records.some((r, i) => r.seq !== i + 1 || r.hash !== ledger[i]?.hash || !Number.isSafeInteger(r.run))) {
-    throw new Error("Publication receipts do not match the forecast record");
+  if (!existsSync(resolve(root, "pilot.json"))) throw new Error("Missing publication receipts");
+  const receipt = JSON.parse(read("pilot.json"));
+  // A new event is committed before the public run ID exists. Only validate the published prefix during collection.
+  const rows = receipt?.records;
+  if (!Array.isArray(rows) || !rows.length || rows.length > ledger.length || receipt.head !== rows.at(-1)?.hash) {
+    throw new Error("Publication receipts have the wrong head or length");
+  }
+  for (const [i, r] of rows.entries()) {
+    const event = ledger[i];
+    const sent = Date.parse(r?.created);
+    const recorded = Date.parse(event.recorded);
+    if (r?.seq !== i + 1 || r.hash !== event.hash || !Number.isSafeInteger(r.run) || r.run <= 0 ||
+        !/^[a-f0-9]{40}$/.test(r.commit) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(r.created) ||
+        !Number.isFinite(sent) || !Number.isFinite(recorded) || sent + 1000 <= recorded ||
+        (i > 0 && sent < Date.parse(rows[i - 1].created)) ||
+        (event.type === "issue" && !(sent + 1000 <= Date.parse(event.body.start)))) {
+      throw new Error("Publication receipts do not match the forecast record or target clock");
+    }
   }
   return { csv, ledger, receipts: receipt.records, constraint: boundStudy(read), universe: universeStudy(read) };
 }
