@@ -8,6 +8,7 @@ import json
 import pytest
 
 from scripts import check_pilot as pilot
+from scripts import forward
 from src.intraday import STUDY, encode
 from src.intraday.record import load
 
@@ -77,11 +78,37 @@ def test_incomplete_or_late_receipt_fails(sample, field, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "fault", ["head_sha", "id", "created_at", "path", "event", "head_repository", "bytes", None]
+    "fault",
+    [
+        "head_sha",
+        "id",
+        "created_at",
+        "path",
+        "event",
+        "head_repository",
+        "bytes",
+        "schedule",
+        "schedule_time",
+        None,
+    ],
 )
 def test_public_metadata_and_raw_filenames_checked(sample, monkeypatch, fault):
     events, proof = sample
     urls = {}
+    plan = pilot.SCHEDULE
+    plan_time = plan["created"] if fault != "schedule_time" else "2026-12-16T06:00:00Z"
+    urls[f"https://api.github.com/repos/{pilot.REPO}/actions/runs/{plan['run']}"] = json.dumps(
+        {
+            "id": plan["run"],
+            "head_sha": plan["commit"],
+            "created_at": plan_time,
+            "event": "pull_request",
+            "path": ".github/workflows/verify.yml",
+            "head_repository": {"full_name": pilot.REPO},
+        }
+    ).encode()
+    path = f"https://raw.githubusercontent.com/{pilot.REPO}/{plan['commit']}/research/intraday/pilot.md"
+    urls[path] = b"different plan" if fault == "schedule" else (STUDY / "pilot.md").read_bytes()
     for event, row in zip(events, proof["records"], strict=True):
         payload = {
             "id": row["run"],
@@ -107,8 +134,21 @@ def test_public_metadata_and_raw_filenames_checked(sample, monkeypatch, fault):
         with pytest.raises(ValueError, match="GitHub|public commit"):
             pilot.check(*sample, online=True)
     else:
-        assert pilot.check(*sample, online=True)["public_files_checked"] == 2
+        assert pilot.check(*sample, online=True)["public_files_checked"] == 3
         assert not urls
+
+
+@pytest.mark.parametrize("command", ["verify", "reproduce"])
+def test_missing_ledger_fails(tmp_path, command):
+    with pytest.raises(ValueError, match="empty prospective record"):
+        forward.main([command, "--ledger", str(tmp_path / "missing")])
+
+
+@pytest.mark.parametrize("field,value", [("created", "2026-12-16T06:00:00Z"), ("sha256", "a" * 64)])
+def test_check_schedule_offline(sample, monkeypatch, field, value):
+    monkeypatch.setitem(pilot.SCHEDULE, field, value)
+    with pytest.raises(ValueError, match="schedule"):
+        pilot.check(*sample)
 
 
 def test_final_rejects_an_incomplete_schedule_even_if_remaining_issues_have_settled(sample, monkeypatch):

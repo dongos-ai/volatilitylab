@@ -22,6 +22,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     folder = args.ledger
     events = load(folder, expected=args.expected)
+    if args.command in ("verify", "reproduce") and not events:
+        raise ValueError("empty prospective record")
     if args.command in ("issue", "score"):
         count = live.update(folder, args.cache)
         print(f"Recorded {count} newly matured horizon(s).")
@@ -30,10 +32,8 @@ def main(argv=None) -> int:
         print(f"Forecast for {event['body']['start']} issued at {event['recorded']}.")
         print("Preserve the new record in a public commit before the target begins.")
     if args.command == "reproduce":
-        if not events:
-            raise ValueError("empty prospective record")
         live.reproduce(events, args.cache)
-        print("Refetched inputs reproduce all forecasts and observed outcomes.")
+        print("Cached and newly retrieved inputs reproduce all forecasts and observed outcomes.")
     print(json.dumps(summary(load(folder)), indent=2))
     return 0
 

@@ -20,6 +20,12 @@ REPO = "dongos-ai/volatilitylab"
 ISSUER = "818758c064b11ec841c4c2df6cec938d4e07512e"
 STARTS = tuple(f"2026-12-16T{h:02}:00:00+00:00" for h in (6, 7, 12, 13, 18, 19))
 RECEIPTS = STUDY / "pilot.json"
+SCHEDULE = {
+    "run": 49726017678,
+    "commit": "99e7f77ddafa576ef03fffae2ba685493c198ecc",
+    "created": "2026-12-16T05:23:19Z",
+    "sha256": "14a439dda4a7ebc78ae6e5a4bfe7d54a27b7e0593bc4dc907ea0b694a617c227",
+}
 
 
 def require(ok: bool, label: str) -> None:
@@ -35,7 +41,7 @@ def retrieve(url: str) -> bytes:
         return data
 
 
-def check_remote(event: dict, anchor: dict, runs: dict) -> None:
+def check_remote(name: str, content: bytes, anchor: dict, runs: dict) -> None:
     run = anchor["run"]
     sha = anchor["commit"]
     if run not in runs:
@@ -51,9 +57,8 @@ def check_remote(event: dict, anchor: dict, runs: dict) -> None:
         and response["head_repository"]["full_name"] == REPO,
         "GitHub metadata mismatch",
     )
-    path = f"research/intraday/forward/{event['seq']:06d}.json"
-    uploaded = retrieve(f"https://raw.githubusercontent.com/{REPO}/{sha}/{path}")
-    require(uploaded == encode(event), "event differs from the public commit")
+    uploaded = retrieve(f"https://raw.githubusercontent.com/{REPO}/{sha}/research/intraday/{name}")
+    require(uploaded == content, f"{name} differs from the public commit")
 
 
 def check(events: list[dict], proof: dict, *, online=False, final=False) -> dict:
@@ -62,6 +67,12 @@ def check(events: list[dict], proof: dict, *, online=False, final=False) -> dict
     records = proof["records"]
     require(isinstance(records, list) and len(records) == len(events) > 0, "missing receipts")
     runs = {}
+    schedule = STUDY / "pilot.md"
+    require(digest(schedule) == SCHEDULE["sha256"], "schedule digest")
+    announced = pd.Timestamp(SCHEDULE["created"])
+    require(announced + pd.Timedelta(seconds=1) <= pd.Timestamp(STARTS[0]), "schedule publication")
+    if online:
+        check_remote(schedule.name, schedule.read_bytes(), SCHEDULE, runs)
     starts = []
     before = []
     issuer = code_hash()
@@ -100,7 +111,7 @@ def check(events: list[dict], proof: dict, *, online=False, final=False) -> dict
             before.append(int(slack))
             starts.append(b["start"])
         if online:
-            check_remote(event, row, runs)
+            check_remote(f"forward/{event['seq']:06d}.json", encode(event), row, runs)
     if final:
         require(status["pending"] == 0, "unsettled forecasts")
         require(tuple(starts) == STARTS, "missing planned start")
@@ -108,7 +119,8 @@ def check(events: list[dict], proof: dict, *, online=False, final=False) -> dict
         **status,
         "unissued": [s for s in STARTS if s not in starts],
         "publication_lead_seconds_at_least": before,
-        "public_files_checked": len(records) if online else 0,
+        "schedule_published_utc": SCHEDULE["created"],
+        "public_files_checked": (len(records) + 1) if online else 0,
     }
 
 
