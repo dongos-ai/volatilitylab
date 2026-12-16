@@ -5,7 +5,7 @@
   "description": "Frontend of VolatilityLab (React + TypeScript + Vite). Built into web/dist and served by FastAPI.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.18.0 || >=24.0.0"
   },
   "scripts": {
     "dev": "vite",

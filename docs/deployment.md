@@ -22,8 +22,8 @@ node web/e2e/intraday.mjs https://dongos-ai.github.io/volatilitylab/
 
 The full dashboard starts with `python -m src.api`. Uvicorn serves the FastAPI JSON endpoints under `/api` and the built frontend from `web/dist` at `http://127.0.0.1:8000`. See [visitor limits](#visitor-limits) and [hosting on a public server](#hosting-on-a-public-server) for the optional tunnel configuration.
 
-Prerequisites: Python 3.12 or later (tested with 3.14.4) and, to build the frontend, Node.js 22
-or later (tested with 24.19.0 and npm 11.17.0).
+Use Python 3.12 or later and Node.js 24. The release checks use Python 3.14. The frontend
+also supports Node.js 22 starting at 22.18.0. See the [frontend requirements](frontend.md#stack-and-versions).
 
 ```bash
 python -m venv .venv

@@ -18,11 +18,12 @@ page covers structure, design rules and how to extend the interface.
 | motion | 13.4.6 | view transitions and reveals |
 | @fontsource/fira-sans, @fontsource/fira-code | 5.3.0 | bundled fonts |
 
-Versions are pinned exactly in `web/package.json` and locked in `web/package-lock.json`;
-`engines.node` is `>=22`. Tests run with Node's built-in runner (`npm --prefix web test`, the
-files in `web/tests/`, e.g. `trader_shell.test.ts` for the view-mode preference, quick-start
-presets, plain progress steps, watchlist helpers and the compare route; `money.test.ts`,
-`ticker_search.test.ts` and `tier.test.ts` for currencies, symbol search and analysis tiers).
+Use Node.js 24 for the release build. The supported range is `^22.18.0 || >=24.0.0`.
+The tests and build scripts import TypeScript directly. Node 22 users need [version 22.18 or later in that series](https://nodejs.org/en/blog/release/v22.18.0) to run them with the default settings.
+
+Versions are pinned in `web/package.json` and `web/package-lock.json`. Run `npm --prefix web test`
+to run Node’s built-in test runner. The [tests](../web/tests/) cover study data, routing, view preferences,
+watchlists, symbol search, currency formatting and analysis tiers.
 
 ## Structure
 
