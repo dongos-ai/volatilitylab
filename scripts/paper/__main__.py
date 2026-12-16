@@ -47,15 +47,32 @@ def render(draft=False):
 def compare(reference, rebuilt):
     """Compression can vary by zlib build. Compare the actual page programs and their text."""
 
+    def font_signature(ref):
+        # Page operators name a resource, so swapping two fonts can leave text extraction unchanged.
+        face = ref.get_object()
+        common = (face["/Subtype"], face["/BaseFont"])
+        if face["/Subtype"] == "/Type1":
+            return (*common, face["/Encoding"])
+        return (
+            *common,
+            face["/FirstChar"],
+            face["/LastChar"],
+            tuple(face["/Widths"]),
+            face["/ToUnicode"].get_data(),
+            face["/FontDescriptor"]["/FontFile2"].get_data(),
+        )
+
     def signature(content):
         doc = PdfReader(io.BytesIO(content), strict=True)
         headings = [(d.title, doc.get_destination_page_number(d)) for d in doc.outline]
         pages = []
         for page in doc.pages:
             links = [
-                (tuple(a["/Rect"]), a["/A"]["/URI"]) for ref in page["/Annots"] if (a := ref.get_object())
+                (a["/Subtype"], tuple(a["/Rect"]), a["/A"]["/S"], a["/A"]["/URI"])
+                for ref in page["/Annots"]
+                if (a := ref.get_object())
             ]
-            fonts = sorted(v.get_object()["/BaseFont"] for v in page["/Resources"]["/Font"].values())
+            fonts = {key: font_signature(ref) for key, ref in page["/Resources"]["/Font"].items()}
             pages.append(
                 (
                     tuple(page.mediabox),
@@ -68,7 +85,7 @@ def compare(reference, rebuilt):
                     fonts,
                 )
             )
-        return doc.metadata, headings, pages
+        return doc.metadata, doc.root_object["/Lang"], headings, pages
 
     if signature(reference) != signature(rebuilt):
         raise ValueError("document metadata, bookmarks, pages, text, links or fonts differ from fresh render")

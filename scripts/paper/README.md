@@ -12,7 +12,7 @@ python scripts/package_intraday.py --check docs/VolatilityLab-Intraday.zip --sit
 ```
 
 - The first render writes `artifacts/intraday-study.pdf`. It requires six prospective issues and twelve complete settlements by default. The optional `--draft` flag permits layout work while collecting the pilot. That render labels the cover and retains blank cells for unobserved results.
-- A fresh render must recover the full text in extraction order. The page count, bookmarks, layout bounds, metadata, font names, link destinations, page drawing commands and extracted text are checked. PDF stream compression alone can differ across systems. This compares document structure. Review rendered pages as well.
+- A fresh render must recover the full text in extraction order. The page count, bookmarks, layout bounds, metadata, font mappings, embedded glyphs, character widths, link actions and destinations, page drawing commands and extracted text are checked. PDF stream compression alone can differ across systems. This compares document structure. Review rendered pages as well.
 - The package verifier compares the **contents** of the distributed ZIP against the newly built HTML, the published PDF, the prior industry study and the project licence. It checks filenames, permissions and dates. A different ZIP compressor may produce different bytes. The optional `--site` argument writes a new directory and refuses an existing one.
 - Run the [statistical verification](../../research/intraday/README.md) separately. Rebuilding the report alone cannot verify the underlying market data.
 
