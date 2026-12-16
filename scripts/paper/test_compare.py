@@ -47,6 +47,11 @@ class TestPaper(unittest.TestCase):
         writer.write(result)
         return result.getvalue()
 
+    def test_draft_has_no_release_marker(self):
+        keywords = PdfReader(io.BytesIO(self.base)).metadata["/Keywords"]
+        self.assertRegex(keywords, r"^VolatilityLab draft [0-9a-f]{64}$")
+        self.assertNotIn(b"/Keywords (VolatilityLab record ", self.base)
+
     def test_equivalent_serialisation(self):
         rewritten = self.rewrite()
         self.assertNotEqual(rewritten, self.base)

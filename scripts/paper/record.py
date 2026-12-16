@@ -69,7 +69,7 @@ def trials(draft):
 
 def pilot(b, draft):
     rows, head, descriptive = trials(draft)
-    b.pdf.setKeywords("VolatilityLab record " + head)
+    b.pdf.setKeywords(("VolatilityLab draft " if draft else "VolatilityLab record ") + head)
     b.begin(
         "Prospective record" if not draft else "Interim record",
         "What went on record before the outcome?",

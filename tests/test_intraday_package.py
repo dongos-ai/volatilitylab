@@ -98,5 +98,8 @@ def test_require_paper_from_the_same_publication_checkpoint(tmp_path):
     write(b"/Keywords (VolatilityLab record " + b"0" * 64 + b")")
     with pytest.raises(ValueError, match="checkpoint"):
         pack.documents(html, pdf)
+    write(b"/Keywords (VolatilityLab draft " + head.encode("ascii") + b")")
+    with pytest.raises(ValueError, match="checkpoint"):
+        pack.documents(html, pdf)
     write(b"/Keywords (VolatilityLab record " + head.encode("ascii") + b")")
     assert pack.documents(html, pdf)[pack.PAPER] == pdf.read_bytes()
