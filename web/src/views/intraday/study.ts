@@ -88,6 +88,8 @@ export function selection(q: Record<string, string>) {
     cost: pick(q.cost, fees, "5"),
     band: q.band === "on" && (q.cost === undefined || q.cost === "5") ? "on" : "off",
     asset: pick(q.asset, assets, "BTCUSDT"),
+    dates: pick(q.dates, ["all", "primary", "transport"] as const, "all"),
+    capital: pick(q.capital, ["10000", "100000", "1000000"] as const, "100000"),
     stage: pick(q.stage, ["primary", "stress"] as const, "primary"),
     against: pick(q.against, ["controls", "har"] as const, "controls"),
     workers: pick(q.workers, ["1", "2", "4"] as const, "1"),

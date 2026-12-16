@@ -1,3 +1,4 @@
+import { Sizes } from "./Sizes";
 import { Table } from "./Table";
 import { saveScores } from "../industry/export";
 import { Download, ModelChoice, PeriodChoice, Toggle, type Selection } from "./Controls";
@@ -85,5 +86,6 @@ export function Costs({ c, set }: Selection) {
         })}</tbody></Table>
       <p>Open prints may be unavailable at size. The simulation includes drift, fees, entry and liquidation. It does not estimate queue position, impact or actual execution prices.</p>
     </section>
+    <Sizes c={c} set={set} />
   </>;
 }

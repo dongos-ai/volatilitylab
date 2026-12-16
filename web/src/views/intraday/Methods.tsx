@@ -5,7 +5,7 @@ import depth from "../../../../research/intraday/depth/summary.json" with { type
 
 const checks = [
   ["Research design", "protocol.md"], ["Supplementary tests", "diagnostics.md"],
-  ["Exposure and fees", "economics.md"], ["Two-venue replay", "tape.md"],
+  ["Exposure and fees", "economics.md"], ["Quote size and delay", "quotes.md"], ["Two-venue replay", "tape.md"],
   ["Side and timing test", "depth.md"], ["Eight new markets", "replication.md"],
   ["AVAX failure analysis", "influence.md"], ["Weekly slope", "constraint.md"], ["Interval audit", "intervals.md"], ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"],
 ] as const;
@@ -25,6 +25,7 @@ export function Methods({ c, set }: Selection) {
           "python -I scripts/audit_intraday.py",
           "python scripts/replication.py verify",
           "python scripts/depth.py verify",
+          "python scripts/quotes.py verify",
           "python -I scripts/influence.py verify",
           "python scripts/constraint.py verify",
           "python -I scripts/interval_audit.py",

@@ -129,6 +129,13 @@ async function run(width) {
     assert.equal(reports.length, 25);
     assert.ok(reports.at(-1).startsWith("primary,reversal,5,5,XRPUSDT,"));
     await audit();
+    await button("1,000,000").click();
+    await visible("p", "47.78%");
+    await select("Quote dates").selectOption("transport");
+    await visible("p", "43.45%");
+    await select("Quote dates").selectOption("all");
+    await button("10,000").click();
+    await visible("p", "97.74%");
     await open("record");
     await select("Market").selectOption("SOLUSDT");
     await select("Model").selectOption("har");
