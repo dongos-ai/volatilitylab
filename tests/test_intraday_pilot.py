@@ -1,0 +1,120 @@
+"""Pilot receipts must bind the public bytes, issuer, workflow and publication time."""
+
+from __future__ import annotations
+
+import copy
+import json
+
+import pytest
+
+from scripts import check_pilot as pilot
+from src.intraday import STUDY, encode
+from src.intraday.record import load
+
+
+@pytest.fixture
+def sample():
+    # First two real batches. No dependency on future scores or a Git history.
+    events = load(STUDY / "forward")[:2]
+    rows = [
+        {
+            "seq": 1,
+            "commit": "34933ca6d5b59abc42df8e51352539927c14fc93",
+            "run": 49725739565,
+            "created": "2026-12-16T05:21:21Z",
+            "hash": events[0]["hash"],
+        },
+        {
+            "seq": 2,
+            "commit": "045ca95367e024fc791cd8eff379a5fef02cde28",
+            "run": 49732998028,
+            "created": "2026-12-16T06:13:44Z",
+            "hash": events[1]["hash"],
+        },
+    ]
+    return events, {"head": events[-1]["hash"], "records": rows}
+
+
+def test_check_receipts_offline(sample, monkeypatch):
+    monkeypatch.setattr(pilot, "retrieve", lambda _: pytest.fail("network in offline check"))
+    report = pilot.check(*sample)
+    assert report["unissued"] == list(pilot.STARTS[2:])
+    assert report["issued"] == report["pending"] == 16
+    assert report["publication_lead_seconds_at_least"] == [2318, 2775]
+    assert report["public_files_checked"] == 0
+    with pytest.raises(ValueError, match="unsettled"):
+        pilot.check(*sample, final=True)
+
+
+@pytest.mark.parametrize(
+    "field", ["head", "count", "hash", "seq", "commit", "run", "clock", "early", "extra", "issuer"]
+)
+def test_incomplete_or_late_receipt_fails(sample, field, monkeypatch):
+    events, proof = sample
+    first = proof["records"][0]
+    if field == "head":
+        proof["head"] = "0" * 64
+    if field == "count":
+        proof["records"].pop()
+    if field == "hash":
+        first["hash"] = proof["head"]
+    if field == "seq":
+        first["seq"] = True
+    if field == "commit":
+        first["commit"] = "../../other"
+    if field == "run":
+        first["run"] = True
+    if field == "clock":
+        first["created"] = "2026-12-16T06:00:00Z"
+    if field == "early":
+        first["created"] = "2026-12-16T05:20:49Z"
+    if field == "extra":
+        first["url"] = "invalid"
+    if field == "issuer":
+        monkeypatch.setattr(pilot, "ISSUER", "a" * 40)
+    with pytest.raises(ValueError, match="pilot"):
+        pilot.check(events, proof)
+
+
+@pytest.mark.parametrize(
+    "fault", ["head_sha", "id", "created_at", "path", "event", "head_repository", "bytes", None]
+)
+def test_public_metadata_and_raw_filenames_checked(sample, monkeypatch, fault):
+    events, proof = sample
+    urls = {}
+    for event, row in zip(events, proof["records"], strict=True):
+        payload = {
+            "id": row["run"],
+            "head_sha": row["commit"],
+            "created_at": row["created"],
+            "event": "pull_request",
+            "path": ".github/workflows/verify.yml",
+            "head_repository": {"full_name": "dongos-ai/volatilitylab"},
+        }
+        if fault in payload:
+            payload[fault] = {"full_name": "another/repo"} if fault == "head_repository" else "wrong"
+        urls[f"https://api.github.com/repos/dongos-ai/volatilitylab/actions/runs/{row['run']}"] = json.dumps(
+            payload
+        ).encode()
+        uploaded = copy.deepcopy(event)
+        if fault == "bytes":
+            uploaded["seq"] = 15
+        urls[
+            f"https://raw.githubusercontent.com/dongos-ai/volatilitylab/{row['commit']}/research/intraday/forward/{row['seq']:06d}.json"
+        ] = encode(uploaded)
+    monkeypatch.setattr(pilot, "retrieve", urls.pop)
+    if fault is not None:
+        with pytest.raises(ValueError, match="GitHub|public commit"):
+            pilot.check(*sample, online=True)
+    else:
+        assert pilot.check(*sample, online=True)["public_files_checked"] == 2
+        assert not urls
+
+
+def test_final_rejects_an_incomplete_schedule_even_if_remaining_issues_have_settled(sample, monkeypatch):
+    # A clean-looking prefix cannot stand in for the entire declared schedule.
+    events, proof = sample
+    report = pilot.summary(events)
+    monkeypatch.setattr(pilot, "summary", lambda _: {**report, "pending": 0, "settled": report["issued"]})
+    with pytest.raises(ValueError, match="missing planned start"):
+        pilot.check(events, proof, final=True)
