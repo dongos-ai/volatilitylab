@@ -87,6 +87,8 @@ jobs:
           python -m pip install -c requirements-lock.txt numpy pandas
           python scripts/run_industry.py verify
           python scripts/check_inference.py
+      - name: Verify GitHub signatures on the schedule and six forecast commits
+        run: python -I scripts/verify_signatures.py
       - name: Refit every paired synthetic path
         run: |
           python -m pip install -c requirements-lock.txt -r requirements.txt

@@ -63,6 +63,8 @@ python -I scripts/verify_intraday.py
 
 The seventeen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
 
+A full Git clone also supports [offline signature verification](forward-replay.md#verify-the-signed-forecast-times-offline). GitHub signed the schedule and all six forecast trees before the corresponding targets. The signatures and workflow records both rely on GitHub’s clock.
+
 ## Refit the historical studies
 
 Use a fresh environment with the full lock file. The [reproduction command](../../scripts/reproduce_intraday.py) runs each check in an isolated Python process, passes exactly one newly created panel to the audits and stops at the first discrepancy.

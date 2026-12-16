@@ -20,6 +20,29 @@ The second command checks the schedule, estimator fingerprint, first published i
 
 The first forecast predates the schedule. Both were public before the first observation. The trial uses the [original issuer revision](https://github.com/dongos-ai/volatilitylab/tree/818758c064b11ec841c4c2df6cec938d4e07512e), while the current command-line wrapper protects the published research tree against accidental writes.
 
+### Verify the signed forecast times offline
+
+What survives if the workflow pages disappear? For the seven relevant commits, [GitHub tested a temporary merge](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request). The logs of the checkout step identified the merge objects. For the schedule and all six issues, GitHub signed a message containing the **entire tree ID**, the base commit, the forecast or schedule commit, and a time. We saved the [seven detached signatures](signatures/receipts.json). Sequence zero denotes the schedule.
+
+For example, the [first forecast](forward/000001.json) was in the tree GitHub signed at **05:21:18 UTC**. GitHub created the [workflow record](https://github.com/dongos-ai/volatilitylab/actions/runs/49725739565) at 05:21:21. The target opened at 06:00. Across the seven records, signature times precede workflow creation by two to five seconds. We retain the later workflow times and subtract one second when reporting the publication lead.
+
+In a **full Git clone**, use the same numerical environment as above, plus Git, `gpg` and `gpgv`. A source ZIP lacks the original commit objects. The temporary merge objects themselves are unnecessary.
+
+```sh
+git fsck --full --no-reflogs --no-dangling
+python -I scripts/verify_signatures.py
+```
+
+The [verifier](../../scripts/verify_signatures.py) compares each file byte for byte with its historical blob. It reconstructs the signed message in memory from the head tree, the original parents and metadata from the base commit. It requires a valid signature from the expected key with a creation time equal to the signed commit time. A one-second change breaks the check. The separate [API verification time](https://docs.github.com/en/rest/commits/commits#get-a-commit) can be later. The script uses a temporary keyring and does not import anything into your personal keyring.
+
+The [archived public key](signatures/github.asc) comes from [GitHub’s documented key endpoint](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification). Our signing fingerprint is `968479A1AFF927E37D1A566BB5690EEEBB952194`. To check the trust anchor separately, inspect the verifier and repeat with a copy obtained directly from GitHub.
+
+```sh
+curl -q -fsSL https://github.com/web-flow.gpg | python -I scripts/verify_signatures.py --key -
+```
+
+The signatures corroborate **existence by the signed time**, assuming GitHub’s key, clock and intact Git history. They cannot establish when a reader could access a file, what a model knew, or whether the forecast was any good. Both timestamps depend on GitHub. [GnuPG’s verification tool](https://www.gnupg.org/documentation/manuals/gnupg/gpgv.html) trusts the given keyring without checking revocation or expiry. Recheck the fingerprint against an independent source when deciding whether to trust it. A future key rotation may change what GitHub serves.
+
 ### An optional cross-check in an archive
 
 [GH Archive](https://www.gharchive.org/) keeps hourly copies of public GitHub events. Its entry for the [13:00 forecast](forward/000007.json) identifies the exact commit at **12:02:24 UTC**, five seconds before the [workflow record](https://github.com/dongos-ai/volatilitylab/actions/runs/49791923756). The [push event](https://docs.github.com/en/rest/using-the-rest-api/github-event-types#pushevent) includes the branch and its new commit. The archive preserves a separate copy of a GitHub timestamp. Both timestamps depend on GitHub. The archive file itself was last modified at 13:05:04 UTC, after the forecast window had opened.
