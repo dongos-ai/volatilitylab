@@ -1,0 +1,6 @@
+# Only for rebuilding the paper. The application and statistical checks do not need these.
+charset-normalizer==3.5.3
+fonttools==4.69.1
+pillow==13.0.0
+pypdf==7.4.0
+reportlab==5.1.3

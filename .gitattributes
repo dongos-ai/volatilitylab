@@ -14,3 +14,9 @@ src/models/variance.py text eol=lf
 native/*.cpp text eol=lf
 native/*.h text eol=lf
 scripts/*.py text eol=lf
+# The portable bundle includes the project licence and the static published study.
+LICENSE text eol=lf
+scripts/paper/*.py text eol=lf
+docs/VolatilityLab-Intraday.zip binary
+docs/intraday-study.pdf binary
+docs/intraday-study.png binary

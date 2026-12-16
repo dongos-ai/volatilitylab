@@ -1,0 +1,33 @@
+# Rebuild the paper and portable study
+
+Run from the repository root on Python 3.14 and Node.js 24. The browser build supplies the exact Fira Sans and Fira Code fonts for the paper. No system fonts or online assets are needed at render time. Use a fresh Python environment so these optional tools stay separate from the application.
+
+```sh
+python -m pip install -r scripts/paper/requirements.txt
+npm --prefix web ci --ignore-scripts
+npm --prefix web run intraday
+python -m scripts.paper
+python -m scripts.paper --check docs/intraday-study.pdf
+python scripts/package_intraday.py --check docs/VolatilityLab-Intraday.zip --site artifacts/review
+```
+
+- The first render writes `artifacts/intraday-study.pdf`. It requires six prospective issues and twelve complete settlements by default. The optional `--draft` flag permits layout work while collecting the pilot. That render labels the cover and retains blank cells for unobserved results.
+- A fresh render must recover the full text in extraction order. The page count, bookmarks, layout bounds, metadata, font names, link destinations, page drawing commands and extracted text are checked. PDF stream compression alone can differ across systems. This compares document structure. Review rendered pages as well.
+- The package verifier compares the **contents** of the distributed ZIP against the newly built HTML, the published PDF, the prior industry study and the project licence. It checks filenames, permissions and dates. A different ZIP compressor may produce different bytes. The optional `--site` argument writes a new directory and refuses an existing one.
+- Run the [statistical verification](../../research/intraday/README.md) separately. Rebuilding the report alone cannot verify the underlying market data.
+
+## Local review of a new release
+
+Before publishing, verify a fresh paper, render every page, inspect the site at desktop and phone widths, and test the exported files offline. These commands leave existing release files untouched.
+
+```sh
+(cd web && npx --no playwright install chromium)
+node web/build/previewIntraday.mjs
+python scripts/package_intraday.py --pdf artifacts/intraday-study.pdf --preview artifacts/intraday-study.png --site artifacts/site
+python scripts/package_intraday.py --pdf artifacts/intraday-study.pdf --check artifacts/VolatilityLab-Intraday.zip
+(cd web && node e2e/intraday.mjs ../artifacts/site/index.html)
+```
+
+The default ZIP is `artifacts/VolatilityLab-Intraday.zip`. Extract it before opening `VolatilityLab-Intraday.html` to keep the relative PDF and industry links intact. The browser does not need a network connection to inspect the measurements. Source links and external timestamps need internet access.
+
+The static host serves the contents of `artifacts/site`. Its `SHA256SUMS` covers every payload except the manifest itself. The host needs no backend, credentials, market feeds, repository checkout or data cache.
