@@ -34,6 +34,32 @@ jobs:
       # With web/node_modules installed the suite also runs type checking, Node tests and a Vite build.
       - run: python -m pytest -q -rs
 
+  intraday:
+    name: Intraday evidence, independent inference and native sanitizers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14"
+      - name: Reconcile fixed studies and the prospective chain offline
+        run: |
+          python -m pip install -c requirements-lock.txt numpy pandas
+          python scripts/run_intraday.py verify
+          python -I scripts/audit_intraday.py
+          python scripts/replication.py verify
+          python scripts/depth.py verify
+          python scripts/forward.py verify
+      - name: Exercise the C++17 stream engine and audit recorded timings
+        env:
+          CXX: clang++
+        run: |
+          python -m src.intraday.native test --sanitize
+          python scripts/benchmark_native.py --verify
+
   evidence:
     name: Evidence, paired controls and same-host regression
     runs-on: ubuntu-24.04
