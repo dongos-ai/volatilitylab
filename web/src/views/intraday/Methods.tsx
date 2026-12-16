@@ -6,7 +6,7 @@ import timer from "../../../../research/intraday/study-timing.json" with { type:
 import depth from "../../../../research/intraday/depth/summary.json" with { type: "json" };
 
 const checks = [
-  ["Research design", "protocol.md"], ["Same-shock pairing", "pairing.md"], ["Supplementary tests", "diagnostics.md"],
+  ["Research design", "protocol.md"], ["Exact bootstrap moments", "bootstrap.md"], ["Same-shock pairing", "pairing.md"], ["Supplementary tests", "diagnostics.md"],
   ["Exposure and fees", "economics.md"], ["Quote size and delay", "quotes.md"], ["Two-venue replay", "tape.md"],
   ["Side and timing test", "depth.md"], ["Eight new markets", "replication.md"],
   ["AVAX failure analysis", "influence.md"], ["Early warnings", "warning.md"], ["Sampling clock", "sampling.md"],
@@ -32,6 +32,7 @@ export function Methods({ c, set }: Selection) {
         <pre><code>{[
           "python scripts/run_intraday.py verify",
           "python -I scripts/audit_intraday.py",
+          "python -IS scripts/bootstrap_moments.py",
           "python -I scripts/pairing.py verify",
           "python scripts/replication.py verify",
           "python scripts/depth.py verify",

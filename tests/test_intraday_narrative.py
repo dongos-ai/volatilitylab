@@ -203,6 +203,53 @@ def test_warning_switches_and_calendar_sensitivity():
     assert rows("warning.md", "Market") == markets
 
 
+def test_exact_moment_table_and_empty_draw_probabilities():
+    from scripts import bootstrap_moments as exact
+
+    records = list(exact.results())
+    packet = json.loads((STUDY / "bootstrap.json").read_bytes())
+    assert len(records) == 100
+    assert exact.web_summary(records) == packet
+    assert {(r["period"], r["block"]) for r in records if r["probability_zero_count"]} == {
+        ("primary", 3),
+        ("primary", 7),
+    }
+    for r in records:
+        if r["block"] in (3, 7) and r["period"] == "primary":
+            assert f"{r['probability_zero_count']:.2e}" == {3: "3.64e-718", 7: "4.69e-383"}[r["block"]]
+    worst = max(records, key=lambda r: abs(r["relative_error"]))
+    assert (worst["period"], worst["horizon"], worst["block"], worst["comparator"]) == (
+        "transport",
+        6,
+        56,
+        "har",
+    )
+    note = (STUDY / "bootstrap.md").read_text(encoding="utf-8")
+    assert f"{abs(worst['relative_error']):.4%}" in note
+    planned = [
+        r
+        for r in records
+        if r["period"] == "primary" and r["block"] == 14 and r["comparator"] in ("controls", "jump")
+    ]
+    assert rows("bootstrap.md", "Horizon") == [
+        [
+            f"{r['horizon']}h",
+            r["comparator"].title(),
+            f"{r['sd']:.9f}",
+            f"{r['simulated_sd']:.9f}",
+            f"{r['independent_sd']:.9f}",
+            f"{r['independent_over_paired']:.2f}×",
+        ]
+        for r in sorted(planned, key=lambda r: (r["horizon"], r["comparator"]))
+    ]
+    for r in planned:
+        if r["comparator"] == "controls":
+            if r["horizon"] == 1:
+                assert f"{r['mean']:.9f}" in note and f"{r['observed']:.9f}" in note
+            else:
+                assert f"{r['correlation']:.8f}" in note
+
+
 def test_observation_schedules_use_all_four_samples():
     from scripts.observation_schedule import read, results
 

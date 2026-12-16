@@ -25,6 +25,8 @@ The [main panel](research/intraday/protocol.md) contains 271,104 matched cases p
 
 [Check one BTC forecast with standard Python](research/intraday/point-loss.md#check-the-first-forecast-yourself). For this hour, Reversal came closer to realised volatility using the square root of forecast variance. Controls came closer using the median.
 
+[Why use the same dates?](research/intraday/bootstrap.md) The two models often struggle in the same weeks. Run `python -IS scripts/bootstrap_moments.py` to compute the exact variance of the resampled gap using only the standard library.
+
 From the checkout root in a fresh Python 3.14 environment, check the published aggregates, model comparisons, account balances and forecast records offline.
 
 ```bash

@@ -88,6 +88,7 @@ Open `#/intraday` in the dashboard or the portable site. The [same React view](.
 
 | Try this route | What it changes |
 | --- | --- |
+| `#/intraday?h=6&vs=controls` | Compare the spread of the mean loss gap under shared and independent calendars in the block sensitivity section |
 | `#/intraday?period=transport&h=6&vs=har` | Reversal versus HAR on the later six-hour panel |
 | `#/intraday?ordering=swapped` | Swap the example unwinds while keeping their averages and the observed data fixed |
 | `#/intraday?section=venue&grid=15&observed=Y` | Score on fifteen-minute Bybit prices after the AVAX shock |

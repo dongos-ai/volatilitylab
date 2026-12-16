@@ -127,6 +127,9 @@ async function run(width) {
     assert.deepEqual(await ranking.locator("thead th").allTextContents(), ["Model", "QLIKE", "Direct MAE", "Median MAE"]);
     assert.deepEqual(await ranking.locator("tbody tr").first().locator("td").allTextContents(), ["0.44470", "21.366", "17.331"]);
     assert.equal(await page.locator('a[href$="/point-loss.md"]').count(), 1);
+    const bootstrap = page.locator("p.vl-note").filter({ hasText: "Why pair the dates?" });
+    assert.equal(await bootstrap.locator('a[href$="/bootstrap.md"]').count(), 1);
+    assert.deepEqual(await bootstrap.locator("strong").allTextContents(), ["0.000969516", "0.000982334", "0.036599534", "37.75×"]);
     await ranking.getByRole("button", { name: "Jump" }).click();
     await visible(".vl-readout", "Relative loss reduction vs Jump");
     await ranking.getByRole("button", { name: "Controls" }).click();
@@ -151,6 +154,9 @@ async function run(width) {
           (panel.distributions[k].pinball.q50 / 0.5).toFixed(3),
         ]);
         assert.deepEqual(await ranking.locator("tbody :is(th, td)").allTextContents(), cells, period + " " + h + "h");
+        if (period === "primary" && h === "6") {
+          assert.deepEqual(await bootstrap.locator("strong").allTextContents(), ["0.000140731", "0.000139341", "0.049501053", "351.74×"]);
+        }
         const m = pairing.periods[period][h];
         const all = [m,...Object.values(m.markets)];
         const values = all.flatMap(r => [r.product_vs_reversal,r.split_vs_product].map(v => signed(v,4)+"%"));
@@ -168,6 +174,8 @@ async function run(width) {
       await visible(".vl-big", signed(result.pct) + "%");
     }
     const settings = selection({period:"transport", h:"6", vs:"trailing"});
+    assert.match(await bootstrap.innerText(), /Trailing 24h minus Reversal/);
+    assert.deepEqual(await bootstrap.locator("strong").allTextContents(), ["0.026257453", "0.026389689", "0.050798096", "1.93×"]);
     assert.equal(await csv(),dailyCSV(history(packet.csv, settings),settings));
     await page.reload();
     await visible(".vl-drawing","Trailing 24h");

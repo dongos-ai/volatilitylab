@@ -1,6 +1,7 @@
 import { Table } from "./Table";
 import { useMemo } from "react";
 import data from "virtual:intraday-data";
+import bootstrap from "../../../../research/intraday/bootstrap.json" with { type: "json" };
 import { saveScores } from "../industry/export";
 import { Choose, Download, HorizonChoice, PeriodChoice, Toggle, type Selection } from "./Controls";
 import { Pairing } from "./Pairing";
@@ -55,6 +56,7 @@ export function Forecasts({ c, set }: Selection) {
   const cohort = results.periods[c.period];
   const p = cohort.panels[c.h];
   const v = p.contrasts[c.vs];
+  const paired = bootstrap[c.period][c.h][c.vs];
   const rows = useMemo(() => history(data.csv, c), [c]);
   const labelsDate = rows.map(r => dateLabel(r.date));
   const points = rows.map((r, i) => ({
@@ -139,7 +141,12 @@ export function Forecasts({ c, set }: Selection) {
             <tbody>{[...v.blocks].sort((a, b) => a.days - b.days).map(r => <tr key={r.days} className={r.days === 14 ? "vl-chosen" : ""}>
               <th>{r.days}</th><td>{signed(r.lo, 5)}</td><td>{signed(r.hi, 5)}</td><td>{format(r.p, 4)}</td>
             </tr>)}</tbody></Table>
-          <p className="vl-note">9,999 circular block draws. A draw keeps all assets and both horizons together.</p>
+          <p className="vl-note">Each circular block draw keeps all assets and both horizons together.</p>
+          <p className="vl-note"><b>Why pair the dates?</b> A shock can raise both losses. For {benchmark} minus Reversal, the standard
+            deviation of the mean QLIKE gap over all possible 14-day block draws is <strong>{format(paired.sd, 9)}</strong>.
+            Our 9,999 draws give <strong>{format(v.se, 9)}</strong>. If each model drew its own dates, the spread would
+            be <strong>{format(paired.independent_sd, 9)}</strong>, or <strong>{format(paired.independent_sd / paired.sd, 2)}×</strong> as large.
+            {" "}<a href={sources + "bootstrap.md"} style={{ whiteSpace: "nowrap" }}>Exact calculation ↗</a></p>
         </div>
       </div>
     </section>

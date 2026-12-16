@@ -63,10 +63,12 @@ def inference(b):
         "tests at 5%. Block lengths of 3, 7, 28 and 56 days also leave zero inside the one-hour "
         "interval against Controls. [6]"
     )
+    exact = data("bootstrap.json")["primary"]["6"]["controls"]
     b.aside(
-        "The bootstrap conditions on the fitted forecasts. It can understate uncertainty when the "
-        "process changes or a single event dominates. Blocks preserve local dependence within a sample. "
-        "They cannot supply new market regimes."
+        "<b>Why share dates?</b> Controls and Reversal struggle on similar weeks. At six hours, drawing "
+        f"their dates independently would multiply the standard deviation of the mean loss gap by "
+        f"{exact['independent_sd'] / exact['sd']:.2f}. We calculated both variances over all possible draws. "
+        "Resampling fixed forecasts cannot supply new regimes and may understate the risk of rare events."
     )
 
     def with_five_minute_target(h):
@@ -79,7 +81,8 @@ def inference(b):
         "training and test innovations, the model won 32 times at each horizon with a strong interaction "
         "planted. Without it, the model won 16 times at one hour and 13 times at six."
     )
-    b.link("Simulation, label separation and alternative targets", "diagnostics.md")
+    b.link("Simulations and alternative targets", "diagnostics.md")
+    b.link("Exact bootstrap calculation", "bootstrap.md", L + 230)
     b.end()
 
 

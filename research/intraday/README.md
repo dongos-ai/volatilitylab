@@ -21,6 +21,8 @@ Lower QLIKE means a better variance forecast. The gap is benchmark loss minus Re
 
 The intervals are pointwise. Each of 9,999 paired bootstrap draws uses blocks of 14 dates, preserving the common calendar, intraday dependence and cross-section. Holm adjusts the four test decisions. An inconclusive result does not imply an effect of exactly zero.
 
+[Why match the dates?](bootstrap.md) At six hours, Controls and Reversal both lose heavily on similar dates. Giving each model a separate resampled calendar would multiply the standard deviation of their mean loss difference by 351.74. The calculation uses integer counts and runs with standard Python.
+
 Only XRP improved over Controls at one hour. Removing 2023 reverses the pooled sign. January–November 2026 supplies another 333 days and 31,968 cases per horizon. Gains against Controls were +0.0081% and −0.0551% at one and six hours respectively. This later sample shares rolling training history with the first. Together the two periods give **271,104 matched cases per model**, with many overlapping outcomes.
 
 ## Does the pairing matter?
@@ -59,7 +61,7 @@ python -m pip install -c requirements-lock.txt numpy pandas
 python -I scripts/verify_intraday.py
 ```
 
-The sixteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
+The seventeen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
 
 ## Refit the historical studies
 
