@@ -1,0 +1,169 @@
+/** Exercise the actual portable study with networking disabled, or a published URL supplied by the caller. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { AxeBuilder } from "@axe-core/playwright";
+import { chromium, firefox, webkit } from "playwright";
+import { readExperiment } from "../build/intradayData.mjs";
+import {
+  account, dailyCSV, history, labels, pct, pilot, references, results, sections, selection, signed,
+} from "../src/views/intraday/study.ts";
+
+const input = process.argv[2] ?? "../artifacts/intraday-study.html";
+const online = /^https?:\/\//.test(input);
+const url = online ? input : pathToFileURL(resolve(input)).href;
+const engines = { chromium, firefox, webkit };
+const engine = process.env.STUDY_BROWSER ?? "chromium";
+assert.ok(Object.hasOwn(engines, engine));
+const packet = readExperiment();
+const browser = await engines[engine].launch();
+
+async function run(width) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 }, reducedMotion: "reduce", offline: !online, acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  const issues = [];
+  page.on("pageerror", e => issues.push(e.message.slice(0, 180)));
+  page.on("console", msg => { if (msg.type() === "error") issues.push(msg.text().slice(0, 180)); });
+  page.on("request", r => {
+    if (/^https?:/.test(r.url()) && (!online || r.resourceType() !== "document")) issues.push(r.url());
+  });
+  const button = name => page.getByRole("button", { name, exact:true });
+  const select = name => page.getByRole("combobox", { name, exact:true });
+  const open = async section => {
+    if (width > 835) await page.getByRole("link", { name: sections[section], exact:true }).click();
+    else await page.locator(".vl-nav select").selectOption(section);
+    await page.waitForFunction(key => document.querySelector(".vl-nav select")?.value === key, section);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const visible = async (selector, text) => {
+    await page.locator(selector).filter({hasText: text}).first().waitFor();
+  };
+  const csv = async () => {
+    const [file] = await Promise.all([page.waitForEvent("download"), button("Export CSV").click()]);
+    return await readFile(await file.path(), "utf8");
+  };
+  const audit = async () => {
+    const label = await page.locator("h1").textContent();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + " overflow");
+    assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll(".vl-table"))
+      .every(t => t.scrollWidth <= t.clientWidth + 1 || (t.tabIndex === 0 && t.getAttribute("aria-label")))), "table cannot be reached");
+    assert.doesNotMatch(await page.locator("body").innerText(), /\b(NaN|Infinity|undefined)\b/);
+    const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+    assert.deepEqual(a11y.violations.map(r => [r.id, r.nodes[0]?.target, r.nodes[0]?.failureSummary]), [], label);
+  };
+  try {
+    await page.goto(url);
+    await visible("h1", "fast reversal");
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.evaluate(() => [...document.fonts].filter(f => f.status === "loaded").length >= 4));
+    const slider = page.getByRole("slider");
+    await slider.press("Home");
+    assert.match(await slider.getAttribute("aria-valuetext"), /1 Jan 2023/);
+    await slider.press("ArrowRight");
+    assert.match(await slider.getAttribute("aria-valuetext"), /2 Jan 2023/);
+    await slider.press("End");
+    assert.match(await slider.getAttribute("aria-valuetext"), /Excluded/);
+    await slider.press("ArrowLeft");
+    assert.match(await slider.getAttribute("aria-valuetext"), /30 Dec 2025/);
+    await audit();
+    await button("Omit one").click();
+    await visible(".vl-bar","Excl. XRP");
+    await button("Jan–Nov 2026").click();
+    await button("6 hours").click();
+    for (const vs of references) {
+      await select("Compare Reversal with").selectOption(vs);
+      const result = results.periods.transport.panels["6"].contrasts[vs];
+      await visible(".vl-big", signed(result.pct) + "%");
+    }
+    const settings = selection({period:"transport", h:"6", vs:"trailing"});
+    assert.equal(await csv(),dailyCSV(history(packet.csv, settings),settings));
+    await page.reload();
+    await visible(".vl-drawing","Trailing 24h");
+    await visible(".vl-bar", "Excl. XRP");
+    await open("liquidity");
+    await button("Also require later quotes").click();
+    await button("Spaced events").click();
+    await button("0.5 seconds").click();
+    await visible("tbody","455");
+    await audit();
+    await open("holdout");
+    await button("ADA").click();
+    await visible("h2","without ADA");
+    await button("Omit shock").click();
+    await visible(".vl-callout","0.280");
+    await button("Omit placebo").click();
+    await visible(".vl-callout","135.553");
+    await audit();
+    await open("constraint");
+    await visible(".vl-big", "+0.143%");
+    await button("HAR").click();
+    await visible(".vl-big", "−0.664%");
+    await button("Stress & aftermath").click();
+    await visible(".vl-big", "+9.523%");
+    assert.equal((await csv()).trim().split("\n").length, 427);
+    await button("Controls").click();
+    await visible(".vl-callout", "104.1%");
+    await audit();
+    await open("intervals");
+    await select("State at cutoff").selectOption("high");
+    await button("90%").click();
+    await select("Model").selectOption("jump");
+    const dist = results.periods.transport.panels["6"].by_state.high.jump;
+    await visible(".vl-figures",pct(dist.coverage["90"].rate));
+    await audit();
+    await open("costs");
+    await select("Model").selectOption("reversal");
+    await button("2023–25").click();
+    await button("10").click();
+    await visible(".vl-big","−50.46%");
+    await button("Show 5 pp band path at 5 bp").click();
+    const alt = account(selection({band:"on"})).selected;
+    await visible(".vl-big",signed(alt.mean.return_pct,2)+"%");
+    const reports = (await csv()).trim().split("\n");
+    assert.equal(reports.length, 25);
+    assert.ok(reports.at(-1).startsWith("primary,reversal,5,5,XRPUSDT,"));
+    await audit();
+    await open("record");
+    await select("Market").selectOption("SOLUSDT");
+    await select("Model").selectOption("har");
+    await button("1 hour").click();
+    const expected = pilot(packet, selection({asset:"SOLUSDT", model:"har"}));
+    await visible("p", labels.har + "’s variance");
+    for (const [i, r] of expected.entries()) {
+      const tr = page.locator("tbody tr").nth(i);
+      assert.ok((await tr.innerText()).includes(pct(r.point)));
+      assert.ok((await tr.innerText()).includes(r.actual ? pct(Math.sqrt(r.actual.variance)) : "Pending"));
+      if (r.receipt) assert.ok(await tr.locator('a[href*="actions/runs/' + r.receipt.run + '"]').count());
+    }
+    const lines = (await csv()).trim().split("\n");
+    assert.equal(lines.length, expected.length + 1);
+    assert.ok(lines.at(-1).endsWith(expected.at(-1).issue.hash));
+    await audit();
+    await open("methods");
+    await button("4").click();
+    await visible("tbody","17.11×");
+    await audit();
+    await page.goBack();
+    await page.getByRole("button", {name:"1", exact:true, pressed:true}).waitFor();
+    assert.equal(await button("1").getAttribute("aria-pressed"), "true");
+    await page.getByRole("link", {name:"Reset study",exact:true}).click();
+    await visible(".vl-big","+0.185%");
+    assert.deepEqual(issues,[]);
+    console.log(engine, width, "passed all sections, history, keyboard, downloads, layout and accessibility");
+  } catch (error) {
+    console.error(engine, width, page.url().split("#").at(-1).slice(-140), issues);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  for (const width of [320, 1440]) await run(width);
+} finally {
+  await browser.close();
+}

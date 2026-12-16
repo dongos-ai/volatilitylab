@@ -1,0 +1,107 @@
+import { useEffect, useMemo } from "react";
+import { useRoute } from "../../lib/useRoute";
+import { buildHash } from "../../lib/routes";
+import { Constraint } from "./Constraint";
+import { Costs } from "./Costs";
+import { Forecasts } from "./Forecasts";
+import { Holdout } from "./Holdout";
+import { Intervals } from "./Intervals";
+import { Methods } from "./Methods";
+import { OrderBook } from "./OrderBook";
+import { RecordView } from "./Record";
+import { host, keys, repo, sections, selection, type Change, type Choice, type Section } from "./study";
+import "./study.css";
+
+const chapters = {
+  forecasts: Forecasts, liquidity: OrderBook, holdout: Holdout, constraint: Constraint, intervals: Intervals, costs: Costs,
+  record: RecordView, methods: Methods,
+};
+const headings: Record<Section, [string, string, string]> = {
+  forecasts: ["Forecast evaluation", "Does a fast reversal predict calmer trading?",
+    "Pairing trading pressure with a five-minute reversal gave no clear forecast gain. Only XRP improved on Controls at one hour in 2023–25."],
+  liquidity: ["Market microstructure", "Was one side of the book thinner?",
+    "On two venues, stronger pressure coincided with less relative depth on the side prices moved toward. Compare the quote just before a move with the quote five minutes earlier."],
+  holdout: ["Held-out markets", "How much can one week explain?",
+    "One week on a single asset accounts for almost the entire six-hour gain on eight new markets. Remove one market at a time to see why the average is fragile."],
+  constraint: ["Six new markets", "Can one constraint prevent a repeat?",
+    "After the AVAX failure, we required the coefficient on weekly variance to stay nonnegative. In the pre-shock test this helped against Controls on all six markets. The simpler HAR still won on every one."],
+  intervals: ["Forecast uncertainty", "How often does the range contain the outcome?",
+    "Inspect seven levels of annualised volatility and compare their coverage in ordinary and volatile hours. Both the fitted and unconditional forecasts use only outcomes available at the cutoff."],
+  costs: ["Simulated risk targeting", "What survives trading costs?",
+    "The forecasts set exposure to target 30% annualised volatility. Compare the same simulated accounts at five levels of friction and see what changes when small adjustments are skipped."],
+  record: ["Prospective pilot", "What was on record before prices moved?",
+    "Each forecast is published before its target hour. A separate entry records the outcome. Inspect GitHub timestamps and realised errors without replacing the original prediction."],
+  methods: ["Research methods", "From the archive to the result",
+    "Recompute the tests from released daily losses or rebuild the forecasts from raw files. Two numerical implementations approach the same estimation problem independently."],
+};
+
+function parameters(c: Choice) {
+  const defaults = selection({});
+  return Object.fromEntries(keys(c).filter(k => c[k] !== defaults[k] || (k === "h" && c.section === "holdout")).map(k => [k, c[k]]));
+}
+
+export default function IntradayStudy({ standalone = false }: { standalone?: boolean }) {
+  const [route, navigate] = useRoute();
+  const c = useMemo(() => selection(route.params), [route.params]);
+  const chapter = c.section;
+  const Chapter = chapters[chapter];
+  const [kicker, question, takeaway] = headings[chapter];
+  const next = (k: Section) => ({ ...c, section: k, h: k === "holdout" && chapter !== k ? "6" as const : c.h });
+  const set: Change = patch => navigate("intraday", parameters({ ...next(patch.section ?? chapter), ...patch }));
+  useEffect(() => {
+    if (standalone) document.title = sections[chapter] + " · Intraday study | VolatilityLab";
+  }, [chapter, standalone]);
+  const base = standalone ? "./" : host;
+  const paper = standalone && location.pathname.endsWith("/VolatilityLab-Intraday.html")
+    ? "./VolatilityLab-Intraday.pdf" : base + "paper.pdf";
+  return <div className="vl-study">
+    <a className="vl-skip" href="#vl-content">Skip to results</a>
+    <header className="vl-top">
+      <div className="vl-wrap vl-between">
+        <a className="vl-wordmark" href={standalone ? "#/intraday" : "#/overview"}>
+          <svg width="35" height="30" viewBox="0 0 32 30" aria-hidden="true">
+            <polyline points="1,16 7,11 11,21 16,4 21,25 25,12 31,16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>VolatilityLab</span>{" "}<small>Intraday study</small>
+          <span className="visually-hidden">{standalone ? "Reset study" : "Return to dashboard"}</span>
+        </a>
+        <div className="vl-actions">
+          {!standalone && <a href="#/overview">Dashboard</a>}
+          <a className="vl-source" href={repo}>Code <span aria-hidden="true">↗</span></a>
+          <a className="vl-paper" href={paper}>
+            <svg aria-hidden="true" viewBox="0 0 18 18" width="16" height="16" stroke="currentColor" fill="none" strokeWidth="1.4">
+              <path d="M4 1.5h6L14.5 6v10.5H4zM10 2v4h4M6.5 9h5.5m-5.5 3H11" />
+            </svg>Paper <span>PDF</span>
+          </a>
+        </div>
+      </div>
+    </header>
+    <main id="main" className="vl-wrap" tabIndex={-1}>
+      <nav className="vl-nav" aria-label="Research sections">
+        <div className="vl-tabrow">{keys(sections).map(k => (
+          <a key={k} aria-current={chapter === k ? "page" : undefined}
+             href={buildHash("intraday", parameters(next(k)))}>{sections[k]}</a>
+        ))}</div>
+        <label className="vl-nav-choice">
+          <span>Explore</span>
+          <select value={chapter} onChange={e => set({ section: e.target.value as Section })}>
+            {keys(sections).map(k => <option key={k} value={k}>{sections[k]}</option>)}
+          </select>
+        </label>
+      </nav>
+      <section className="vl-intro">
+        <div className="vl-kicker"><i aria-hidden="true" />{kicker}<span>·</span>{chapter === "record" ? "16 Dec 2026" : chapter === "holdout" ? "2020–2026" : "2023–2026"}</div>
+        <h1>{question}</h1>
+        <p>{takeaway}</p>
+      </section>
+      <div id="vl-content" tabIndex={-1}><Chapter c={c} set={set} /></div>
+      <footer className="vl-foot">
+        <p>Research & education only. Historical data and simulations have limitations. No orders are placed.</p>
+        <div><a href={standalone ? base + "industry.html" : "#/industry"}>Industry study</a>
+          <a href={repo}>Source code ↗</a>
+          <a href="#/intraday">Reset study</a>
+        </div>
+      </footer>
+    </main>
+  </div>;
+}

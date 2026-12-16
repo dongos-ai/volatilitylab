@@ -13,6 +13,7 @@ FROM node:24.19.0-slim AS web
 WORKDIR /build
 # design/tokens.json is imported by the frontend build (single source of design tokens)
 COPY design/ design/
+COPY research/intraday/ research/intraday/
 COPY research/industry/evidence/summary.json research/industry/evidence/summary.json
 COPY research/industry/controls.json research/industry/controls.json
 COPY research/calibration/evidence/earlier/summary.json research/calibration/evidence/earlier/summary.json
@@ -43,6 +44,7 @@ COPY src/ src/
 COPY configs/ configs/
 COPY design/ design/
 COPY scripts/ scripts/
+COPY native/ native/
 COPY research/ research/
 COPY docs/ docs/
 COPY README.md pyproject.toml ./

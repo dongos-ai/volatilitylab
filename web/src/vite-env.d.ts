@@ -6,6 +6,10 @@ declare module "virtual:aqrt-tokens" {
   export default tokens;
 }
 declare module "virtual:aqrt-tokens.css";
+declare module "virtual:intraday-data" {
+  const data: import("./views/intraday/study").BrowserEvidence;
+  export default data;
+}
 
 // plotly.js-dist-min ships a UMD bundle without type declarations. Only the few functions the
 // Chart component calls are typed (see src/components/plotly.ts).

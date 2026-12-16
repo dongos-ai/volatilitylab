@@ -51,6 +51,7 @@ jobs:
           python scripts/run_intraday.py verify
           python -I scripts/audit_intraday.py
           python scripts/replication.py verify
+          python scripts/constraint.py verify
           python scripts/depth.py verify
           python -I scripts/influence.py verify
           python scripts/forward.py verify
@@ -106,6 +107,10 @@ jobs:
         run: npm run test:study
       - name: Exercise the distributed HTML
         run: STUDY_BROWSER=firefox node e2e/industry.mjs ../docs/industry-study.html
+      - name: Verify the intraday study offline in both engines
+        run: |
+          npm run test:intraday
+          STUDY_BROWSER=firefox node e2e/intraday.mjs
 
   dashboard:
     name: Docker and dashboard end to end
@@ -136,6 +141,7 @@ jobs:
           curl --fail --silent --show-error --max-time 10 http://127.0.0.1:8000/api/health \
             | jq -e '.status == "ok" and .frontend_built == true and (.version | length > 0)'
           docker exec volatilitylab python scripts/run_industry.py verify
+          docker exec volatilitylab python scripts/run_intraday.py verify
       - name: Run a two-horizon ticker study and reconcile its download
         working-directory: web
         run: |

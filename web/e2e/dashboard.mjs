@@ -41,6 +41,12 @@ try {
   const scan = await new AxeBuilder({ page }).include(".fc-gjr")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   assert.deepEqual(scan.violations.map((v) => v.id), []);
+  await page.locator('nav a[href="#/intraday"]').click();
+  await page.locator(".vl-big").filter({hasText: "+0.185%"}).waitFor();
+  assert.equal(await page.locator(".rail-form").count(), 0);
+  await page.getByRole("link", { name: "Weekly slope", exact: true }).click();
+  await page.locator(".vl-big").filter({hasText: "+0.143%"}).waitFor();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.locator('nav a[href="#/industry"]').click();
   await page.locator("#is-filters").waitFor();
   assert.equal(await page.locator(".rail-form").count(), 0);

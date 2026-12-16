@@ -13,7 +13,7 @@ export interface ViewNavProps {
   synthetic: boolean;
   /**
    * An analysis is active. Without one, the nav offers only the quick start (the Overview route
-   * shows it), the industry study and Compare.
+   * shows it), the research studies and Compare.
    */
   hasRun: boolean;
   /**

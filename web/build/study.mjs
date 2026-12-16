@@ -7,16 +7,20 @@ import react from "@vitejs/plugin-react";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import intradayData from "./intradayData.mjs";
 import tokens from "./tokensPlugin.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
-const out = resolve(root, process.argv[2] ?? "../artifacts/industry-study.html");
+const intraday = process.argv[2] === "--intraday";
+const study = intraday ? "intraday" : "industry";
+const title = intraday ? "Intraday volatility study" : "Industry study";
+const out = resolve(root, process.argv[intraday ? 3 : 2] ?? `../artifacts/${study}-study.html`);
 const bundles = await build({
-  root, configFile: false, publicDir: false, plugins: [tokens(), react()],
+  root, configFile: false, publicDir: false, plugins: [tokens(), ...(intraday ? [intradayData()] : []), react()],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
-    lib: { entry: resolve(root, "src/views/industry/standalone.tsx"), formats: ["iife"], name: "IndustryStudy" },
+    lib: { entry: resolve(root, `src/views/${study}/standalone.tsx`), formats: ["iife"], name: intraday ? "IntradayStudy" : "IndustryStudy" },
     write: false, cssCodeSplit: false, sourcemap: false, minify: true,
   },
 });
@@ -37,7 +41,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Industry study | VolatilityLab</title>
+<title>${title} | VolatilityLab</title>
 <style>${css[0].source}</style>
 </head><body><div id="root"></div>
 <noscript>Open this study in a browser with JavaScript enabled. No internet connection is required.</noscript>

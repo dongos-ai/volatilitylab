@@ -89,7 +89,7 @@ runs, mount volumes, for example
 
 ## Health check
 
-`GET /api/health` returns `{"status": "ok", "version": "0.3.0", "frontend_built": true}` with
+`GET /api/health` returns `{"status": "ok", "version": "0.4.0", "frontend_built": true}` with
 status 200 (verified locally with `python -m src.api`). The Docker `HEALTHCHECK` (every 30 s,
 timeout 5 s, start period 20 s, 3 retries) calls it with Python's standard library because the
 slim image has no curl, and treats anything other than status 200 with `"status": "ok"` as

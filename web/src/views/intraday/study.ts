@@ -1,0 +1,196 @@
+/** Pure queries over the release. User-supplied route fragments never enter the evidence or file names. */
+import type bound from "../../../../research/intraday/constraint/summary.json";
+import followup from "../../../../research/intraday/replication/summary.json" with { type: "json" };
+import results from "../../../../research/intraday/evidence/summary.json" with { type: "json" };
+import costs from "../../../../research/intraday/evidence/economics.json" with { type: "json" };
+import tape from "../../../../research/intraday/evidence/tape.json" with { type: "json" };
+import controls from "../../../../research/intraday/evidence/controls.json" with { type: "json" };
+import native from "../../../../research/intraday/evidence/native.json" with { type: "json" };
+
+export { results, costs, tape, controls, native };
+export const repo = "https://github.com/dongos-ai/volatilitylab";
+export const sources = repo + "/blob/main/research/intraday/";
+export const host = "https://dongos-ai.github.io/volatilitylab/";
+export const labels = {
+  trailing: "Trailing 24h", har: "HAR", jump: "Jump", controls: "Controls",
+  rotated: "Rotated", reversal: "Reversal", unconditional: "Unconditional", unit: "Full exposure", cash: "Cash",
+};
+export const help = {
+  trailing: "The preceding 24 hours of variance, with no fitted terms.",
+  har: "Recurring volatility over 1, 6, 24 and 168 hours, with calendar effects.",
+  jump: "HAR plus jump share, downside variation and the signed hourly return.",
+  controls: "Jump plus activity, imbalance, shock size, pressure and reversal measured separately.",
+  rotated: "Controls plus a placebo that shifts the response by 27 minutes within the hour.",
+  reversal: "Controls plus one term that pairs each shock’s pressure with its own five-minute unwind.",
+};
+export const sections = {
+  forecasts: "Forecasts", liquidity: "Order book", holdout: "Stress test", constraint: "Weekly slope", intervals: "Intervals", costs: "Trading costs",
+  record: "Forward record", methods: "Replication",
+};
+export const periods = { primary: "2023–25", transport: "Jan–Nov 2026" };
+export const samples = { primary: "2 seconds", fresh: "0.5 seconds", relaxed: "10 seconds", disjoint: "2s · disjoint" };
+export const regimes = { all: "All hours", ordinary: "Ordinary", high: "High volatility" };
+export const assets = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"] as const;
+export const references = ["controls", "jump", "har", "rotated", "trailing"] as const;
+export const models = ["trailing", "har", "jump", "controls", "rotated", "reversal"] as const;
+export const horizons = ["1", "6"] as const;
+export const probabilities = ["q05", "q10", "q25", "q50", "q75", "q90", "q95"] as const;
+export const fees = ["0", "1", "5", "10", "25"] as const;
+export type Model = typeof models[number];
+export type Benchmark = typeof references[number];
+export type Section = keyof typeof sections;
+export type Period = keyof typeof periods;
+export type Asset = typeof assets[number];
+export type Horizon = typeof horizons[number];
+type Losses = Record<Model, number>;
+
+interface EventHeader {
+  recorded: string; seq: number; hash: string; prev: string;
+}
+interface Forecast {
+  horizon: number; symbol: Asset; state: string; fit: string;
+  models: Record<Model, { variance: number; quantiles: number[] }>;
+}
+interface Outcome { symbol: Asset; variance: number; qlike: Losses }
+interface Issue extends EventHeader {
+  type: "issue";
+  body: { start: string; cutoff: string; forecasts: Forecast[]; commit: string };
+}
+interface Score extends EventHeader {
+  type: "score";
+  body: { issue: string; horizon: number; end: string; results: Outcome[] };
+}
+export interface BrowserEvidence {
+  csv: string;
+  constraint: Pick<typeof bound, "periods" | "avax" | "kkt"> & {
+    days: { date: string; means: { controls: number; har: number; restricted: number } | null }[];
+  };
+  ledger: (Issue | Score)[];
+  receipts: { seq: number; commit: string; run: number; created: string; hash: string }[];
+}
+
+function pick<T extends string>(value: string | undefined, items: readonly T[], fallback: T): T {
+  return items.find((x) => x === value) ?? fallback;
+}
+
+export function keys<T extends object>(o: T) {
+  return Object.keys(o) as (keyof T & string)[];
+}
+export function selection(q: Record<string, string>) {
+  return {
+    section: pick(q.section, keys(sections), "forecasts"),
+    period: pick(q.period, keys(periods), "primary"),
+    h: pick(q.h, horizons, q.section === "holdout" ? "6" : "1"),
+    vs: pick(q.vs, references, "controls"),
+    model: pick(q.model, models, "reversal"),
+    state: pick(q.state, keys(regimes), "all"),
+    age: pick(q.age, keys(samples), "primary"),
+    cost: pick(q.cost, fees, "5"),
+    band: q.band === "on" && (q.cost === undefined || q.cost === "5") ? "on" : "off",
+    asset: pick(q.asset, assets, "BTCUSDT"),
+    stage: pick(q.stage, ["primary", "stress"] as const, "primary"),
+    against: pick(q.against, ["controls", "har"] as const, "controls"),
+    workers: pick(q.workers, ["1", "2", "4"] as const, "1"),
+    breakdown: pick(q.breakdown, ["each", "omit"] as const, "each"),
+    book: pick(q.book, ["primary", "post", "disjoint"] as const, "primary"),
+    omit: pick(q.omit, keys(followup.cohorts.assets.panels["1"].exclude_market_pct), "AVAXUSDT"),
+    experiment: pick(q.experiment, ["baseline", "event_removed", "placebo"] as const, "baseline"),
+    caseModel: pick(q.caseModel, ["controls", "reversal"] as const, "controls"),
+    level: pick(q.level, ["50", "80", "90"] as const, "80"),
+  } as const;
+}
+export type Choice = ReturnType<typeof selection>;
+export type Change = (options: Partial<Choice>) => void;
+
+export function format(x: number, d = 2) {
+  return x.toFixed(d).replace("-", "−");
+}
+export function signed(x: number, d = 3) {
+  return Math.abs(Number(x.toFixed(d))) === 0 ? format(0, d) : (x > 0 ? "+" : "") + format(x, d);
+}
+export const count = (x: number) => x.toLocaleString("en-US");
+export const pct = (x: number, d = 1) => format(100 * x, d) + "%";
+const calendar = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+export const dateLabel = (s: string) => calendar.format(new Date(s.slice(0, 10) + "T00:00Z"));
+export const monthLabel = (date: string) => date.slice(date.indexOf(" ") + 1);
+
+export interface Day {
+  date: string; daily: number | null; value: number | null; base: number | null; candidate: number | null;
+}
+export function history(csv: string, { period, h, vs }: Choice): Day[] {
+  const [header, ...lines] = csv.trim().split("\n");
+  const fields = ["period", "date", "included", "horizon", ...models];
+  if (header !== fields.join(",")) throw new Error("Invalid score columns");
+  const ref = fields.indexOf(vs);
+  const rev = fields.indexOf("reversal");
+  let acc = 0;
+  const rows: Day[] = [];
+  for (const line of lines) {
+    const cells = line.split(",");
+    if (cells[0] !== period || cells[3] !== h) continue;
+    const date = cells[1]!;
+    if (cells[2] === "False") {
+      rows.push({ date, daily: null, value: null, base: null, candidate: null });
+      continue;
+    }
+    const base = Number(cells[ref]);
+    const candidate = Number(cells[rev]);
+    if (!cells[ref] || !cells[rev] || cells[2] !== "True" || !Number.isFinite(base + candidate)) {
+      throw new Error("Invalid observed loss");
+    }
+    const daily = base - candidate;
+    acc += daily;
+    rows.push({ date, daily, value: acc, base, candidate });
+  }
+  const sample = results.periods[period];
+  const panel = sample.panels[h];
+  if (rows.length !== sample.days + sample.excluded.length ||
+      Math.abs(acc - panel.contrasts[vs].delta * sample.days) > 1e-8) throw new Error("Daily scores disagree with the study");
+  return rows;
+}
+
+export function dailyCSV(rows: Day[], { period, h, vs }: Choice) {
+  const header = "period,date_utc,horizon_hours,comparator,included,comparator_qlike,reversal_qlike,delta,cumulative_delta";
+  const lines = rows.map(r => [period, r.date, h, vs, Number(r.daily !== null), r.base, r.candidate, r.daily, r.value].join(","));
+  return [header, ...lines, ""].join("\n");
+}
+
+export function restrictedPath({ constraint }: BrowserEvidence, { stage, against }: Choice): Day[] {
+  const period = constraint.periods[stage];
+  let total = 0;
+  return constraint.days.filter(r => r.date >= period.start && r.date < period.end_exclusive)
+    .map(({ date, means }) => {
+      if (!means) return { date, daily: null, value: null, base: null, candidate: null };
+      const base = means[against];
+      const candidate = means.restricted;
+      const daily = base - candidate;
+      total += daily;
+      return { date, daily, value: total, base, candidate };
+    });
+}
+
+export function account(c: Choice) {
+  const scope = costs.periods[c.period];
+  const table = scope.results.filter(row => row.model === c.model);
+  const baseline = table.find(row => row.bps === 0)!;
+  const paid = table.find(row => row.bps === Number(c.cost))!;
+  const band = scope.band.find(row => row.model === c.model)!;
+  const selected = c.band === "on" ? band : paid;
+  return { scope, baseline, paid, band, selected, table };
+}
+
+export function pilot(packet: BrowserEvidence, { asset, h, model }: Choice) {
+  const issues = packet.ledger.filter((e): e is Issue => e.type === "issue");
+  return issues.map(issue => {
+    const f = issue.body.forecasts.find(r => r.symbol === asset && r.horizon === +h)!;
+    const score = packet.ledger.find((e): e is Score =>
+      e.type === "score" && e.body.issue === issue.hash && e.body.horizon === +h);
+    const actual = score?.body.results.find(r => r.symbol === asset);
+    const pred = f.models[model];
+    const receipt = packet.receipts.find(row => row.hash === issue.hash);
+    return { issue, score, receipt, actual, f, point: Math.sqrt(pred.variance), quantiles: pred.quantiles };
+  });
+}
