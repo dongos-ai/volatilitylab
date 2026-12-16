@@ -15,7 +15,7 @@ from src.evaluation.paired import holm
 from . import PLAN, ROOT, STUDY, digest
 from .constraint_model import HORIZON, METHODS, WEEK, check, forecast, residual
 from .evaluate import resample
-from .features import HOUR, clock
+from .features import HOUR, MINUTE, clock
 from .replication import FILES, checksums, read_day
 from .replication_sources import Cohort, checked_pins, load, pin_bytes
 from .verify import match, read_json, require
@@ -232,6 +232,32 @@ def _audit_diagnostic(packet: dict) -> None:
     match(float(means[0]), known["loss"], "AVAX baseline loss", replay=True)
 
 
+def training_bounds(refit: pd.Timestamp, gaps: dict[str, int]) -> tuple[int, int]:
+    """Conservative row counts when only the number of missing minutes per date is public.
+
+    Endpoints are minutes relative to the refit. Each row needs 168 feature hours
+    and six outcome hours, each with its own prior close. The embargo in between
+    is outside both requirements except for the close preceding the first label.
+    """
+    maturity = 60 * np.arange(1 - PLAN["training_hours"], 1)
+    cutoff = maturity - 60 * (LAG + HORIZON)
+    feature_start = cutoff - 168 * 60 - 1
+    outcome_start = maturity - HORIZON * 60 - 1
+    # The first archive has no prior mark. Early windows may lack warm-up.
+    history = (pd.Timestamp(SAMPLE.history, tz="UTC") - refit) // MINUTE
+    forced = feature_start < history
+    possible = forced.copy()
+    for date, missing in gaps.items():
+        day = (pd.Timestamp(date, tz="UTC") - refit) // MINUTE
+        # A missing minute could fall anywhere on that date. Combine the two
+        # disjoint intersections before bounding how many could fall outside.
+        used = np.maximum(0, np.minimum(day + 1440, cutoff) - np.maximum(day, feature_start))
+        used += np.maximum(0, np.minimum(day + 1440, maturity) - np.maximum(day, outcome_start))
+        possible |= used > 0
+        forced |= used + missing > 1440
+    return int((~possible).sum()), int((~forced).sum())
+
+
 def _audit_calendar(day: pd.DataFrame, coverage: dict, fits: dict) -> np.ndarray:
     require(
         list(day) == ["date", "asset", "included", *METHODS]
@@ -281,6 +307,9 @@ def _audit_calendar(day: pd.DataFrame, coverage: dict, fits: dict) -> np.ndarray
             and all(str((pd.Timestamp(end) - HOUR).date()) in q["excluded"] for _, end in PERIODS.values()),
             "source counts or boundary",
         )
+        for date, record in ledger.items():
+            lo, hi = training_bounds(pd.Timestamp(date, tz="UTC"), gaps)
+            require(lo <= record["n"] <= hi, "training count inconsistent with source coverage")
         omitted.update(q["excluded"])
     require(omitted == set(dates[~valid[:, 0]].strftime("%Y-%m-%d")), "balanced exclusions")
     return result
@@ -299,6 +328,11 @@ def summary(day: pd.DataFrame, coverage: dict, fits: dict, diagnostic: dict, man
         "research/intraday/design.json",
         "research/intraday/replication/minutes.json",
         "research/intraday/influence/summary.json",
+        "scripts/constraint.py",
+        "src/intraday/constraint.py",
+        "src/intraday/constraint_model.py",
+        "src/intraday/evaluate.py",
+        "src/evaluation/paired.py",
         "src/intraday/features.py",
         "src/intraday/walk.py",
         "src/models/variance.py",

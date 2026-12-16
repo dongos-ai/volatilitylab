@@ -20,6 +20,8 @@ WEEK = PLAN["refit_hours"] * HOUR
 J = CONTROLS.index("log_168")
 HAR_COLUMNS = [CONTROLS.index(k) for k in HAR]
 TOLERANCE = 1e-8
+# Post hoc numerical audit only. The planned KKT threshold above stays fixed.
+PROFILE_TOLERANCE = 1e-6
 
 
 def residual(record: dict) -> float:
@@ -50,11 +52,11 @@ def check(record: dict) -> None:
     require(
         record["restricted"] == max(record["controls"], 0.0)
         and record["weekly_scale"] > 0
-        and record["profile_error"] >= 0
         and record["free_max"] >= 0
         and residual(record) <= TOLERANCE,
         "weekly constraint or KKT residual",
     )
+    require(0 <= record["profile_error"] < PROFILE_TOLERANCE, "profiled log forecast agreement")
 
 
 def solve(x: np.ndarray, y: np.ndarray) -> tuple[dict, dict]:
