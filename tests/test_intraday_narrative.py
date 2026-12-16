@@ -122,6 +122,42 @@ def test_market_selection_keeps_denominators():
     assert rows("universe.md", "Sample") == expected
 
 
+def test_post_hoc_pairing_gains_and_sign_contributions():
+    periods = evidence("pairing")["periods"]
+    fits, groups, panels = [], [], []
+    for period, label in (("primary", "2023–25"), ("transport", "Jan–Nov 2026")):
+        for h in ("1", "6"):
+            row = periods[period][h]
+            panels.append(row)
+            fits.append(
+                [
+                    label,
+                    h + "h",
+                    *(
+                        signed(row[key]) + "%"
+                        for key in ("product_vs_controls", "product_vs_reversal", "split_vs_product")
+                    ),
+                ]
+            )
+            pieces = [label.removeprefix("Jan–Nov ") + " " + h + "h"]
+            for group in (row["negative"], row["nonnegative"]):
+                pieces.extend(
+                    [f"{group['n']:,}", signed(group["gain"]) + "%", signed(group["contribution_pp"]) + " pp"]
+                )
+            groups.append(pieces)
+    assert rows("pairing.md", "Period") == fits
+    assert rows("pairing.md", "Period and horizon") == groups
+    markets = [
+        [a.removesuffix("USDT"), *(signed(p["markets"][a]["split_vs_product"]) + "%" for p in panels)]
+        for a in panels[0]["markets"]
+    ]
+    assert rows("pairing.md", "Market") == markets
+    for change, name in zip(
+        rows("pairing.md", "Change"), ["insert_first", "insert_last", "fixed_covariance"], strict=True
+    ):
+        assert change[1:] == [signed(p[name]) + "%" for p in panels]
+
+
 @pytest.mark.parametrize("file", sorted(STUDY.glob("*.md")), ids=lambda p: p.name)
 def test_local_links_in_study_notes(file):
     for link in re.findall(r"\]\(([^()]+)\)", file.read_text(encoding="utf-8")):

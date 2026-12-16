@@ -23,6 +23,12 @@ The intervals are pointwise. Each of 9,999 paired bootstrap draws uses blocks of
 
 Only XRP improved over Controls at one hour. Removing 2023 reverses the pooled sign. January–November 2026 supplies another 333 days and 31,968 cases per horizon. Gains against Controls were +0.0081% and −0.0551% at one and six hours respectively. This later sample shares rolling training history with the first. Together the two periods give **271,104 matched cases per model**, with many overlapping outcomes.
 
+## Does the pairing matter?
+
+Part of the original feature can be computed from the hourly averages alone. [Separate the product of the two hourly summaries from the covariance within a shock](pairing.md). Refit both terms. Allowing a separate coefficient on the covariance **raised** mean loss at both horizons in both periods.
+
+At one hour in 2023–25, 42,767 forecasts used the negative coefficient predicted by the hypothesis. They contributed −0.0644 percentage points to the overall gain. The other 60,817 contributed +0.2496 points. The original +0.1852% average therefore came from fits with the opposite sign. These exploratory comparisons reuse the original outcomes.
+
 ## Trace the failure
 
 1. **Challenge the original result.** The [simulation, placebo and stability checks](diagnostics.md) distinguish an estimator that can recover a planted effect from a feature that helps in actual data. On [eight additional markets](replication.md), a six-hour gain of 1.32% appeared. Four separate earlier-period decisions remain unresolved because four bars end before they start. The [exploratory rerun](clock-sensitivity.md) leaves those decisions open.
@@ -50,7 +56,7 @@ python -m pip install -c requirements-lock.txt numpy pandas
 python -I scripts/verify_intraday.py
 ```
 
-The twelve checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
+The thirteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
 
 ## Refit the historical studies
 

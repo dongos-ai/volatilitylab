@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     ("Primary study, simulations, accounts, tape and native measurements", "run_intraday.py", "verify"),
     ("Independent calendar and paired inference", "audit_intraday.py"),
+    ("Same-shock covariance, coefficient signs and refit scores", "pairing.py", "verify"),
     ("Extension to eight assets and the earlier clock failure", "replication.py", "verify"),
     ("Influence of the AVAX shock and omitted labels", "influence.py", "verify"),
     ("Sampling offsets and measurement sensitivity", "sampling.py", "verify"),

@@ -57,7 +57,17 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
     assert len(outputs) == 2 and outputs[0] != outputs[1]
     assert "forward.py" not in calls
     if extensions:
-        for name in ("replication", "influence", "sampling", "constraint", "venue", "universe", "quotes"):
+        for name in (
+            "pairing",
+            "audit_pairing",
+            "replication",
+            "influence",
+            "sampling",
+            "constraint",
+            "venue",
+            "universe",
+            "quotes",
+        ):
             assert calls.count(name + ".py") == 2
         assert calls.count("depth.py") == calls.count("tape.py") == 4
     else:

@@ -25,6 +25,8 @@ def plan(cache: Path, out: Path, *, download: bool, native: Path | None, extensi
     yield "interval_audit.py", "--panel", "{panel}"
     if not extensions:
         return
+    yield "pairing.py", "replay", *primary, "--check"
+    yield "audit_pairing.py", *primary
     yield "replication.py", "replay", *replica, "--check", *opt
     yield "influence.py", "replay", *replica, "--check", *opt
     # The AVAX tape and monthly minutes have already been checked by influence.py.

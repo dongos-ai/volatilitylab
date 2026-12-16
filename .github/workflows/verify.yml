@@ -50,6 +50,7 @@ jobs:
           python -m pip install -c requirements-lock.txt numpy pandas
           python scripts/run_intraday.py verify
           python -I scripts/audit_intraday.py
+          python -I scripts/pairing.py verify
           python scripts/replication.py verify
           python scripts/constraint.py verify
           python -I scripts/universe.py verify

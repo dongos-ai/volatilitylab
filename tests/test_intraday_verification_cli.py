@@ -22,6 +22,7 @@ def test_workflow_flags(monkeypatch, args, capsys):
     assert {c[0] for c in commands} == {
         "run_intraday.py",
         "audit_intraday.py",
+        "pairing.py",
         "replication.py",
         "influence.py",
         "sampling.py",
