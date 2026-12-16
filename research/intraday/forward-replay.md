@@ -20,6 +20,45 @@ The second command checks the schedule, estimator fingerprint, first published i
 
 The first forecast predates the schedule. Both were public before the first observation. The trial uses the [original issuer revision](https://github.com/dongos-ai/volatilitylab/tree/818758c064b11ec841c4c2df6cec938d4e07512e), while the current command-line wrapper protects the published research tree against accidental writes.
 
+### An optional cross-check in an archive
+
+[GH Archive](https://www.gharchive.org/) keeps hourly copies of public GitHub events. Its entry for the [13:00 forecast](forward/000007.json) identifies the exact commit at **12:02:24 UTC**, five seconds before the [workflow record](https://github.com/dongos-ai/volatilitylab/actions/runs/49791923756). The [push event](https://docs.github.com/en/rest/using-the-rest-api/github-event-types#pushevent) includes the branch and its new commit. The archive preserves a separate copy of a GitHub timestamp. Both timestamps depend on GitHub. The archive file itself was last modified at 13:05:04 UTC, after the forecast window had opened.
+
+For each of the six forecast commits, we checked the archive file named for its UTC publication hour. Only the 13:00 batch appeared in its corresponding file. The [events feed can lag](https://docs.github.com/en/rest/activity/events#list-public-events) and an absent event cannot establish that a forecast was late. The trial uses the same workflow check for every batch.
+
+<details>
+<summary>Match the archived push to the forecast bytes</summary>
+
+Run this from a full Git clone with Python and curl. It downloads an 8.3 MB compressed file into memory, checks its exact digest before decompression and prints only the matching timestamp and commit. A source ZIP or a shallow clone may lack the earlier commit.
+
+```sh
+python -I - <<'PY'
+import gzip, hashlib, io, json, subprocess
+from pathlib import Path
+
+url = "https://data.gharchive.org/2026-12-16-12.json.gz"
+raw = subprocess.check_output([
+    "curl", "-q", "-fsSL", "--max-time", "60", "--max-filesize", "9000000", url
+])
+assert hashlib.sha256(raw).hexdigest() == "68a026036c16ce398d2b41119f4736c51d7ddbf59d3de776a7b6e1ba1a1cd510"
+with gzip.GzipFile(fileobj=io.BytesIO(raw)) as archive:
+    event, = (json.loads(line) for line in archive if b'"30335617931"' in line)
+assert event["public"] and event["type"] == "PushEvent"
+assert event["repo"]["name"] == "dongos-ai/volatilitylab"
+assert event["payload"]["ref"] == "refs/heads/research/intraday-volatility"
+sha = event["payload"]["head"]
+assert sha == "7a70f16fa0ec32f714dbd5e598b6ddd9efe285ec"
+path = "research/intraday/forward/000007.json"
+issue = subprocess.check_output(["git", "show", f"{sha}:{path}"])
+assert issue == Path(path).read_bytes()
+assert event["created_at"] == "2026-12-16T12:02:24Z"
+assert json.loads(issue)["body"]["start"] == "2026-12-16T13:00:00+00:00"
+print(event["created_at"], sha, "matches issue 7")
+PY
+```
+
+</details>
+
 ## 2. Retrieve the recorded inputs
 
 The following two commands require the full [locked environment](../../requirements-lock.txt), access to public Binance spot data and adequate local storage. The first caches the historical monthly ZIPs and verifies their pinned hashes. Skip it if those files are already in `data_cache/intraday`. The second retrieves any missing REST pages, checking both the input fingerprints and the forecasts. Neither command changes the record.
