@@ -61,6 +61,24 @@ python -I scripts/benchmark_study.py --cache data_cache/intraday --out artifacts
 python -I scripts/benchmark_study.py --verify artifacts/native/study-timing.json
 ```
 
+## Do the forecasts themselves agree?
+
+Two errors can cancel in a daily average. To compare the underlying values, use the full Python environment, a C++17 compiler and the 236 pinned monthly archives in `data_cache/intraday`. The [comparison](../../scripts/compare_backends.py) compiles a temporary library, refits the same estimator with each backend, checks both run manifests and removes the temporary panels when it exits. Nothing is downloaded.
+
+```sh
+python -I scripts/compare_backends.py --cache data_cache/intraday
+```
+
+The check includes warm-up, missing hours and the final cutoffs whose outcomes have not matured in the archive. All 286,152 market, horizon and cutoff combinations matched on timestamps, weekly refit dates, volatility states and missing-value masks. The counts below cover finite entries on the release host.
+
+| Quantity | Values compared | Largest absolute difference |
+| --- | ---: | ---: |
+| Predicted variance | 1,706,736 | 3.14 × 10⁻¹² |
+| Volatility quantile | 13,572,524 | 9.34 × 10⁻¹³ |
+| Variance target, both sampling grids | 572,130 | 6.82 × 10⁻¹³ |
+
+For each value, the allowed discrepancy is 10⁻¹¹ plus 10⁻⁹ times the absolute reference. The quantile count includes the unconditional baseline. Both paths share the model fitter. The [separate solver](independent-audit.md) addresses errors the two paths might share.
+
 ## Why one tree is enough
 
 A stream receives historical realised-to-forecast variance ratios as each outcome becomes available. The cutoff logic stays in [the rolling estimator](../../src/intraday/walk.py). The engine sees one number per hour, including a missing marker when that hour cannot be scored.

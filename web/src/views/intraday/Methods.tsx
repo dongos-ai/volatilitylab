@@ -97,7 +97,8 @@ export function Methods({ c, set }: Selection) {
         <p className="vl-note">¹ NumPy and pandas reference. Medians of {native.repeats} samples at matching parallelism on {native.host.cpu}. Excludes data access and model fitting. Results depend on hardware and workload.</p>
         <h3>How much time did C++ save overall?</h3>
         <p>With one worker and the archives on disk, the median time fell from {format(full.reference_seconds, 2)} to {format(full.native_seconds, 2)} seconds. That’s <strong>{format(full.percent_less_time, 2)}% less time</strong> across {timer.paired_ns.length} paired runs. Both versions read data, fit models and check the results.</p>
-        <a href={sources + "native.md#the-whole-study"}>Inspect individual runs ↗</a>
+        <p><a href={sources + "native.md#the-whole-study"}>Inspect individual runs ↗</a></p>
+        <p>Do the two paths agree before averaging? <a href={sources + "native.md#do-the-forecasts-themselves-agree"}>Compare every forecast and quantile ↗</a></p>
       </section>
     </div>
   </>;
