@@ -5,6 +5,7 @@ import { Constraint } from "./Constraint";
 import { Costs } from "./Costs";
 import { Forecasts } from "./Forecasts";
 import { Holdout } from "./Holdout";
+import { Universe } from "./Universe";
 import { Intervals } from "./Intervals";
 import { Methods } from "./Methods";
 import { OrderBook } from "./OrderBook";
@@ -13,7 +14,7 @@ import { host, keys, repo, sections, selection, type Change, type Choice, type S
 import "./study.css";
 
 const chapters = {
-  forecasts: Forecasts, liquidity: OrderBook, holdout: Holdout, constraint: Constraint, intervals: Intervals, costs: Costs,
+  forecasts: Forecasts, liquidity: OrderBook, holdout: Holdout, constraint: Constraint, universe: Universe, intervals: Intervals, costs: Costs,
   record: RecordView, methods: Methods,
 };
 const headings: Record<Section, [string, string, string]> = {
@@ -25,6 +26,8 @@ const headings: Record<Section, [string, string, string]> = {
     "One week on a single asset accounts for almost the entire six-hour gain on eight new markets. Remove one market at a time to see why the average is fragile."],
   constraint: ["Six new markets", "Can one constraint prevent a repeat?",
     "After the AVAX failure, we required the coefficient on weekly variance to stay nonnegative. In the pre-shock test this helped against Controls on all six markets. The simpler HAR still won on every one."],
+  universe: ["Market selection", "What changes if a series ends early?",
+    "We ranked markets by November 2022 volume and kept the top twelve new pairs. Requiring a final minute bar would remove BUSD and MATIC. Reversal trails Controls either way."],
   intervals: ["Forecast uncertainty", "How often does the range contain the outcome?",
     "Inspect seven levels of annualised volatility and compare their coverage in ordinary and volatile hours. Both the fitted and unconditional forecasts use only outcomes available at the cutoff."],
   costs: ["Simulated risk targeting", "What survives trading costs?",

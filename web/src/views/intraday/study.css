@@ -154,14 +154,17 @@
 .vl-foot { margin-top: 42px; padding: 26px 0 40px; border-top: 1px solid var(--vl-rule); font-size: .88rem; }
 .vl-foot p { margin: 0; color: var(--color-text-muted); }
 .vl-foot > div { gap: 18px; flex-wrap: wrap; }
+.vl-coverage { background: var(--color-border); width: 100%; min-width: 150px; height: 10px; display: block; }
+@media (max-width: 1110px) {
+  .vl-tabrow { justify-content: space-between; gap: 12px; }
+}
 @media (max-width: 1000px) {
   .vl-wrap { width: calc(100% - 48px); }
   .vl-feature { grid-template-columns: minmax(0,1.55fr) minmax(300px,1fr); }
-  .vl-tabrow { justify-content: space-between; gap: 12px; }
   .vl-pair { gap: 28px; }
   .vl-figures { grid-template-columns: repeat(2,1fr); }
 }
-@media (max-width: 835px) {
+@media (max-width: 930px) {
   .vl-wrap { width: calc(100% - 36px); }
   .vl-tabrow { display: none; }
   .vl-nav-choice { display: flex; color: var(--vl-secondary); font-size: .89rem; min-height: 56px; gap: 15px; justify-content: space-between; align-items: center; }

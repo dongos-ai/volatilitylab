@@ -8,7 +8,7 @@ import { readExperiment } from "../build/intradayData.mjs";
 import { parseHash, buildHash, isRunView, RUN_VIEWS } from "../src/lib/routes.ts";
 import {
   account, assets, dailyCSV, dateLabel, fees, monthLabel, history, horizons, keys, models, periods, pilot, references, results, restrictedPath,
-  selection,
+  selection, cohorts, contrasts, universePath,
 } from "../src/views/intraday/study.ts";
 
 const data = readExperiment();
@@ -109,7 +109,7 @@ test("building the portable view refuses altered scores, ledger gaps and reseque
   const root = mkdtempSync(join(tmpdir(), "volatilitylab-test-"));
   const source = fileURLToPath(new URL("../../research/intraday/", import.meta.url));
   try {
-    for (const dir of ["evidence", "forward", "constraint"]) cpSync(join(source, dir), join(root, dir), { recursive: true });
+    for (const dir of ["evidence", "forward", "constraint", "universe"]) cpSync(join(source, dir), join(root, dir), { recursive: true });
     const manifest = join(root,"evidence/SHA256SUMS");
     const original = readFileSync(manifest);
     writeFileSync(manifest, original.toString().slice(4));
@@ -120,6 +120,11 @@ test("building the portable view refuses altered scores, ledger gaps and reseque
     writeFileSync(bound, saved.subarray(1));
     assert.throws(() => readExperiment(root), /constraint digest/);
     writeFileSync(bound, saved);
+    const screen = join(root,"universe/daily.csv.gz");
+    const scores = readFileSync(screen);
+    writeFileSync(screen, scores.subarray(1));
+    assert.throws(() => readExperiment(root), /universe digest/);
+    writeFileSync(screen, scores);
     const receipt = join(root,"pilot.json");
     writeFileSync(receipt, JSON.stringify({ records: [{ seq: 2, run: 12, hash: data.ledger[0]!.hash }] }));
     assert.throws(() => readExperiment(root), /receipts/);
@@ -133,4 +138,29 @@ test("building the portable view refuses altered scores, ledger gaps and reseque
   } finally {
     rmSync(root, {recursive: true,force: true});
   }
+});
+
+test("selection paths give equal weight to each eligible market-day and preserve gaps", () => {
+  const u = data.universe;
+  for (const cohort of keys(cohorts)) for (const contrast of keys(contrasts)) {
+    const days = universePath(u, selection({ cohort, contrast }));
+    const group = u[cohort];
+    assert.equal(days.length, 1430);
+    assert.equal(days.at(-1)!.value, null);
+    const filled = days.filter(p => p.n > 0);
+    assert.equal(filled.length, group.dates);
+    assert.equal(filled.reduce((n, p) => n + p.n, 0), group.rows);
+    const ref = filled.reduce((s, p) => s + p.benchmark!, 0);
+    const pct = 100 * filled.at(-1)!.value! / ref;
+    assert.ok(Math.abs(pct - group.contrasts[contrast].pct) < 1e-10);
+  }
+  for (const asset of u.assets) {
+    assert.equal(asset.spans.reduce((n,[a,b]) => n + b - a, 0), asset.alone.rows);
+    assert.equal(asset.without.rows + asset.alone.rows, u.all.rows);
+    assert.equal(asset.endpoint, asset.last === "2026-11-30");
+  }
+  assert.deepEqual(selection({ cohort: "constructor", contrast: "toString" }), selection({}));
+  const bad = structuredClone(u);
+  bad.days[0]!.endpoint[3]! += 1;
+  assert.throws(() => universePath(bad, selection({})), /path disagrees/);
 });

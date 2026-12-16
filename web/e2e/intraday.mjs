@@ -34,7 +34,7 @@ async function run(width) {
   const button = name => page.getByRole("button", { name, exact:true });
   const select = name => page.getByRole("combobox", { name, exact:true });
   const open = async section => {
-    if (width > 835) await page.getByRole("link", { name: sections[section], exact:true }).click();
+    if (width > 930) await page.getByRole("link", { name: sections[section], exact:true }).click();
     else await page.locator(".vl-nav select").selectOption(section);
     await page.waitForFunction(key => document.querySelector(".vl-nav select")?.value === key, section);
     await page.evaluate(() => document.fonts.ready);
@@ -129,6 +129,27 @@ async function run(width) {
     assert.equal((await csv()).trim().split("\n").length, 427);
     await button("Controls").click();
     await visible(".vl-callout", "104.1%");
+    await audit();
+    await open("universe");
+    await visible(".vl-big", "−0.0303%");
+    await visible(".vl-readout", "362,088");
+    await audit();
+    await button("At end").click();
+    await visible(".vl-big", "−0.0258%");
+    await button("Ended early").click();
+    await visible(".vl-big", "−0.1484%");
+    const coverage = page.getByRole("slider", { name:"Inspect the market selection results by date" });
+    await coverage.press("End");
+    assert.match(await coverage.getAttribute("aria-valuetext"), /No complete market-days/);
+    const output = (await csv()).trimEnd().split("\n");
+    assert.equal(output.length, 1431);
+    assert.equal(output.at(-1), "2026-11-30,6,other,reversal_vs_controls,0,,,,");
+    assert.equal(output.slice(1).reduce((n,r) => n + Number(r.split(",")[4]), 0), 949);
+    await select("Six-hour comparison").selectOption("restricted_vs_har");
+    await visible(".vl-big", "−1.5109%");
+    await button("Show All 12").click();
+    await visible(".vl-big", "+2.9921%");
+    assert.equal(await page.locator("svg.vl-coverage").count(), 12);
     await audit();
     await open("intervals");
     await select("State at cutoff").selectOption("high");

@@ -1,4 +1,5 @@
 /** Pure queries over the release. User-supplied route fragments never enter the evidence or file names. */
+import type screen from "../../../../research/intraday/universe/summary.json";
 import type bound from "../../../../research/intraday/constraint/summary.json";
 import followup from "../../../../research/intraday/replication/summary.json" with { type: "json" };
 import results from "../../../../research/intraday/evidence/summary.json" with { type: "json" };
@@ -24,9 +25,16 @@ export const help = {
   reversal: "Controls plus one term that pairs each shock’s pressure with its own five-minute unwind.",
 };
 export const sections = {
-  forecasts: "Forecasts", liquidity: "Order book", holdout: "Stress test", constraint: "Weekly slope", intervals: "Intervals", costs: "Trading costs",
+  forecasts: "Forecasts", liquidity: "Order book", holdout: "Stress test", constraint: "Weekly slope", universe: "Selection", intervals: "Intervals", costs: "Trading costs",
   record: "Forward record", methods: "Replication",
 };
+export const cohorts = { all: "All 12", endpoint: "At end", other: "Ended early" };
+export const contrasts = {
+  reversal_vs_controls: ["Reversal", "Controls", 3, 2],
+  rotated_vs_controls: ["Rotated", "Controls", 4, 2],
+  restricted_vs_controls: ["Restricted", "Controls", 5, 2],
+  restricted_vs_har: ["Restricted", "HAR", 5, 1],
+} as const;
 export const periods = { primary: "2023–25", transport: "Jan–Nov 2026" };
 export const samples = { primary: "2 seconds", fresh: "0.5 seconds", relaxed: "10 seconds", disjoint: "2s · disjoint" };
 export const regimes = { all: "All hours", ordinary: "Ordinary", high: "High volatility" };
@@ -62,6 +70,13 @@ interface Score extends EventHeader {
 }
 export interface BrowserEvidence {
   csv: string;
+  universe: Pick<typeof screen, "all" | "endpoint" | "other" | "omit_event" | "years" | "decomposition"> & {
+    days: { date: string; endpoint: number[]; other: number[] }[];
+    assets: {
+      key: string; volume: string; endpoint: boolean; spans: [number, number][]; last: string;
+      alone: typeof screen.all; without: typeof screen.all;
+    }[];
+  };
   constraint: Pick<typeof bound, "periods" | "avax" | "kkt"> & {
     days: { date: string; means: { controls: number; har: number; restricted: number } | null }[];
   };
@@ -90,6 +105,8 @@ export function selection(q: Record<string, string>) {
     asset: pick(q.asset, assets, "BTCUSDT"),
     dates: pick(q.dates, ["all", "primary", "transport"] as const, "all"),
     capital: pick(q.capital, ["10000", "100000", "1000000"] as const, "100000"),
+    cohort: pick(q.cohort, keys(cohorts), "all"),
+    contrast: pick(q.contrast, keys(contrasts), "reversal_vs_controls"),
     stage: pick(q.stage, ["primary", "stress"] as const, "primary"),
     against: pick(q.against, ["controls", "har"] as const, "controls"),
     workers: pick(q.workers, ["1", "2", "4"] as const, "1"),
@@ -197,4 +214,28 @@ export function pilot(packet: BrowserEvidence, { asset, h, model }: Choice) {
     const receipt = packet.receipts.find(row => row.hash === issue.hash);
     return { issue, score, receipt, actual, f, point: Math.sqrt(pred.variance), quantiles: pred.quantiles };
   });
+}
+
+/** Each market-day contributes once. A time step with no observations has no plotted value. */
+export function universePath(u: BrowserEvidence["universe"], { cohort, contrast }: Choice) {
+  const [,, model, base] = contrasts[contrast];
+  let total = 0;
+  let rows = 0;
+  const path = u.days.map(day => {
+    const sum = (j: number) => cohort === "all" ? day.endpoint[j]! + day.other[j]! : day[cohort][j]!;
+    const n = sum(0);
+    const date = day.date;
+    if (!n) return { date, n, benchmark: null, candidate: null, daily: null, value: null };
+    rows += n;
+    const benchmark = sum(base);
+    const candidate = sum(model);
+    const daily = benchmark - candidate;
+    total += daily;
+    return { date, n, benchmark, candidate, daily, value: total };
+  });
+  const group = u[cohort];
+  if (rows !== group.rows || !(Math.abs(total / rows - group.contrasts[contrast].delta) < 1e-10)) {
+    throw new Error("Market-day path disagrees with the study");
+  }
+  return path;
 }

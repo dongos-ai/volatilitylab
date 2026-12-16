@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { universeStudy } from "./universeData.mjs";
 
 const study = fileURLToPath(new URL("../../research/intraday/", import.meta.url));
 const id = "virtual:intraday-data";
@@ -77,7 +78,7 @@ export function readExperiment(root = study, watch = () => {}) {
   if (receipt.records.some((r, i) => r.seq !== i + 1 || r.hash !== ledger[i]?.hash || !Number.isSafeInteger(r.run))) {
     throw new Error("Publication receipts do not match the forecast record");
   }
-  return { csv, ledger, receipts: receipt.records, constraint: boundStudy(read) };
+  return { csv, ledger, receipts: receipt.records, constraint: boundStudy(read), universe: universeStudy(read) };
 }
 
 export default function intradayData() {
