@@ -364,3 +364,66 @@ def test_local_links_in_study_notes(file):
         if section:
             headings = re.findall(r"^#+ (.*)$", target.read_text(encoding="utf-8"), flags=re.MULTILINE)
             assert section in [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings], link
+
+
+def test_warning_limit_table_preserves_the_unresolved_comparison_and_the_two_denominators():
+    summary = evidence("reserve")
+    assert summary["earlier_status"] == "unresolved"
+    assert summary["beats_both_in_both_periods"] is None
+    assert "planned 2022 test is unresolved" in (STUDY / "reserve.md").read_text(encoding="utf-8")
+    methods = ("controls", "har", "switch", "up", "reserve", "late")
+    labels = ["2023–Nov 2026", "12–18 Oct 2025", "All other dates", "2022 sensitivity"]
+    table = rows("reserve.md", "Target starts")
+    assert len(table) == len(labels)
+    for label, period, cells in zip(labels, ("original", "week", "outside", "earlier"), table, strict=True):
+        r = summary["pooled"][period]
+        assert cells == [
+            label,
+            f"{r['scored']:,}",
+            *(f"{r['means'][k]:.6f}" for k in methods),
+            signed(r["gain_pct"]["reserve"]) + "%",
+        ]
+    details = []
+    for period, title in (("original", "2023–26"), ("earlier", "2022 sensitivity")):
+        for k, row in sorted(summary["periods"][period].items()):
+            details.append(
+                [
+                    title,
+                    k.removesuffix("USDT"),
+                    *[str(row[x]) for x in ("alerts", "full", "partial")],
+                    *[f"{row['loss'][x]:,.3f}" for x in ("controls", "har", "reserve")],
+                    f"{row['peak']:.4f}",
+                ]
+            )
+    assert rows("reserve.md", "Sample") == details
+
+
+def test_bar_and_feed_checks_match_the_retrospective_tables():
+    report = json.loads((STUDY / "quality" / "results.json").read_bytes())
+    primary = evidence("evidence")["periods"]["primary"]["panels"]
+    after = report["sensitivity"]["primary"]["scores"]
+    expected = []
+    for h in ("1", "6"):
+        for name in ("controls", "jump"):
+            v = after[h][name]
+            expected.append(
+                [
+                    h + "h",
+                    name.title(),
+                    signed(primary[h]["contrasts"][name]["pct"], 6) + "%",
+                    signed(v["pct"], 6) + "%",
+                    f"{v['adjusted_p']:.4f}",
+                ]
+            )
+    assert rows("quality.md", "Horizon") == expected
+    compared = rows("quality.md", "Interior minutes, 00:01 through 23:58 UTC")
+    for row, key in zip(compared, ("count_equal", "close_equal", "ohlc_equal", "all_equal"), strict=True):
+        assert row[1:] == [
+            f"{report['feed'][clock + '_interior'][key]:,}" for clock in ("exchange", "receiver")
+        ]
+    evidence_text = (STUDY / "quality.md").read_text(encoding="utf-8")
+    for field in ("points", "model_quantiles"):
+        tally = report["sensitivity"]["primary"]["scored_changes"]
+        n = sum(x[field]["total"] for x in tally.values())
+        changes = sum(x[field]["different"] for x in tally.values())
+        assert f"{changes:,} of {n:,}" in evidence_text

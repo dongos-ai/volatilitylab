@@ -8,7 +8,7 @@ import { readExperiment } from "../build/intradayData.mjs";
 import { parseHash, buildHash, isRunView, RUN_VIEWS } from "../src/lib/routes.ts";
 import {
   account, pairingExample, pilotCSV, probabilities, publicationWindows, assets, dailyCSV, dateLabel, fees, monthLabel, history, horizons, keys, models, periods, pilot, references, results, restrictedPath,
-  selection, cohorts, contrasts, universePath,
+  selection, cohorts, contrasts, universePath, reserveExample, outcomes,
 } from "../src/views/intraday/study.ts";
 
 const data = readExperiment();
@@ -29,6 +29,26 @@ test("intraday study has an independent shareable route with finite, validated c
   assert.equal(selection({ spacing: "300" }).spacing, "300");
   assert.deepEqual(selection({ trained: "__proto__", prices: "A", observed: "Q", grid: "30", block: "constructor", tie: "t" }), selection({}));
   assert.equal(selection({section:"venue", prices:"Y", observed:"Y", grid:"15"}).grid, "15");
+});
+
+test("one reserve balance charges on issue and credits only the matured outcome", () => {
+  assert.deepEqual(selection({ outcome: "constructor", reserveSample: "__proto__" }), selection({}));
+  assert.equal(selection({ outcome: "shock", reserveSample: "earlier" }).reserveSample, "earlier");
+  const loss = (y: number, f: number) => y / f - 1 - Math.log(y / f);
+  for (const key of keys(outcomes)) {
+    const x = reserveExample(key);
+    assert.ok(Math.abs(Math.log(x.issued) * 7 - Math.LN2) < 1e-14);
+    assert.ok(x.next >= 1 && x.next <= 2 && Math.log(x.next) <= x.credit + 1e-13);
+    if (x.ratio === null) {
+      assert.equal(x.next, 1);
+      assert.equal(x.extra, null);
+    } else {
+      assert.ok(Math.abs(loss(x.ratio, x.issued) - loss(x.ratio, 1) - x.extra!) < 1e-13);
+    }
+  }
+  assert.ok(reserveExample("quiet").extra! > 0);
+  assert.ok(reserveExample("shock").extra! < 0);
+  assert.equal(reserveExample("shock").next, 2);
 });
 
 test("swapping the unwind keeps both marginals fixed and reverses covariance", () => {

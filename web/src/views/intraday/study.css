@@ -133,6 +133,11 @@
 .vl-depth .vl-bar { grid-template-columns: 6.9em 1fr 5em; }
 .vl-robust { margin-top: 24px; gap: 36px; }
 .vl-robust > div { min-width: 0; }
+.vl-reserve .vl-table th:first-child { white-space: normal; text-wrap: balance; }
+@media (max-width: 370px) {
+  .vl-reserve .vl-robust > div:first-child .vl-toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-reserve .vl-table :is(th, td) { padding-inline: 5px; }
+}
 .vl-refits .vl-table thead th { white-space: normal; text-wrap: balance; }
 .vl-match { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; max-width: 430px; margin: 18px auto; padding: 16px 18px; border: 1px solid var(--vl-rule); border-radius: 8px; background: var(--vl-card); }
 .vl-match > div { display: grid; grid-template-rows: auto 40px 40px; align-items: center; }

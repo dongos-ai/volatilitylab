@@ -31,6 +31,20 @@ export const sections = {
 export const exchanges = { B: "Binance", Y: "Bybit" };
 export const clocks = ["1","5","15"] as const;
 export const blocks = { full:"Full week", exposed:"First 142", after:"Final 26" };
+export const outcomes = { quiet: "Quiet", typical: "As forecast", shock: "Shock", missing: "Missing" };
+export const reserveSamples = { original: "2023–Nov 2026", outside: "Skip shock week", earlier: "2022 sensitivity" };
+
+/** One initially unused balance in the continuous, exact-arithmetic example.
+ * This illustration never generates or updates an archived forecast. */
+export function reserveExample(key: keyof typeof outcomes) {
+  const ratio = { quiet: 0.1, typical: 1, shock: 10, missing: null }[key];
+  const debit = Math.LN2 / 7;
+  const issued = Math.exp(debit);
+  const credit = ratio === null ? 0 : -ratio * Math.expm1(-debit);
+  const extra = ratio === null ? null : debit - credit;
+  return { ratio, debit, issued, credit, extra, next: Math.exp(Math.min(Math.LN2, credit)) };
+}
+
 export const warningRules = { gap: "Gap", levels: "Levels" };
 export const ties = { last:"Last in file", first:"First in file" };
 export const cohorts = { all: "All 12", endpoint: "At end", other: "Ended early" };
@@ -129,6 +143,8 @@ export function selection(q: Record<string, string>) {
     omit: pick(q.omit, keys(followup.cohorts.assets.panels["1"].exclude_market_pct), "AVAXUSDT"),
     experiment: pick(q.experiment, ["baseline", "event_removed", "placebo"] as const, "baseline"),
     warning: pick(q.warning, keys(warningRules), "gap"),
+    outcome: pick(q.outcome, keys(outcomes), "quiet"),
+    reserveSample: pick(q.reserveSample, keys(reserveSamples), "original"),
     spacing: pick(q.spacing, ["60", "300"] as const, "60"),
     refit: pick(q.refit, ["controls", "reversal", "har", "restricted"] as const, "controls"),
     caseModel: pick(q.caseModel, ["controls", "reversal"] as const, "controls"),

@@ -9,7 +9,7 @@ const checks = [
   ["Research design", "protocol.md"], ["Exact bootstrap moments", "bootstrap.md"], ["Same-shock pairing", "pairing.md"], ["Supplementary tests", "diagnostics.md"],
   ["Exposure and fees", "economics.md"], ["Quote size and delay", "quotes.md"], ["Two-venue replay", "tape.md"],
   ["Side and timing test", "depth.md"], ["Eight new markets", "replication.md"],
-  ["AVAX failure analysis", "influence.md"], ["Early warnings", "warning.md"], ["Sampling clock", "sampling.md"],
+  ["AVAX failure analysis", "influence.md"], ["Early warnings", "warning.md"], ["Limiting extra loss", "reserve.md"], ["Clock and trade audit", "quality.md"], ["Sampling clock", "sampling.md"],
   ["Second exchange", "venue.md"], ["Weekly slope", "constraint.md"], ["Market selection", "universe.md"],
   ["Interval audit", "intervals.md"], ["Volatility forecast errors", "point-loss.md"], ["Scoring six starts", "schedule.md"],
   ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Trial schedule", "pilot.md"], ["Publication times", "pilot-results.md"], ["Replaying a forecast", "forward-replay.md"],
@@ -39,6 +39,8 @@ export function Methods({ c, set }: Selection) {
           "python scripts/quotes.py verify",
           "python -I scripts/influence.py verify",
           "python -I scripts/early_warning.py",
+          "python -I scripts/reserve.py",
+          "python -I scripts/quality.py",
           "python -I scripts/sampling.py verify",
           "python -I scripts/venue.py verify",
           "python scripts/constraint.py verify",
@@ -78,6 +80,7 @@ export function Methods({ c, set }: Selection) {
         })}</tbody>
       </Table>
       <p className="vl-note">¹ Short bars count as gaps. Returns cannot cross them. All complete minute bars with explicitly zero trades remain in the sample. Archive revisions could differ from observations available in real time.</p>
+      <p>We compared complete hours with the hourly archive. In <b>23 of 172,311</b>, counts and volumes differed. Omitting those hours changed ETH point forecasts through 8 January 2023. Errors used for calibration affected some ranges into March. All four adjusted p-values stayed at 1. <a href={sources + "quality.md"}>Compare the clocks and rerun the test ↗</a></p>
     </section>
     <div className="vl-pair">
       <section className="vl-slab">

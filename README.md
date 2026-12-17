@@ -19,6 +19,8 @@ Suppose a burst of selling pushes the price down, then the move reverses within 
 
 Could the inputs have warned us? [Switching forecasts when a warning fired](research/intraday/warning.md) reduced loss in all eight markets. After removing the same week across markets, only two improved. We designed this diagnostic after seeing the shock.
 
+[How costly can a false alarm be?](research/intraday/reserve.md) We derived a limit on the cumulative extra loss from raising a variance forecast. Waiting seven hours for each outcome lets us keep the limit even when a label is missing. The rule saved 16.79% overall, but only 0.01% outside that week. Its planned 2022 test remains unresolved after a clock failure.
+
 ### Check the evidence
 
 The [main panel](research/intraday/protocol.md) contains 271,104 matched cases per model through November 2026. Overlapping horizons and common dates make the observations dependent. A [second implementation](research/intraday/independent-audit.md) rebuilds inputs from the archives and solves the regressions separately. This is an internal replication.
@@ -38,6 +40,7 @@ Use the [replication guide](research/intraday/README.md#refit-the-historical-stu
 
 | Follow the evidence | Inspect |
 | --- | --- |
+| [Source reconciliation](research/intraday/quality.md) | 23 complete hours disagreed with their component minutes. Excluding them changed some forecast ranges for over two months and left all four conclusions intact. |
 | [Transaction costs](research/intraday/economics.md) and [quote sizes](research/intraday/quotes.md) | Four hypothetical accounts averaged +87.02% gross and −4.29% at five basis points per one-way trade in 2023–25. Displayed size cannot establish execution. |
 | [Trade and quote replay](research/intraday/depth.md) | Pre-event depth, side, staleness and timing controls on Binance and Kraken. |
 | [Forecast intervals](research/intraday/intervals.md) | Seven empirical quantiles, matched calibration histories and scores that penalise wide intervals. |

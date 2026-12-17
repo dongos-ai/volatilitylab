@@ -20,9 +20,14 @@ def test_preview_lists_exact_work_without_creating_a_run(tmp_path, monkeypatch, 
     monkeypatch.setattr(runner.subprocess, "run", forbid)
     assert runner.main([*run_args(tmp_path), "--plan", "--download", "--extensions"]) == 0
     output = capsys.readouterr().out
-    assert "run_intraday.py download" in output and "venue.py replay" in output
+    assert "cache_intraday.py" in output and "venue.py replay" in output
     assert "forward.py" not in output and "issue" not in output
     assert "{panel}" in output and "{run}" in output
+    assert output.index("audit_warning.py") < output.index("reserve.py") < output.index("audit_reserve.py")
+    assert output.index("tape.py audit") < output.index("quality.py")
+    assert "--download" in output.splitlines()[0] and output.count("--download") == 1
+    assert "--extensions" in output.splitlines()[0]
+    assert "quality.py" in output.splitlines()[-1]
     assert not list(tmp_path.iterdir())
 
 
@@ -39,6 +44,8 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
         assert "--download" not in command and "download" not in command
         name = Path(command[2]).name
         calls.append(name)
+        if name == "cache_intraday.py":
+            assert ("--extensions" in command) == extensions
         if name == "run_intraday.py" and command[3] == "run":
             assert command[command.index("--native") + 1] == str(tmp_path / "test.so")
             outputs.append(Path(command[command.index("--out") + 1]) / "fresh")
@@ -58,7 +65,7 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
     assert runner.main(args) == runner.main(args) == 0
     assert len(outputs) == 2 and outputs[0] != outputs[1]
     assert "forward.py" not in calls
-    assert calls.count("point_loss.py") == 2
+    assert calls.count("cache_intraday.py") == calls.count("point_loss.py") == 2
     assert calls.count("observation_schedule.py") == 2
     if extensions:
         for name in (
@@ -69,6 +76,9 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
             "influence",
             "early_warning",
             "audit_warning",
+            "reserve",
+            "audit_reserve",
+            "quality",
             "sampling",
             "constraint",
             "venue",
@@ -78,7 +88,7 @@ def test_replay_binds_a_single_new_panel_and_never_fetches_without_flag(tmp_path
             assert calls.count(name + ".py") == 2
         assert calls.count("depth.py") == calls.count("tape.py") == 4
     else:
-        assert len(calls) == 10
+        assert len(calls) == 12
 
 
 def test_download_failure_cannot_advance_to_estimation(tmp_path, monkeypatch):
@@ -90,12 +100,14 @@ def test_download_failure_cannot_advance_to_estimation(tmp_path, monkeypatch):
 
     monkeypatch.setattr(runner.subprocess, "run", fail)
     assert runner.main([*run_args(tmp_path), "--download", "--extensions"]) == 1
-    assert len(calls) == 1 and calls[0][3] == "download"
+    assert len(calls) == 1 and Path(calls[0][2]).name == "cache_intraday.py" and "--download" in calls[0]
 
 
 @pytest.mark.parametrize("panels", [0, 2])
 def test_missing_or_ambiguous_panel_cannot_be_audited(tmp_path, monkeypatch, panels):
     def fake(cmd, **kwargs):
+        if Path(cmd[2]).name == "cache_intraday.py":
+            return SimpleNamespace(returncode=0)
         for i in range(panels):
             (Path(cmd[cmd.index("--out") + 1]) / str(i) / "panel").mkdir(parents=True)
         return SimpleNamespace(returncode=0)

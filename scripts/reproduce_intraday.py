@@ -16,10 +16,13 @@ def plan(cache: Path, out: Path, *, download: bool, native: Path | None, extensi
     """Commands are ordered by their data dependencies. A failure stops the sequence."""
     primary = ("--cache", cache / "intraday")
     replica = ("--cache", cache / "replication")
-    opt = ("--download",) if download else ()
     backend = ("--native", native) if native else ()
+    # Only this first command can fetch data. Refits and independent audits
+    # run against a complete cache, including on platforms with file locks.
+    settings = ("--extensions",) if extensions else ()
     if download:
-        yield "run_intraday.py", "download", *primary
+        settings += ("--download",)
+    yield "cache_intraday.py", "--cache", cache, *settings
     yield "run_intraday.py", "run", *primary, "--out", out, "--check", *backend
     yield "run_intraday.py", "audit", "{run}", *primary
     yield "interval_audit.py", "--panel", "{panel}"
@@ -30,20 +33,23 @@ def plan(cache: Path, out: Path, *, download: bool, native: Path | None, extensi
     yield "audit_schedule.py", *primary
     yield "pairing.py", "replay", *primary, "--check"
     yield "audit_pairing.py", *primary
-    yield "replication.py", "replay", *replica, "--check", *opt
-    yield "influence.py", "replay", *replica, "--check", *opt
+    yield "replication.py", "replay", *replica, "--check"
+    yield "influence.py", "replay", *replica, "--check"
     yield "early_warning.py", *replica
     yield "audit_warning.py", *replica, "--refit"
+    yield "reserve.py", *replica
+    yield "audit_reserve.py", *replica
     # The AVAX tape and monthly minutes have already been checked by influence.py.
     yield "sampling.py", "replay", *replica, "--check"
-    yield "venue.py", "replay", *replica, "--trades", cache / "venue", "--check", *opt
+    yield "venue.py", "replay", *replica, "--trades", cache / "venue", "--check"
     for study in ("constraint", "universe"):
-        yield study + ".py", "replay", "--cache", cache / study, "--check", *opt
+        yield study + ".py", "replay", "--cache", cache / study, "--check"
     for study, directory in (("tape", cache / "intraday"), ("depth", cache / "intraday/depth")):
         settings = ("--cache", directory, "--workers", "2")
-        yield study + ".py", "replay", *settings, "--check", *opt
+        yield study + ".py", "replay", *settings, "--check"
         yield study + ".py", "audit", *settings
-    yield "quotes.py", "replay", *primary, "--quotes", cache / "quotes", "--panel", "{panel}", "--check", *opt
+    yield "quotes.py", "replay", *primary, "--quotes", cache / "quotes", "--panel", "{panel}", "--check"
+    yield "quality.py", "--cache", cache
 
 
 def private(path: Path):

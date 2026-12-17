@@ -45,6 +45,8 @@ At one hour in 2023–25, 42,767 forecasts used the negative coefficient predict
 
 | Question | Evidence and limit |
 | --- | --- |
+| What can a false alarm cost? | A [one-sided limit](reserve.md) bounds the running excess QLIKE per market, even with missing outcomes. Excluding the shock week leaves a gain of 0.0102%. The planned 2022 comparison stopped on invalid timestamps. |
+| Do independent records agree? | [Reconcile trades, minutes and hours](quality.md). Deleting 23 disputed market-hours changed 1,690 point forecasts and 85,097 model quantiles on the primary calendar. All four adjusted p-values remained 1. |
 | Does pressure measure liquidity? | [Absolute depth](tape.md) had little association. [Opposing depth relative to the other side](depth.md) was lower just before stronger pressure events than the timing placebo suggested. These two studies read 229,694,185 trade and best-quote messages from Binance and Kraken. Shared events and a limited date sample prevent a causal conclusion. |
 | Which point forecast belongs in a report? | [Score one BTC forecast with standard Python](point-loss.md). In all 24 historical comparisons, the median reduced absolute volatility error. Using that median squared for variance raised mean QLIKE, despite winning more than half the time. |
 | Are the ranges useful? | Seven empirical quantiles use matured errors only. [A matched-history check](intervals.md) finds little change in unconditional coverage. The simpler HAR had lower 80% interval scores in 2023–25. |
@@ -63,26 +65,30 @@ python -m pip install -c requirements-lock.txt numpy pandas
 python -I scripts/verify_intraday.py
 ```
 
-The seventeen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The release check requires a complete ledger. The optional `--interim` flag is for historical checkpoints during collection.
+The nineteen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The release check requires a complete ledger. The optional `--interim` flag is for historical checkpoints during collection.
 
 A full Git clone also supports [offline signature verification](forward-replay.md#verify-the-signed-forecast-times-offline). GitHub signed the schedule and all six forecast trees before the corresponding targets. The signatures and workflow records both rely on GitHub’s clock.
 
 ## Refit the historical studies
 
-Use a fresh environment with the full lock file. The [reproduction command](../../scripts/reproduce_intraday.py) runs each check in an isolated Python process, passes exactly one newly created panel to the audits and stops at the first discrepancy.
+Use a fresh environment with the full lock file. The [reproduction command](../../scripts/reproduce_intraday.py) first checks every required file. Only that step accepts download permission. The remaining checks run in separate Python processes, share one new panel and stop at the first discrepancy.
 
 ```sh
 python -m pip install -r requirements-lock.txt
 python -I scripts/reproduce_intraday.py --download
 ```
 
-The base run checks about 448 MB of compressed Binance minutes, fits the six forecasts and seven quantiles, reconstructs the simulated accounts, compares the public aggregates, refits with the second solver and audits the intervals and both point forecasts. The full historical sequence uses about 6 GB of cached inputs. Allow additional room for private panels. The commands below show the plan, run it with explicit download permission, then replay the populated cache without network access.
+The base run checks about 448 MB of compressed Binance minutes, fits the six forecasts and seven quantiles, reconstructs the simulated accounts, compares the public aggregates, refits with the second solver and audits the intervals and both point forecasts. The full historical sequence uses 2,901 files, about 6.18 GB of cached inputs. Allow additional room for private panels. The commands below show the plan, run it with explicit download permission, then replay the populated cache without network access.
 
 ```sh
 python -I scripts/reproduce_intraday.py --extensions --download --plan
 python -I scripts/reproduce_intraday.py --extensions --download
 python -I scripts/reproduce_intraday.py --extensions
 ```
+
+To inspect a cache before fitting, run `python -I scripts/cache_intraday.py --cache data_cache --extensions`. Drop `--extensions` for the 236-file base study. The command reports missing files and rejects wrong digests before allowing a download. Add `--download` only to fetch absent files. It checks the daily universe ranking before retrieving the selected minute histories. It closes and hashes temporary files before publishing them with a hard link. Use a local filesystem that supports hard links.
+
+For Windows use this entry point or `scripts/reproduce_intraday.py` for acquisition. Some older individual scripts keep a temporary file open during cleanup, which [can fail on Windows](https://docs.python.org/3/library/tempfile.html#tempfile.NamedTemporaryFile). We kept the source used by the signed pilot byte-for-byte intact.
 
 The [minute archives](minutes.json) and [selected dates](ticks.json) are pinned. The broader market, trade and quote studies specify their own inputs alongside their results. Check the providers’ access terms before downloading. Missing or revised inputs can prevent exact replication. A partial download can be resumed by rerunning the command. A checksum mismatch requires inspecting the affected file. The code never silently replaces the reference.
 
