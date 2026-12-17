@@ -67,6 +67,14 @@ HAR ridge made the smallest average absolute error in **volatility** yet consist
 
 Lower is better for both errors. **Correcting HAR cut five-day variance loss by 21.60%** at the cost of larger absolute volatility errors. The twenty-day result was inconclusive. Uncorrected GJR-GARCH still scored better on variance at both horizons. Neither study measures trading returns.
 
+**Check the industry scores with Python 3.12+ alone.** From the repository root, run
+
+```bash
+python scripts/check_industry_scores.py
+```
+
+This [standard-library check](scripts/check_industry_scores.py) verifies the two file hashes and recomputes eight comparisons from daily average losses. Read the first two rows together. At five days, adding peers cut variance loss by **0.68%** against the own-industry regression but lost to GJR-GARCH by **3.16%**. The last column shows the range of mean loss differences when you omit each year in turn, including forecasts that mature in that year. The range measures sensitivity to individual years. The [paired tests](research/industry/README.md#evidence-for-the-four-planned-comparisons) quantify uncertainty.
+
 [Original design and results](research/industry/README.md) · [Calibration derivation and tests](research/calibration/README.md) · [Data and timing](research/industry/protocol.md) · [Simulation controls](research/industry/README.md#can-the-model-detect-a-planted-signal)
 
 ## Reproduce results
