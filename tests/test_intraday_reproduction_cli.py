@@ -1,5 +1,6 @@
 """The historical replay is opt-in, does not touch the prospective chain and stops on a failed audit."""
 
+import shlex
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,15 +17,29 @@ def run_args(tmp):
     return ["--cache", str(tmp / "data cache"), "--out", str(tmp / "private")]
 
 
+def test_preview_quotes_each_argument_for_the_local_shell():
+    path = r"D:\Model tests\Lee's $cache\script.py"
+    command = ["python", "-I", path, "--out", "two words"]
+    assert shlex.split(runner.display_command(command, windows=False)) == command
+    assert runner.display_command(command, windows=True) == (
+        r"& 'python' '-I' 'D:\Model tests\Lee''s $cache\script.py' '--out' 'two words'"
+    )
+
+
 def test_preview_lists_exact_work_without_creating_a_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(runner.subprocess, "run", forbid)
     assert runner.main([*run_args(tmp_path), "--plan", "--download", "--extensions"]) == 0
     output = capsys.readouterr().out
-    assert "cache_intraday.py" in output and "venue.py replay" in output
-    assert "forward.py" not in output and "issue" not in output
+    jobs = list(runner.plan(tmp_path / "data cache", tmp_path, download=True, native=None, extensions=True))
+    lines = output.splitlines()
+    assert len(lines) == len(jobs)
+    assert all(name in line for line, (name, *_) in zip(lines, jobs, strict=True))
+    assert jobs[0][0] == "cache_intraday.py" and any(j[:2] == ("venue.py", "replay") for j in jobs)
+    assert all(job[0] != "forward.py" and "issue" not in job for job in jobs)
     assert "{panel}" in output and "{run}" in output
     assert output.index("audit_warning.py") < output.index("reserve.py") < output.index("audit_reserve.py")
-    assert output.index("tape.py audit") < output.index("quality.py")
+    tape_audit = next(n for n, job in enumerate(jobs) if job[:2] == ("tape.py", "audit"))
+    assert tape_audit < len(jobs) - 1 and jobs[-1][0] == "quality.py"
     assert "--download" in output.splitlines()[0] and output.count("--download") == 1
     assert "--extensions" in output.splitlines()[0]
     assert "quality.py" in output.splitlines()[-1]

@@ -59,6 +59,13 @@ def private(path: Path):
     return resolved
 
 
+def display_command(command: list[str], *, windows: bool) -> str:
+    """Format the preview for PowerShell or a POSIX shell. Execution always uses an argument list."""
+    if windows:
+        return "& " + " ".join("'" + word.replace("'", "''") + "'" for word in command)
+    return shlex.join(command)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=ROOT / "data_cache", help="root of all private caches")
@@ -87,7 +94,7 @@ def main(argv=None):
     folders = {}
     for i, (script, *opts) in enumerate(jobs, 1):
         cmd = [sys.executable, "-I", str(ROOT / "scripts" / script), *[str(folders.get(k, k)) for k in opts]]
-        print(f"[{i}/{len(jobs)}]", shlex.join(cmd), flush=True)
+        print(f"[{i}/{len(jobs)}]", display_command(cmd, windows=sys.platform == "win32"), flush=True)
         if args.plan:
             continue
         result = subprocess.run(cmd, cwd=ROOT, check=False)
