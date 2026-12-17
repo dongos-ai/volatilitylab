@@ -56,6 +56,9 @@ async function run(width) {
   const touch = width === 320 && engine !== "firefox";
   const context = await browser.newContext({
     hasTouch: touch,
+    // Calendar labels and CSV exports must stay on UTC even when the host date differs.
+    locale: width === 320 ? "fr-FR" : "en-US",
+    timezoneId: width === 320 ? "Pacific/Kiritimati" : "America/New_York",
     viewport: { width, height: 900 }, reducedMotion: "reduce", offline: !online, acceptDownloads: true,
   });
   const page = await context.newPage();
@@ -389,13 +392,19 @@ async function run(width) {
         }
       }
     }
+    await visible("p","19 distinct hours");
+    assert.ok(await page.locator('a[href$="/pilot-results.md"]').count());
     const lines = (await csv()).trim().split("\n");
     assert.equal(lines.length, expected.length + 1);
     assert.ok(lines.at(-1).endsWith(expected.at(-1).issue.hash));
+    await visible("p","288 model scores across 48 cases");
     await visible(".vl-window", "38m 38s");
     assert.equal(await page.locator(".vl-window[role=img]").count(), 6);
     await button("6 hours").click();
     await visible("p","share five");
+    const windows = page.locator(".vl-window[role=img]");
+    assert.match(await windows.nth(4).getAttribute("aria-label"), /^18:00 to 00:00 next day UTC/);
+    assert.match(await windows.nth(5).getAttribute("aria-label"), /^19:00 to 01:00 next day UTC/);
     const [file] = await Promise.all([page.waitForEvent("download"), button("Export all forecasts").click()]);
     assert.equal(await readFile(await file.path(),"utf8"),pilotCSV(packet,selection({}),true));
     await audit();

@@ -41,7 +41,7 @@ function Windows({ c }: Pick<Selection, "c">) {
       })}
     </div>
     <p className="vl-note">16 December 2026, 05:00 UTC through 01:00 the next day. Lead times allow a full second for timestamp precision. Each bar covers all markets and models. {windows.some(w => !w.row) && "Dashed bars mark scheduled starts without a forecast."}</p>
-    <p className="vl-note">Exports include all seven volatility quantiles in annualised decimal units, variance, losses, public times, commits and input hashes. Missing outcomes stay blank.</p>
+    <p className="vl-note">Exports include all seven volatility quantiles in annualised decimal units, variance, losses, public times, commits and input hashes. The full export contains 288 model scores across 48 cases.</p>
   </section>;
 }
 
@@ -91,16 +91,16 @@ export function RecordView({ c, set }: Selection) {
           </tr>;
         })}</tbody>
       </Table>
-      <p className="vl-note">All times are UTC. Forecasts show the square root of {labels[c.model]}’s variance estimate as annualised volatility. The interval is empirical. A pending score has no numeric value.</p>
+      <p className="vl-note">All times are UTC. Forecasts show the square root of {labels[c.model]}’s variance estimate as annualised volatility. The interval is empirical. Select an observed value to inspect the separate outcome record.</p>
       {!completed.length && <p className="vl-callout">No outcomes yet at this horizon. Inspect a published forecast or switch horizons.</p>}
     </section>
     <Windows c={c} />
     <div className="vl-pair">
       <section className="vl-slab">
         <h2>Six start times, shared outcomes</h2>
-        <p>Each batch covers four assets and two horizons. The six-hour windows starting at 06:00, 12:00 and 18:00 UTC form one sequence. Shifting each start by an hour forms a second, overlapping sequence.</p>
+        <p>Each batch covers four assets and two horizons. The six-hour windows starting at 06:00, 12:00 and 18:00 UTC form one sequence. Shifting each start by an hour forms a second, overlapping sequence. Together they cover <b>19 distinct hours</b>. Seventeen appear twice.</p>
         <p>GitHub recorded the <a href={repo + "/actions/runs/49726017678"}>schedule at 05:23:19 UTC</a>, after the first forecast and before the first target started.</p>
-        <p>The trial tests publication order, data availability and scoring. There are too few independent observations to infer forecast skill. This is a fixed research snapshot.</p>
+        <p>The trial tests publication order, data availability and scoring. There are too few independent observations to infer forecast skill. The two sequences rank Controls and Reversal differently at both horizons. <a href={sources + "pilot-results.md"}>Compare the two sequences and the settlement times ↗</a></p>
         <button type="button" className="vl-action vl-schedule-link" onClick={showSchedule}>Try all 24 shifts on historical dates →</button>
       </section>
       <section className="vl-slab">
@@ -108,6 +108,8 @@ export function RecordView({ c, set }: Selection) {
         <p>Each entry includes the digest of the previous one. Compare this final SHA-256 value with a separately saved copy to detect edits or a missing tail.</p>
         <code className="vl-hash">{tip?.hash}</code>
         <p>Only the external timestamps can corroborate when the files became public. <a href={repo + "/blob/main/scripts/check_pilot.py"}>Inspect the verifier ↗</a></p>
+        <p><a href={sources + "forward-replay.md#verify-the-signed-forecast-times-offline"}>Verify GitHub’s signatures offline ↗</a></p>
+        <p><a href={sources + "forward-replay.md"}>Rebuild the forecasts from raw observations ↗</a></p>
       </section>
     </div>
   </>;

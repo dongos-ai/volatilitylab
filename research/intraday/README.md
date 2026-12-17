@@ -4,6 +4,8 @@ A sudden move into a thin order book can reverse within minutes. If that reversa
 
 **The additional term did not establish a reliable improvement.** The most informative result was the failure of two models in the same week. A handful of overlapping labels changed a coefficient enough to make both models understate subsequent risk. A comparison of their average losses had disguised this as a large gain.
 
+[Interactive study](https://dongos-ai.github.io/volatilitylab/) · [Paper](../../docs/intraday-study.pdf) · [Offline ZIP](https://github.com/dongos-ai/volatilitylab/raw/refs/heads/main/docs/VolatilityLab-Intraday.zip)
+
 [Original design](protocol.md) · [Daily scores](evidence/daily.csv.gz) · [Numerical results](evidence/summary.json) · [Reproduce from source](#refit-the-historical-studies) · [Timing trial](pilot.md) · [Verify a forecast](forward-replay.md)
 
 ## The four planned comparisons
@@ -48,7 +50,7 @@ At one hour in 2023–25, 42,767 forecasts used the negative coefficient predict
 | Are the ranges useful? | Seven empirical quantiles use matured errors only. [A matched-history check](intervals.md) finds little change in unconditional coverage. The simpler HAR had lower 80% interval scores in 2023–25. |
 | Can a forecast guide exposure? | Four [hypothetical risk accounts](economics.md) averaged +87.02% gross over 2023–25 and −4.29% at five basis points per one-way trade. The 2026 check lost money before costs. [Quote sizes](quotes.md) limit even the amount visible at the best price. No fill or profitability claim. |
 | What was quick? | [C++17 kernels](native.md) accelerate minute features and exact rolling quantiles. Timing samples, workload, host and compiler flags are public. The [full checked study](native.md#the-whole-study) took 6.97% less time on the same machine. A [paired run](native.md#do-the-forecasts-themselves-agree) compares each forecast and quantile. |
-| Was anything recorded before its outcome? | [The pilot](pilot.md) records scheduled issues and appends outcomes separately. [A second solver](forward-replay.md) reconstructs the published forecasts and all seven quantiles. A single day tests publication and replay. It cannot validate a forecasting advantage. |
+| Was anything recorded before its outcome? | All [six scheduled issues](pilot-results.md) appeared on GitHub before their targets. The 48 outcomes were appended later. The overlapping windows cover 19 distinct hours. [A second solver](forward-replay.md) reconstructs the published forecasts and all seven quantiles. A single day tests publication and replay. It cannot validate a forecasting advantage. |
 | Would six fixed starts capture a full day? | [Shift the six hours on historical dates](schedule.md). At one hour in 2023–25, moving the start times an hour later reversed the model ranking. A 12-day cycle can balance the hours, but some schedules give large errors even on the same history. |
 | What was independently recomputed? | [A second implementation](independent-audit.md) reads the original archives, reconstructs eligibility, solves the regression by profiling the intercept and checks the final inference. This is an internal computational replication. Outside replication remains open. |
 
@@ -61,7 +63,7 @@ python -m pip install -c requirements-lock.txt numpy pandas
 python -I scripts/verify_intraday.py
 ```
 
-The seventeen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The optional `--interim` flag permits a partially settled ledger during collection.
+The seventeen checks verify the archived study, source fingerprints, daily scores, inference, accounting constraints, timing rules and forecast chain. They do not download market data, rerun a hardware benchmark or establish a server timestamp. Add `--verbose` for individual results or `--online` to retrieve and compare the public GitHub records. A network failure, changed public file or unavailable workflow record prevents online verification. The release check requires a complete ledger. The optional `--interim` flag is for historical checkpoints during collection.
 
 A full Git clone also supports [offline signature verification](forward-replay.md#verify-the-signed-forecast-times-offline). GitHub signed the schedule and all six forecast trees before the corresponding targets. The signatures and workflow records both rely on GitHub’s clock.
 

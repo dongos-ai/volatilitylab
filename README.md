@@ -2,7 +2,7 @@
 
 **Reproducible volatility forecasts and risk experiments across crypto spot markets, US industries, stocks and ETFs.**
 
-[Study and evidence](research/intraday/README.md) · [Refit the models](research/intraday/README.md#refit-the-historical-studies) · [Industry study](#can-the-other-nine-industries-improve-a-volatility-forecast) · [Ticker dashboard](#quick-start)
+[Open the interactive study](https://dongos-ai.github.io/volatilitylab/) · [Read the paper](docs/intraday-study.pdf) · [Download offline ZIP](https://github.com/dongos-ai/volatilitylab/raw/refs/heads/main/docs/VolatilityLab-Intraday.zip) · [Reproduce](research/intraday/README.md) · [Run the dashboard](#quick-start)
 
 ## Does a fast reversal predict calmer trading?
 
@@ -10,7 +10,7 @@ Suppose a burst of selling pushes the price down, then the move reverses within 
 
 **We found no reliable forecast gain.** On four spot markets in 2023–25, adding a term that pairs pressure with its own reversal reduced one-hour variance loss by 0.185% and increased six-hour loss by 0.018%. All four planned intervals included zero. We left one full hour between the final input and the start of each target.
 
-[![VolatilityLab explorer with paired loss differences, uncertainty and the original one-hour comparison](docs/intraday-study.png)](research/intraday/README.md)
+[![VolatilityLab explorer with paired loss differences, uncertainty and the original one-hour comparison](docs/intraday-study.png)](https://dongos-ai.github.io/volatilitylab/)
 
 ### Two ways a small average can mislead
 
@@ -31,10 +31,10 @@ From the checkout root in a fresh Python 3.14 environment, check the published a
 
 ```bash
 python -m pip install -c requirements-lock.txt numpy pandas
-python -I scripts/verify_intraday.py --interim
+python -I scripts/verify_intraday.py
 ```
 
-Use the [replication guide](research/intraday/README.md#refit-the-historical-studies) to refit from the provider archives. The [prospective timing trial](research/intraday/pilot.md) tests whether forecasts can be posted before their outcomes and scored later. Its six scheduled starts share one day.
+Use the [replication guide](research/intraday/README.md#refit-the-historical-studies) to refit from the provider archives. The [six scheduled batches](research/intraday/pilot-results.md) went public before their targets began. All 48 market and horizon cases were scored after maturity. The windows cover 19 distinct hours, far too few to establish forecast skill. A [historical timing check](research/intraday/schedule.md) shows why repeating those hours can miss the full-day result.
 
 | Follow the evidence | Inspect |
 | --- | --- |

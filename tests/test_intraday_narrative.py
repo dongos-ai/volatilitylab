@@ -281,6 +281,78 @@ def test_observation_schedules_use_all_four_samples():
     assert rows("schedule.md", "Period | Horizon") == rms
 
 
+def test_public_pilot_tables_follow_the_receipts_and_the_six_start_times():
+    from datetime import datetime, timedelta
+    from statistics import fmean
+
+    receipt = json.loads((STUDY / "pilot.json").read_bytes())
+    events = [json.loads(p.read_bytes()) for p in sorted((STUDY / "forward").glob("*.json"))]
+    note = (STUDY / "pilot-results.md").read_text(encoding="utf-8")
+    assert len(events) == len(receipt["records"]) == 18
+    assert (
+        receipt["head"]
+        == events[-1]["hash"]
+        == "6a42d7f5575ba3532bc3ee3df523c3a4142adaffe12d1f7b0a4d14322fbde972"
+    )
+    assert receipt["head"] in note
+    records = {e["hash"]: r for e, r in zip(events, receipt["records"], strict=True)}
+    scores = {(e["body"]["issue"], e["body"]["horizon"]): e for e in events if e["type"] == "score"}
+    issues = [e for e in events if e["type"] == "issue"]
+    starts = [datetime.fromisoformat(e["body"]["start"]) for e in issues]
+    assert [t.hour for t in starts] == [6, 7, 12, 13, 18, 19]
+    assert len({s + timedelta(hours=h) for s in starts for h in range(6)}) == 19
+    base = "https://github.com/dongos-ai/volatilitylab"
+
+    def timestamp(e):
+        r = records[e["hash"]]
+        published = datetime.fromisoformat(r["created"])
+        suffix = " +1" if published.date() > starts[0].date() else ""
+        return f"[{published:%H:%M:%S}{suffix}]({base}/actions/runs/{r['run']})"
+
+    timeline = []
+    for t, e in zip(starts, issues, strict=True):
+        r = records[e["hash"]]
+        slack = int((t - datetime.fromisoformat(r["created"])).total_seconds()) - 1
+        url = f"{base}/blob/{r['commit']}/research/intraday/forward/{e['seq']:06d}.json"
+        timeline.append(
+            [
+                f"[{t:%H:%M}]({url})",
+                (t - timedelta(hours=1)).strftime("%H:%M"),
+                timestamp(e),
+                f"{slack // 60}m {slack % 60:02d}s",
+                *(timestamp(scores[e["hash"], h]) for h in (1, 6)),
+            ]
+        )
+    assert rows("pilot-results.md", "Target start") == timeline
+
+    models = ("trailing", "har", "jump", "controls", "rotated", "reversal")
+    descriptive = []
+    for h in (1, 6):
+        sample = [row["qlike"] for e in issues for row in scores[e["hash"], h]["body"]["results"]]
+        assert len(sample) == 24
+        descriptive.append([f"{h}h", "24", *[f"{fmean(row[m] for row in sample):.6f}" for m in models]])
+    assert rows("pilot-results.md", "Horizon") == descriptive
+    assert [line[1] for line in rows("pilot-results.md", "Quantity")] == ["288", "2,016", "48", "288"]
+
+    from collections import Counter
+
+    coverage = Counter(t + timedelta(hours=k) for t in starts for k in range(6))
+    assert Counter(coverage.values()) == {1: 2, 2: 17}
+    assert {f["fit"] for e in issues for f in e["body"]["forecasts"]} == {"2026-12-13T00:00:00+00:00"}
+    assert "Seventeen of the 19 target hours" in note
+    parts = []
+    for group in ([6, 12, 18], [7, 13, 19], [6, 7, 12, 13, 18, 19]):
+        selected = [e for e, start in zip(issues, starts, strict=True) if start.hour in group]
+        label = ", ".join(f"{h:02d}:00" for h in group) if len(group) == 3 else "All six"
+        gaps = []
+        for h in (1, 6):
+            values = [row["qlike"] for e in selected for row in scores[e["hash"], h]["body"]["results"]]
+            gaps.append(fmean(v["controls"] for v in values) - fmean(v["reversal"] for v in values))
+        parts.append([label, str(4 * len(group)), *[signed(g, 8) for g in gaps]])
+    assert rows("pilot-results.md", "Starts in UTC") == parts
+    assert all(parts[0][k][0] != parts[1][k][0] for k in (2, 3))
+
+
 @pytest.mark.parametrize("file", sorted(STUDY.glob("*.md")), ids=lambda p: p.name)
 def test_local_links_in_study_notes(file):
     for link in re.findall(r"\]\(([^()]+)\)", file.read_text(encoding="utf-8")):

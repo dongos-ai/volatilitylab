@@ -74,7 +74,7 @@ def pilot(b, draft):
         "Prospective record" if not draft else "Interim record",
         "What went on record before the outcome?",
         "Six start times test whether a forecast can be published and scored under a real clock. "
-        "With overlapping windows on one day, they cannot establish persistent forecast skill.",
+        "The windows cover 19 distinct hours. They cannot establish persistent forecast skill.",
         section="record",
     )
     b.para(
@@ -103,8 +103,9 @@ def pilot(b, draft):
         height=18.5,
     )
     b.note(
-        "Raw loss averages have no significance tests or selection rule. Each six-hour observation "
-        "overlaps another start by five hours. The four markets also share a clock."
+        "Descriptive only. Seventeen hours appear twice. Moving the starts from 06, 12 and 18 UTC to 07, "
+        "13 and 19 UTC reverses the ranking of Controls and Reversal at both horizons."
+        if not draft else "These interim losses have no significance tests or selection rule."
     )
     b.heading("Separate clocks for publication and settlement")
     b.para(
@@ -119,15 +120,17 @@ def pilot(b, draft):
         "can prevent a later replay."
     )
     b.aside(
-        "A Git commit date is user-controlled. The verifier also fetches the public workflow time and "
-        "compares the bytes at that commit. The chain detects a rewritten or missing tail only when "
-        "checked against a trusted copy of the final digest. Third-party records can expire."
+        "Git author dates are user-controlled. GitHub signed all six forecast trees before their targets. "
+        "The verifier checks public workflow times and file contents. Both time sources rely on GitHub. "
+        "Keep the final digest to detect a missing or altered tail."
     )
     b.caption("Ledger checkpoint" + ("   /   Interim" if draft else "   /   All six batches settled"))
     b.text(L, b.y + 10, head, 9.7, INK, MONO)
     b.y += 23
     b.link("Pilot design", "pilot.md")
     b.link("Publication receipts", "pilot.json", L + 90)
+    b.link("Settlement times", "pilot-results.md", L + 222)
+    b.link("Hour selection", "schedule.md", L + 326)
     b.text(
         R,
         b.y + 10,
@@ -217,7 +220,7 @@ def reference(b):
         ),
         (
             "Politis & Romano (1991)",
-            "Circular block resampling for stationary data",
+            "A circular block-resampling procedure for stationary data",
             "https://statistics.stanford.edu/technical-reports/circular-block-resampling-procedure-stationary-data",
         ),
         (

@@ -12,7 +12,7 @@ const checks = [
   ["AVAX failure analysis", "influence.md"], ["Early warnings", "warning.md"], ["Sampling clock", "sampling.md"],
   ["Second exchange", "venue.md"], ["Weekly slope", "constraint.md"], ["Market selection", "universe.md"],
   ["Interval audit", "intervals.md"], ["Volatility forecast errors", "point-loss.md"], ["Scoring six starts", "schedule.md"],
-  ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Public timeline", "pilot.md"], ["Replaying a forecast", "forward-replay.md"],
+  ["Independent solver", "independent-audit.md"], ["C++ measurements", "native.md"], ["Trial schedule", "pilot.md"], ["Publication times", "pilot-results.md"], ["Replaying a forecast", "forward-replay.md"],
 ] as const;
 
 export function Methods({ c, set }: Selection) {

@@ -173,6 +173,17 @@ test("building the portable view refuses altered scores, ledger gaps and reseque
     writeFileSync(screen, scores);
     const receipt = join(root,"pilot.json");
     const receipts = JSON.parse(readFileSync(receipt, "utf8"));
+    const shortened = structuredClone(receipts);
+    shortened.records.pop();
+    shortened.head = shortened.records.at(-1).hash;
+    writeFileSync(receipt, JSON.stringify(shortened));
+    assert.throws(() => readExperiment(root), /receipts/);
+    // Shortening the ledger and the matching receipts together must fail too.
+    const tail = join(root, "forward/000018.json");
+    const score = readFileSync(tail);
+    rmSync(tail);
+    assert.throws(() => readExperiment(root), /receipts/);
+    writeFileSync(tail, score);
     for (const change of [{ seq: 2 }, { run: 0 }, { commit: "invalid" }, { hash: "a".repeat(64) },
       { created:"2026-12-16T05:20:00Z" }, { created:"2026-12-16T06:00:00Z" }, { created:"invalid" }]) {
       const mod = structuredClone(receipts);

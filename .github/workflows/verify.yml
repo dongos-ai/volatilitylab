@@ -48,20 +48,7 @@ jobs:
       - name: Reconcile fixed studies and the prospective chain offline
         run: |
           python -m pip install -c requirements-lock.txt numpy pandas
-          python scripts/run_intraday.py verify
-          python -I scripts/audit_intraday.py
-          python -I scripts/pairing.py verify
-          python scripts/replication.py verify
-          python scripts/constraint.py verify
-          python -I scripts/universe.py verify
-          python -I scripts/interval_audit.py
-          python scripts/depth.py verify
-          python scripts/quotes.py verify
-          python -I scripts/influence.py verify
-          python -I scripts/early_warning.py
-          python -I scripts/sampling.py verify
-          python -I scripts/venue.py verify
-          python scripts/forward.py verify
+          python -I scripts/verify_intraday.py
       - name: Exercise the C++17 stream engine and audit recorded timings
         env:
           CXX: clang++
@@ -121,6 +108,18 @@ jobs:
         run: |
           npm run test:intraday
           STUDY_BROWSER=firefox node e2e/intraday.mjs
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14"
+      - name: Rebuild the paper and verify the portable distribution
+        working-directory: .
+        run: |
+          python -m pip install -r scripts/paper/requirements.txt
+          python -m unittest scripts.paper.test_compare
+          python -m scripts.paper --check docs/intraday-study.pdf
+          python scripts/package_intraday.py --check docs/VolatilityLab-Intraday.zip --site artifacts/review
+          (cd artifacts/review && sha256sum -c SHA256SUMS)
+          node web/e2e/intraday.mjs artifacts/review/index.html
 
   dashboard:
     name: Docker and dashboard end to end

@@ -207,13 +207,20 @@ export function AppShell() {
   if (route.id === "industry" || route.id === "intraday") {
     const name = route.id;
     const Study = name === "industry" ? IndustryStudy : IntradayStudy;
-    return (
-      <ErrorBoundary resetKey={name} fallback={(error, reset) => (
-        <ErrorPanel error={error} title={`The ${name} study could not be shown`} onRetry={reset}>
+    const studyStatus = (content: ReactNode) => (
+      <main id="main" className="study-status" tabIndex={-1}>
+        <header>
+          <h1>{viewLabel(name)}</h1>
           <a href="#/overview">Return to the dashboard</a>
-        </ErrorPanel>
+        </header>
+        {content}
+      </main>
+    );
+    return (
+      <ErrorBoundary resetKey={name} fallback={(error, reset) => studyStatus(
+        <ErrorPanel error={error} title={`The ${name} study could not be shown`} onRetry={reset} />,
       )}>
-        <Suspense fallback={<ViewSkeleton label={`Loading the ${name} study`} />}>
+        <Suspense fallback={studyStatus(<ViewSkeleton label={`Loading the ${name} study`} />)}>
           <Study />
         </Suspense>
       </ErrorBoundary>

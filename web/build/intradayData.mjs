@@ -76,9 +76,9 @@ export function readExperiment(root = study, watch = () => {}) {
   });
   if (!existsSync(resolve(root, "pilot.json"))) throw new Error("Missing publication receipts");
   const receipt = JSON.parse(read("pilot.json"));
-  // A new event is committed before the public run ID exists. Only validate the published prefix during collection.
+  // Six issues and twelve settlements must each link to their original public commit.
   const rows = receipt?.records;
-  if (!Array.isArray(rows) || !rows.length || rows.length > ledger.length || receipt.head !== rows.at(-1)?.hash) {
+  if (!Array.isArray(rows) || rows.length !== 18 || rows.length !== ledger.length || receipt.head !== rows.at(-1)?.hash) {
     throw new Error("Publication receipts have the wrong head or length");
   }
   for (const [i, r] of rows.entries()) {
