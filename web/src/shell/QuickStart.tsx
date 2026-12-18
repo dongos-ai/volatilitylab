@@ -291,6 +291,13 @@ export function QuickStart({ onOpenSettings }: QuickStartProps) {
         </a>
       </div>
 
+      <a className="study-entry" href={buildHash("intraday")}>
+        <span className="study-entry__meta">Intraday study · 2023–2026</span>
+        <strong>Does a fast reversal predict calmer trading?</strong>
+        <span>Inspect the hourly forecasts, replay costs and check the public record.</span>
+        <span className="study-entry__arrow" aria-hidden="true">→</span>
+      </a>
+
       <a className="study-entry" href={buildHash("industry")}>
         <span className="study-entry__meta">Industry study · 2005–2024</span>
         <strong>Do other industries help forecast volatility?</strong>

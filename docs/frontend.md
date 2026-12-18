@@ -1,8 +1,8 @@
 # Web frontend
 
 The interface in `web/` is a React 19 + TypeScript (strict) single-page application built with
-Vite 8 into `web/dist`, which the API serves on the same origin. Ticker views render API results. The separate industry route reads fixed research summaries
-and derives display statistics from their values. The component-level reference for developers
+Vite 8 into `web/dist`, which the API serves on the same origin. Ticker views render API results. The intraday and industry routes read published evidence
+and derive display statistics from the reported values. The component-level reference for developers
 (props of every shared component, data hooks, backend assumptions) is `web/src/README.md`; this
 page covers structure, design rules and how to extend the interface.
 
@@ -18,11 +18,12 @@ page covers structure, design rules and how to extend the interface.
 | motion | 13.4.6 | view transitions and reveals |
 | @fontsource/fira-sans, @fontsource/fira-code | 5.3.0 | bundled fonts |
 
-Versions are pinned exactly in `web/package.json` and locked in `web/package-lock.json`;
-`engines.node` is `>=22`. Tests run with Node's built-in runner (`npm --prefix web test`, the
-files in `web/tests/`, e.g. `trader_shell.test.ts` for the view-mode preference, quick-start
-presets, plain progress steps, watchlist helpers and the compare route; `money.test.ts`,
-`ticker_search.test.ts` and `tier.test.ts` for currencies, symbol search and analysis tiers).
+Use Node.js 24 for the release build. The supported range is `^22.18.0 || >=24.0.0`.
+The tests and build scripts import TypeScript directly. Node 22 users need [version 22.18 or later in that series](https://nodejs.org/en/blog/release/v22.18.0) to run them with the default settings.
+
+Versions are pinned in `web/package.json` and `web/package-lock.json`. Run `npm --prefix web test`
+to run Node’s built-in test runner. The [tests](../web/tests/) cover study data, routing, view preferences,
+watchlists, symbol search, currency formatting and analysis tiers.
 
 ## Structure
 
@@ -61,16 +62,16 @@ web/
 
 Hash routes, one lazily loaded chunk per view: `#/overview`, `#/forecasts` (optional `?h=5`),
 `#/regimes`, `#/importance`, `#/backtest`, `#/notes` (the views of the active analysis) and
-`#/industry` and `#/compare`. Each run view receives `ViewProps` (`runId, header, meta, display, params, navigate,
+`#/intraday`, `#/industry` and `#/compare`. Each run view receives `ViewProps` (`runId, header, meta, display, params, navigate,
 viewId`) and fetches its payload with `useView(runId, "<view>")`. Responses are cached per URL for
 the page lifetime because a run's data never change.
 
 Navigation labels are plain words (Overview, Forecasts, Market regimes, Model inputs, Backtest &
-risk, Notes & downloads); each link's tooltip names the technical content. Two routes are independent of the six run views.
-"Industry study" opens the published evidence. "Compare tickers" works without an active run and the shell renders it with `CompareViewProps`
+risk, Notes & downloads); each link's tooltip names the technical content. Three routes are independent of the six run views.
+"Intraday study" and "Industry study" open the corresponding published evidence. "Compare tickers" works without an active run and the shell renders it with `CompareViewProps`
 (`meta, settings, activeRunId, header, display, params, navigate, openRun, busy`), and opening a
 row activates that run (GET /api/runs/{id}) and shows its Overview. Without an active run the nav
-offers "Quick start", "Industry study" and "Compare tickers".
+offers "Quick start", "Intraday study", "Industry study" and "Compare tickers".
 
 The run's `RunHeader.available_views` drives the nav: a view the analysis tier has no content for
 (a basic analysis has only Overview and Notes & downloads; a short-history analysis may lack
@@ -80,6 +81,32 @@ analysis: needs about 2.2 years of history; DEMO.L has 187 sessions (trading day
 URL to such a view shows an explanatory panel (`shell/UnavailableView.tsx`: the reason, the tier
 callout, links to Overview, Notes & downloads and Compare), never an error. Compare is always
 enabled.
+
+### Intraday study
+
+Open `#/intraday` in the dashboard or the portable site. The [same React view](../web/src/views/intraday/index.tsx) runs in both places. Its state lives in the hash so selections survive reloads and work with browser history. The [selection parser](../web/src/views/intraday/study.ts) accepts fixed lists of values. Server credentials and local paths never enter a route.
+
+| Try this route | What it changes |
+| --- | --- |
+| `#/intraday?h=6&vs=controls` | Compare the spread of the mean loss gap under shared and independent calendars in the block sensitivity section |
+| `#/intraday?period=transport&h=6&vs=har` | Reversal versus HAR on the later six-hour panel |
+| `#/intraday?ordering=swapped` | Swap the example unwinds while keeping their averages and the observed data fixed |
+| `#/intraday?section=venue&grid=15&observed=Y` | Score on fifteen-minute Bybit prices after the AVAX shock |
+| `#/intraday?section=universe&cohort=endpoint` | Select only series available at the endpoint |
+| `#/intraday?section=record&asset=ETHUSDT&h=6` | Inspect six-hour ETH forecasts, settlement times and public receipts |
+| `#/intraday?section=methods&shift=1` | Move the six observation times one hour later on historical dates and compare the loss gap with a full day |
+
+[The build plugin](../web/build/intradayData.mjs) reads the published files, checks data digests and forecast-chain continuity, and prepares the daily series. The browser reads these values locally. The standalone entry uses SVG, embedded fonts and a content policy that prevents network connections. CSV exports use the displayed settings. The browser only needs a connection when a visitor follows an external link. If JavaScript is disabled or the script cannot load, the portable intraday file still displays the main conclusion, all four planned comparisons, and links to the paper and supporting evidence. React replaces that summary once it mounts.
+
+```sh
+npm --prefix web ci --ignore-scripts
+npm --prefix web run intraday
+(cd web && npx --no playwright install chromium firefox)
+npm --prefix web run test:intraday
+(cd web && STUDY_BROWSER=firefox node e2e/intraday.mjs)
+```
+
+The browser checks exercise the built `artifacts/intraday-study.html` at narrow and wide sizes with networking disabled. They cover keyboard navigation, URL state, readouts, exported scores and accessibility. On a narrow screen, readers can tap the chart to reach a region, then use the two arrows to move through individual points, including excluded dates. The Chromium run also exercises touch input. For the PDF, prior industry companion and completed offline package, use the [release instructions](../scripts/paper/README.md).
 
 ### Industry study and portable report
 

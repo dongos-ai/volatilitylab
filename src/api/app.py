@@ -155,7 +155,7 @@ NOT_BUILT_HTML = """<!doctype html>
 <main>
 <h1>The frontend has not been built yet</h1>
 <p>The API is running (see <a href="/api/health">/api/health</a> and <a href="/docs">/docs</a>), but the web
-interface in <code>web/dist</code> was not found. Build it once with Node.js 22 or later:</p>
+interface in <code>web/dist</code> was not found. Build it once with Node.js 24.</p>
 <pre>npm --prefix web ci
 npm --prefix web run build</pre>
 <p>Then reload this page. For development, run <code>npm --prefix web run dev</code> instead; it proxies

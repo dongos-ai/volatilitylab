@@ -75,7 +75,7 @@ def node_env() -> dict[str, str]:
     npm, npx = _find_tool("npm"), _find_tool("npx")
     if npm is None or npx is None:
         pytest.skip("Node.js/npm not found on PATH or in C:/Program Files/nodejs; "
-                    "install Node.js 22+ to run the frontend type check, tests and build")
+                    "install Node.js 24 to run the frontend type check, tests and build")
     if not (WEB / "node_modules").is_dir():
         pytest.skip("web/node_modules is missing; run `npm --prefix web ci` first")
     env = dict(os.environ)

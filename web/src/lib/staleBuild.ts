@@ -1,9 +1,7 @@
 /**
- * Detects the "stale build" failure: the page was opened before the frontend was rebuilt or
- * redeployed, so a lazily loaded chunk (a view, plotly.js, the 3D scene) no longer exists under its
- * old hashed file name. Retrying the same import can never succeed; only reloading the page (which
- * fetches the new index.html and its new chunk names) does. Research results are kept on the
- * server, so a reload loses nothing.
+ * Failed imports can come from a network interruption or an old asset URL after deployment.
+ * Reloading fetches the current index and clears cached import failures. The error alone
+ * cannot tell us which cause applies.
  */
 
 const STALE_CHUNK_PATTERNS: readonly RegExp[] = [
@@ -20,7 +18,6 @@ export function isStaleChunkError(error: unknown): boolean {
   return text !== "" && STALE_CHUNK_PATTERNS.some((re) => re.test(text));
 }
 
-export const STALE_BUILD_TITLE = "This page is out of date";
+export const STALE_BUILD_TITLE = "Part of the page could not load";
 export const STALE_BUILD_TEXT =
-  "VolatilityLab was updated after this page was opened, so part of it can no longer be loaded. " +
-  "Reload the page to continue; your research results are kept on the server.";
+  "Check your connection and reload the page. A new version of VolatilityLab may be available.";

@@ -9,7 +9,7 @@
  * which spans many tickers and labels each row itself, does not show them.
  *
  * Routes: the six run views need an active run (without one, #/overview shows the quick start);
- * #/industry and #/compare work with or without one. A run view the analysis tier has no content for
+ * both fixed studies and #/compare work with or without one. A run view the analysis tier has no content for
  * (RunHeader.available_views, e.g. Forecasts in a basic analysis) is disabled in the nav, and a
  * direct link to it shows an explanatory panel (UnavailableView), never an error.
  */
@@ -42,6 +42,7 @@ import { UnavailableView } from "./UnavailableView";
 import { ViewNav } from "./ViewNav";
 import { CompareView, VIEW_COMPONENTS } from "./viewRegistry";
 
+const IntradayStudy = lazy(() => import("../views/intraday/index"));
 const IndustryStudy = lazy(() => import("../views/industry/index"));
 const Gallery = lazy(() => import("../dev/Gallery"));
 
@@ -203,15 +204,24 @@ export function AppShell() {
 
   // This page reads only the bundled experiment. A ticker, API or network connection
   // is unnecessary, and a current run's labels must never appear beside these results.
-  if (route.id === "industry") {
-    return (
-      <ErrorBoundary resetKey="industry" fallback={(error, reset) => (
-        <ErrorPanel error={error} title="The industry study could not be shown" onRetry={reset}>
+  if (route.id === "industry" || route.id === "intraday") {
+    const name = route.id;
+    const Study = name === "industry" ? IndustryStudy : IntradayStudy;
+    const studyStatus = (content: ReactNode) => (
+      <main id="main" className="study-status" tabIndex={-1}>
+        <header>
+          <h1>{viewLabel(name)}</h1>
           <a href="#/overview">Return to the dashboard</a>
-        </ErrorPanel>
+        </header>
+        {content}
+      </main>
+    );
+    return (
+      <ErrorBoundary resetKey={name} fallback={(error, reset) => studyStatus(
+        <ErrorPanel error={error} title={`The ${name} study could not be shown`} onRetry={reset} />,
       )}>
-        <Suspense fallback={<ViewSkeleton label="Loading the industry study" />}>
-          <IndustryStudy />
+        <Suspense fallback={studyStatus(<ViewSkeleton label={`Loading the ${name} study`} />)}>
+          <Study />
         </Suspense>
       </ErrorBoundary>
     );

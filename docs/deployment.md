@@ -1,16 +1,29 @@
 # Deployment
 
-VolatilityLab is one Python process: `python -m src.api` runs uvicorn with the FastAPI app, which
-serves the JSON API under `/api` and the built web frontend from `web/dist` on the same origin.
-The default address is `http://127.0.0.1:8000`. The [standalone study](../docs/industry-study.html)
-works without the server. For an optional tunnel setup see [visitor limits](#visitor-limits)
-and [hosting on a public server](#hosting-on-a-public-server).
-Research and education only; not investment advice; end-of-day data, not live prices.
+VolatilityLab has a static research site and a separate Python dashboard. The static site presents the fixed research results. The dashboard adds configurable end-of-day stock and ETF analysis. All outputs are for research and education.
+
+## Publish the research site
+
+The [intraday study](../research/intraday/README.md) and industry companion run without an API. Follow the [build and packaging instructions](../scripts/paper/README.md) to generate the site in an empty directory. Only the following files belong at its root.
+
+- `index.html`, `industry.html` and `paper.pdf` hold the two interactive studies and the intraday paper.
+- `VolatilityLab-Intraday.zip` keeps the locally linked companion files together.
+- `LICENSE.txt`, `preview.png`, `SHA256SUMS` and `.nojekyll` provide the licence, link preview, checksums and static hosting marker.
+
+The publication target is the root of `gh-pages`. The folder contains no server code, secrets, cache or raw archive. Verify the digest list locally before deployment and compare the public byte streams with the build afterwards. Keep the site under `/volatilitylab/` to preserve its canonical links. The [browser check](../web/e2e/intraday.mjs) accepts either a file or the deployed URL.
+
+```sh
+(cd artifacts/review && shasum -a 256 -c SHA256SUMS)
+node web/e2e/intraday.mjs artifacts/review/index.html
+node web/e2e/intraday.mjs https://dongos-ai.github.io/volatilitylab/
+```
 
 ## Local run
 
-Prerequisites: Python 3.12 or later (tested with 3.14.4) and, to build the frontend, Node.js 22
-or later (tested with 24.19.0 and npm 11.17.0).
+The full dashboard starts with `python -m src.api`. Uvicorn serves the FastAPI JSON endpoints under `/api` and the built frontend from `web/dist` at `http://127.0.0.1:8000`. See [visitor limits](#visitor-limits) and [hosting on a public server](#hosting-on-a-public-server) for the optional tunnel configuration.
+
+Use Python 3.12 or later and Node.js 24. The release checks use Python 3.14. The frontend
+also supports Node.js 22 starting at 22.18.0. See the [frontend requirements](frontend.md#stack-and-versions).
 
 ```bash
 python -m venv .venv
@@ -89,7 +102,7 @@ runs, mount volumes, for example
 
 ## Health check
 
-`GET /api/health` returns `{"status": "ok", "version": "0.3.0", "frontend_built": true}` with
+`GET /api/health` returns `{"status": "ok", "version": "0.4.0", "frontend_built": true}` with
 status 200 (verified locally with `python -m src.api`). The Docker `HEALTHCHECK` (every 30 s,
 timeout 5 s, start period 20 s, 3 retries) calls it with Python's standard library because the
 slim image has no curl, and treats anything other than status 200 with `"status": "ok"` as

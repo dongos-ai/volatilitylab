@@ -24,6 +24,7 @@ export function preloadView(id: ViewId): void {
     importance: () => import("../views/importance/index"),
     backtest: () => import("../views/backtest/index"),
     notes: () => import("../views/notes/index"),
+    intraday: () => import("../views/intraday/index"),
     industry: () => import("../views/industry/index"),
     compare: () => import("../views/compare/index"),
   };

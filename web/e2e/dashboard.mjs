@@ -9,6 +9,26 @@ assert.ok(["127.0.0.1", "localhost"].includes(base.hostname));
 const browser = await chromium.launch();
 const issues = [];
 try {
+  // Isolate the failed import from the main run. React caches rejected lazy modules.
+  const blocked = await browser.newContext({ viewport: { width: 320, height: 700 }, reducedMotion: "reduce" });
+  const recovery = await blocked.newPage();
+  await recovery.route(/\/assets\/intraday-[^/]+\.js$/i, route => route.abort());
+  await recovery.goto(new URL("#/intraday", base).href);
+  await recovery.getByRole("button", { name: "Reload the page" }).waitFor();
+  assert.equal(await recovery.getByRole("link", { name: "Return to the dashboard" }).count(), 1);
+  assert.match(await recovery.getByRole("alert").innerText(), /Check your connection/);
+  assert.equal(await recovery.evaluate(() => document.documentElement.scrollWidth), 320);
+  const warning = await new AxeBuilder({ page: recovery }).analyze();
+  assert.deepEqual(warning.violations.map(v => v.id), []);
+  await recovery.getByRole("link", { name: "Return to the dashboard" }).press("Enter");
+  await recovery.locator('nav a[href="#/intraday"]').waitFor();
+  // Still on the same page after navigating back. A reload should recover the rejected import.
+  await recovery.unrouteAll({ behavior: "wait" });
+  await recovery.goBack();
+  await recovery.getByRole("button", { name: "Reload the page" }).click();
+  await recovery.locator(".vl-big").filter({ hasText: "+0.185%" }).waitFor();
+  await blocked.close();
+
   const context = await browser.newContext({
     viewport: { width: 1440, height: 940 }, reducedMotion: "reduce", acceptDownloads: true,
   });
@@ -41,6 +61,14 @@ try {
   const scan = await new AxeBuilder({ page }).include(".fc-gjr")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   assert.deepEqual(scan.violations.map((v) => v.id), []);
+  await page.locator('nav a[href="#/intraday"]').click();
+  await page.locator(".vl-big").filter({hasText: "+0.185%"}).waitFor();
+  assert.equal(await page.locator(".rail-form").count(), 0);
+  await page.getByRole("link", { name: "Weekly slope", exact: true }).click();
+  await page.locator(".vl-big").filter({hasText: "+0.143%"}).waitFor();
+  await page.getByRole("link", { name: "Selection", exact: true }).click();
+  await page.locator(".vl-big").filter({hasText: "−0.0303%"}).waitFor();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.locator('nav a[href="#/industry"]').click();
   await page.locator("#is-filters").waitFor();
   assert.equal(await page.locator(".rail-form").count(), 0);

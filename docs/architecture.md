@@ -12,6 +12,8 @@ Related documents: [methodology.md](methodology.md) (why the protocol looks like
 
 ## Contents
 
+The [intraday research](#intraday-research) section covers the independent research pipeline. The numbered sections describe the ticker dashboard.
+
 0. Global conventions and the timing diagram
 1. System overview
 2. Configuration (`src/config.py`, `src/settings.py`)
@@ -27,10 +29,30 @@ Related documents: [methodology.md](methodology.md) (why the protocol looks like
 12. HTTP API (`src/api/`)
 13. Web frontend (`web/`)
 14. Command-line interface and tests
+15. [Reproducing the synthetic reference](#15-reproducing-the-synthetic-reference-across-platforms)
 
 ---
 
+## Intraday research
+
+The [intraday protocol](../research/intraday/protocol.md) defines a separate calendar from the stock and ETF dashboard. No ticker run or watchlist is required. The browser displays published evidence. Rebuilding historical forecasts or issuing new ones requires the Python commands.
+
+| Boundary | Contract |
+| --- | --- |
+| [Archive reader](../src/intraday/sources.py) → [features](../src/intraday/features.py) | Match the declared archive hashes and units. Keep missing minutes at their UTC positions. A gap invalidates returns spanning it. An explicitly recorded zero-trade bar is still observed. |
+| Features → [rolling models](../src/intraday/walk.py) | A row at cutoff T reads bars strictly before T. The target starts at T + 1 hour. The one- and six-hour targets are mean hourly realised variances, annualised by 8,760. A training target ending exactly at a refit is mature. |
+| Models → [evaluation](../src/intraday/evaluate.py) | Switch to target-start dates. Balance all six models, horizons, inputs, targets and forecast quantiles across four markets. Keep excluded days on the bootstrap calendar with weight zero. |
+| [Economic simulation](../research/intraday/economics.md) → [quote sizes](../research/intraday/quotes.md) | Maintain self-financing hypothetical cash and asset balances. Check displayed size at decision and delayed arrival. No order is transmitted. |
+| [Record chain](../src/intraday/record.py) → [public receipts](../scripts/check_pilot.py) | Each issue names the estimator, inputs and future target. A later event links outcomes to that issue. The local hash chain checks consistency. Independent server times and comparisons of public bytes require `--online`. |
+| [Public packet](../research/intraday/README.md) → [web and paper](../scripts/paper/README.md) | Publish model summaries, aggregate scores and pilot records. Keep raw archives, per-hour historical panels, local caches and server data outside the deliverables. |
+
+The optional [C++17 functions](../research/intraday/native.md) take arrays through a C interface. Only the minute aggregation and rolling quantile computations change. Python still controls timing, eligibility, refits and scoring. The [profiled solver](../scripts/audit_intraday.py) independently rebuilds the historical features, eligibility and fitted forecasts. The [pairing audit](../scripts/audit_pairing.py) uses the profile equations to refit the product and covariance alternatives.
+
+The [offline checks](../scripts/verify_intraday.py) read only public data by default. The [historical reproduction command](../scripts/reproduce_intraday.py) uses a new private output directory, with explicit download permission for missing archives. The [pilot issuer](../scripts/forward.py) is separate from both commands and the HTTP service.
+
 ## 0. Global conventions
+
+The conventions below apply to the daily ticker dashboard. The [industry](../research/industry/protocol.md) and [intraday](#intraday-research) studies have their own training clocks.
 
 | Topic | Convention |
 |---|---|

@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import intradayData from "./build/intradayData.mjs";
 import aqrtTokens from "./build/tokensPlugin.ts";
 
 // Development: the Vite dev server proxies /api to the FastAPI backend (python -m src.api).
@@ -10,7 +11,7 @@ const apiTarget = process.env.AQRT_API_URL ?? "http://127.0.0.1:8000";
 const devPort = Number(process.env.AQRT_WEB_PORT ?? 5173);
 
 export default defineConfig({
-  plugins: [aqrtTokens(), react()],
+  plugins: [aqrtTokens(), intradayData(), react()],
   build: {
     outDir: "dist",
     sourcemap: false,

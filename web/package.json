@@ -1,17 +1,19 @@
 {
   "name": "aqrt-web",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Frontend of VolatilityLab (React + TypeScript + Vite). Built into web/dist and served by FastAPI.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.18.0 || >=24.0.0"
   },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "npm run typecheck && vite build",
     "study": "npm run typecheck && node build/study.mjs",
+    "intraday": "npm run typecheck && node build/study.mjs --intraday",
+    "test:intraday": "npm run intraday && node e2e/intraday.mjs",
     "study:print": "npm run study && node build/printStudy.mjs",
     "test:study": "npm run study && node e2e/industry.mjs",
     "preview": "vite preview",
