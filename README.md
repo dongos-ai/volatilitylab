@@ -33,6 +33,19 @@ python scripts/check_industry_scores.py
 
 This [standard-library check](scripts/check_industry_scores.py) verifies the two file hashes and recomputes eight comparisons from daily average losses. Read the first two rows together. At five days, adding peers cut variance loss by **0.68%** against the own-industry regression but lost to GJR-GARCH by **3.16%**. The last column shows the range of mean loss differences when you omit each year in turn, including forecasts that mature in that year. The range measures sensitivity to individual years. The [paired tests](research/industry/README.md#evidence-for-the-four-planned-comparisons) quantify uncertainty.
 
+### How much does the first forecast date matter?
+
+[Explore forecast start dates in the browser](https://dongos-ai.github.io/engineering-portfolio/#volatility)
+
+Two consecutive 20-session forecasts share 19 returns. The script also takes every twentieth forecast, starting at each of the first 20 dates. Within a sequence, one target ends as the next starts. The check uses the saved forecasts and validates those dates before computing the gains.
+
+| Value-weighted study | Starts where peers beat own history | Range of changes in loss, positive favors peers | Starts where peers beat GJR-GARCH |
+|---|---:|---:|---:|
+| Every fifth session | 4 of 5 | −0.06% to +1.44% | 0 of 5 |
+| Every twentieth session | 6 of 20 | −5.01% to +3.49% | 0 of 20 |
+
+Changing the first date can reverse the comparison with the own-industry model. GJR-GARCH had lower average loss than the peer model for every start under both weightings. These sequences share history across starts, so the counts are a sensitivity check. The original paired tests use all dates.
+
 [Original design and results](research/industry/README.md) · [Calibration derivation and tests](research/calibration/README.md) · [Data and timing](research/industry/protocol.md) · [Simulation controls](research/industry/README.md#can-the-model-detect-a-planted-signal)
 
 ## Reproduce results

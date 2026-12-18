@@ -77,15 +77,47 @@ def compare(panel, rows, model):
     return gain, delta, min(omitted), max(omitted)
 
 
+def spaced_gains(rows, horizon, model):
+    """Score each possible starting offset without reusing a target return within it.
+
+    Forecasts issued at t score returns (t, t+h]. For consecutive forecasts in
+    one offset the previous label must mature exactly at the next issue date.
+    Different offsets still use much of the same underlying history.
+    """
+    if not 1 <= horizon <= len(rows):
+        raise ValueError("Invalid horizon for the loss panel")
+    gains = []
+    for offset in range(horizon):
+        sample = rows[offset::horizon]
+        if any(left[1] != right[0] for left, right in zip(sample, sample[1:])):
+            raise ValueError(f"Target dates do not align at offset {offset}")
+        baseline = fmean(loss[model] for _, _, loss in sample)
+        if baseline <= 0:
+            raise ValueError(f"Zero baseline loss at offset {offset}")
+        delta = fmean(loss[model] - loss["peers"] for _, _, loss in sample)
+        gains.append(100 * delta / baseline)
+    return gains
+
+
 def main():
     print("Positive gain = lower QLIKE forecast loss with peers. No models are refit.")
     print("Weight  Days  Dates  Baseline    Gain    Mean gap    Gap range omitting one year")
+    spaced = []
     for panel, rows in read_panels(EVIDENCE):
         for model in ("own", "gjr"):
             gain, delta, low, high = compare(panel, rows, model)
             print(f"{panel['weighting']:6}  {panel['horizon']:4}  {len(rows):5}  {model.upper():8} "
                   f"{gain:+7.2f}%   {delta:+.5f}    [{low:+.5f}, {high:+.5f}]")
+            gains = spaced_gains(rows, panel["horizon"], model)
+            spaced.append((panel["weighting"], panel["horizon"], model, gains))
     print("Year omissions measure sensitivity. Use the paired tests for uncertainty.")
+    print("\nTake every h-th forecast, trying every possible start.")
+    print("Weight  Days  Baseline  Starts favoring peers       Gain range")
+    for weighting, horizon, model, gains in spaced:
+        wins = sum(gain > 0 for gain in gains)
+        print(f"{weighting:6}  {horizon:4}  {model.upper():8}  {wins:>2}/{horizon:<2}                  "
+              f"[{min(gains):+.2f}%, {max(gains):+.2f}%]")
+    print("Targets are disjoint within a start. Starts share data and are not independent tests.")
 
 
 if __name__ == "__main__":
